@@ -229,7 +229,22 @@ def control_from_package(path):
     data_names = [x for x in members if x in ('data.tar.gz', 'data.tar.xz')]
     if len(control_names) != 1 or len(data_names) != 1:
         raise ValueError('Missing package control/data archive')
-    with tarfile.open(fileobj=io.BytesIO(members[control_names[0]]), mode='r:*') as archive:
+    control_name = control_names[0]
+    try:
+        archive = tarfile.open(fileobj=io.BytesIO(members[control_name]), mode='r:*')
+    except (tarfile.ReadError, tarfile.CompressionError):
+        if control_name != 'control.tar.xz' or not path.endswith('.deb'):
+            raise
+        # DreamOS may run Python 2.7, whose tarfile cannot read XZ.
+        # dpkg-deb only reads package metadata here, after the SHA-256 check.
+        try:
+            control = subprocess.check_output(['dpkg-deb', '-f', path], stderr=subprocess.STDOUT)
+        except (OSError, subprocess.CalledProcessError):
+            raise ValueError('Cannot read the XZ package control archive with dpkg-deb')
+        if not control or len(control) > 16384:
+            raise ValueError('Invalid package control file')
+        return control.decode('utf-8')
+    with archive:
         controls = [x for x in archive if x.name in ('control', './control') and x.isfile()]
         if len(controls) != 1 or controls[0].size > 16384:
             raise ValueError('Invalid package control file')
