@@ -5,6 +5,14 @@ The current version and download data are in [update.json](https://github.com/K3
 
 الإصدار الحالي وبيانات التحميل موجودين في [update.json](https://github.com/K3bOra/UltraQuran/releases/latest/download/update.json).
 
+## V1.7.2
+
+- Improved navigation responsiveness in Open Enigma2 and DreamOS through lighter poster previews and cached artwork lookups.<br>تنقّل أخف في نسختَي Open وDreamOS، مع عرض البوسترات المصغّرة وتقليل البحث المتكرر عن الصور.
+- DreamOS package metadata uses gzip for compatibility with receivers whose Python does not support XZ.<br>تحسين توافق تثبيت DreamOS مع الأجهزة اللي نسخة بايثون عندها ما بتدعمش XZ.
+- The plugin fetches artwork packs automatically on supported writable storage and reuses verified packs already on disk.<br>حزم الصور بتتنزّل تلقائيًا على التخزين القابل للكتابة، والبلجن بيستخدم الحزم الموجودة بعد التحقق منها.
+
+[Release and downloads](https://github.com/K3bOra/UltraQuran/releases/tag/v1.7.2)
+
 ## V1.7.0
 
 - 101 Islamic and historical series with 3,451 episodes and a poster for each title.<br>101 مسلسل إسلامي وتاريخي بـ3,451 حلقة، مع بوستر لكل مسلسل وتحديث الأعداد على الرئيسية.

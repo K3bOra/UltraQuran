@@ -1,18 +1,18 @@
 {
-  "version": "1.7.0",
+  "version": "1.7.2",
   "notes": [
-    "101 Islamic and historical series with 3,451 episodes and a poster for each title.",
-    "Seven children’s sections with 25 animated series, 873 episodes and a 24-question quiz.",
-    "The Lite packages include compact poster previews. Full artwork downloads automatically when the plugin is opened with mounted writable storage, and previously downloaded art packs are reused."
+    "Improved navigation responsiveness in Open Enigma2 and DreamOS through lighter poster previews and cached artwork lookups.",
+    "DreamOS package metadata uses gzip for compatibility with receivers whose Python does not support XZ.",
+    "The plugin fetches artwork packs automatically on supported writable storage and reuses verified packs already on disk."
   ],
   "notes_ar": [
-    "101 مسلسل إسلامي وتاريخي بـ3,451 حلقة، مع بوستر لكل مسلسل وتحديث الأعداد على الرئيسية.",
-    "عالم الأطفال في 7 أقسام، فيه 25 مسلسل كارتون بـ873 حلقة ومسابقة من 24 سؤال.",
-    "حزم Lite أخف وفيها بوسترات مصغّرة. الصور الكاملة بتتنزّل تلقائيًا عند فتح البلجن مع وجود تخزين مركّب قابل للكتابة، والحزم القديمة المتنزّلة بتفضل قابلة لإعادة الاستخدام."
+    "تنقّل أخف في نسختَي Open وDreamOS، مع عرض البوسترات المصغّرة وتقليل البحث المتكرر عن الصور.",
+    "تحسين توافق تثبيت DreamOS مع الأجهزة اللي نسخة بايثون عندها ما بتدعمش XZ.",
+    "حزم الصور بتتنزّل تلقائيًا على التخزين القابل للكتابة، والبلجن بيستخدم الحزم الموجودة بعد التحقق منها."
   ],
   "staged_sha256": {
-    "UltraQuran_DreamOS.deb": "f1855ace5e1247e10b5788f2c853ec5cbcb581133c92ab0924255e9d0ebb5683",
-    "UltraQuran_Open.ipk": "a84fd51d68ffca04eef6c3fdb855fbe981cd0a6a44e45e457634ff267a0a06b3"
+    "UltraQuran_DreamOS.deb": "f56c1481e9e3a99861741d8b402579975fec1a6e4cdeafb5dfa04a87d767f4bc",
+    "UltraQuran_Open.ipk": "35f432052e57d743bf6c9f6b5cc7b8ff6e1ffd1670bb9c70754f109f479fba3a"
   },
   "external_art": {
     "filename": "UltraQuran_library_art_v1.tar.gz",

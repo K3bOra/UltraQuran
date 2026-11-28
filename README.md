@@ -49,17 +49,17 @@ Royal Emerald design: emerald glass, calm gold and a gilded Mushaf frame set wit
 
 <div align="center">
 
-### Ultra Quran V1.7.0
+### Ultra Quran V1.7.2
 
 </div>
 
-- 101 مسلسل إسلامي وتاريخي بـ3,451 حلقة، مع بوستر لكل مسلسل وتحديث الأعداد على الرئيسية.
-- عالم الأطفال في 7 أقسام، فيه 25 مسلسل كارتون بـ873 حلقة ومسابقة من 24 سؤال.
-- حزم Lite أخف وفيها بوسترات مصغّرة. الصور الكاملة بتتنزّل تلقائيًا عند فتح البلجن مع وجود تخزين مركّب قابل للكتابة، والحزم القديمة المتنزّلة بتفضل قابلة لإعادة الاستخدام.
+- تنقّل أخف في نسختَي Open وDreamOS، مع عرض البوسترات المصغّرة وتقليل البحث المتكرر عن الصور.
+- تحسين توافق تثبيت DreamOS مع الأجهزة اللي نسخة بايثون عندها ما بتدعمش XZ.
+- حزم الصور بتتنزّل تلقائيًا على التخزين القابل للكتابة، والبلجن بيستخدم الحزم الموجودة بعد التحقق منها.
 
-- 101 Islamic and historical series with 3,451 episodes and a poster for each title.
-- Seven children’s sections with 25 animated series, 873 episodes and a 24-question quiz.
-- The Lite packages include compact poster previews. Full artwork downloads automatically when the plugin is opened with mounted writable storage, and previously downloaded art packs are reused.
+- Improved navigation responsiveness in Open Enigma2 and DreamOS through lighter poster previews and cached artwork lookups.
+- DreamOS package metadata uses gzip for compatibility with receivers whose Python does not support XZ.
+- The plugin fetches artwork packs automatically on supported writable storage and reuses verified packs already on disk.
 
 [Release notes and downloads](https://github.com/K3bOra/UltraQuran/releases/latest) · [Version history](CHANGELOG.md)
 
