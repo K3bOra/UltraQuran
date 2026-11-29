@@ -49,17 +49,13 @@ Royal Emerald design: emerald glass, calm gold and a gilded Mushaf frame set wit
 
 <div align="center">
 
-### Ultra Quran V1.7.2
+### Ultra Quran V1.7.3
 
 </div>
 
-- تنقّل أخف في نسختَي Open وDreamOS، مع عرض البوسترات المصغّرة وتقليل البحث المتكرر عن الصور.
-- تحسين توافق تثبيت DreamOS مع الأجهزة اللي نسخة بايثون عندها ما بتدعمش XZ.
-- حزم الصور بتتنزّل تلقائيًا على التخزين القابل للكتابة، والبلجن بيستخدم الحزم الموجودة بعد التحقق منها.
+- إصلاح محاذاة اختصارات الأزرار الملوّنة في الشريط السفلي لنسختَي Open وDreamOS. كل لون بقى جنب اسمه.
 
-- Improved navigation responsiveness in Open Enigma2 and DreamOS through lighter poster previews and cached artwork lookups.
-- DreamOS package metadata uses gzip for compatibility with receivers whose Python does not support XZ.
-- The plugin fetches artwork packs automatically on supported writable storage and reuses verified packs already on disk.
+- Fixed the alignment of colour-key shortcuts in the footer on Open Enigma2 and DreamOS. Each colour now sits beside its label.
 
 [Release notes and downloads](https://github.com/K3bOra/UltraQuran/releases/latest) · [Version history](CHANGELOG.md)
 

@@ -5,6 +5,12 @@ The current version and download data are in [update.json](https://github.com/K3
 
 الإصدار الحالي وبيانات التحميل موجودين في [update.json](https://github.com/K3bOra/UltraQuran/releases/latest/download/update.json).
 
+## V1.7.3
+
+- Fixed the alignment of colour-key shortcuts in the footer on Open Enigma2 and DreamOS. Each colour now sits beside its label.<br>إصلاح محاذاة اختصارات الأزرار الملوّنة في الشريط السفلي لنسختَي Open وDreamOS. كل لون بقى جنب اسمه.
+
+[Release and downloads](https://github.com/K3bOra/UltraQuran/releases/tag/v1.7.3)
+
 ## V1.7.2
 
 - Improved navigation responsiveness in Open Enigma2 and DreamOS through lighter poster previews and cached artwork lookups.<br>تنقّل أخف في نسختَي Open وDreamOS، مع عرض البوسترات المصغّرة وتقليل البحث المتكرر عن الصور.
