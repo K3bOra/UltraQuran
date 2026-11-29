@@ -1,20 +1,16 @@
 {
-  "version": "1.7.2",
-  "name": "Ultra Quran 1.7.2",
-  "ipk": "https://github.com/K3bOra/UltraQuran/releases/download/v1.7.2/UltraQuran_Open.ipk",
-  "ipk_sha256": "35f432052e57d743bf6c9f6b5cc7b8ff6e1ffd1670bb9c70754f109f479fba3a",
-  "ipk_size": 40261364,
-  "deb": "https://github.com/K3bOra/UltraQuran/releases/download/v1.7.2/UltraQuran_DreamOS.deb",
-  "deb_sha256": "f56c1481e9e3a99861741d8b402579975fec1a6e4cdeafb5dfa04a87d767f4bc",
-  "deb_size": 38965198,
+  "version": "1.7.3",
+  "name": "Ultra Quran 1.7.3",
+  "ipk": "https://github.com/K3bOra/UltraQuran/releases/download/v1.7.3/UltraQuran_Open.ipk",
+  "ipk_sha256": "6ccfcd9ea23a818a9f109bfac2614fd69f2189afdea4b41a2048e0224f87420a",
+  "ipk_size": 40261632,
+  "deb": "https://github.com/K3bOra/UltraQuran/releases/download/v1.7.3/UltraQuran_DreamOS.deb",
+  "deb_sha256": "b0135893f898e0cc1984941f02c39fa65908376d125ea2bb0263524a70b42e12",
+  "deb_size": 38965838,
   "notes": [
-    "Improved navigation responsiveness in Open Enigma2 and DreamOS through lighter poster previews and cached artwork lookups.",
-    "DreamOS package metadata uses gzip for compatibility with receivers whose Python does not support XZ.",
-    "The plugin fetches artwork packs automatically on supported writable storage and reuses verified packs already on disk."
+    "Fixed the alignment of colour-key shortcuts in the footer on Open Enigma2 and DreamOS. Each colour now sits beside its label."
   ],
   "notes_ar": [
-    "تنقّل أخف في نسختَي Open وDreamOS، مع عرض البوسترات المصغّرة وتقليل البحث المتكرر عن الصور.",
-    "تحسين توافق تثبيت DreamOS مع الأجهزة اللي نسخة بايثون عندها ما بتدعمش XZ.",
-    "حزم الصور بتتنزّل تلقائيًا على التخزين القابل للكتابة، والبلجن بيستخدم الحزم الموجودة بعد التحقق منها."
+    "إصلاح محاذاة اختصارات الأزرار الملوّنة في الشريط السفلي لنسختَي Open وDreamOS. كل لون بقى جنب اسمه."
   ]
 }
