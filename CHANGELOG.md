@@ -5,6 +5,13 @@ The current version and download data are in [update.json](https://github.com/K3
 
 الإصدار الحالي وبيانات التحميل موجودين في [update.json](https://github.com/K3bOra/UltraQuran/releases/latest/download/update.json).
 
+## V1.7.4
+
+- Open Enigma2 and DreamOS can fetch new audio catalogue entries from the website and keep a local copy.<br>مزامنة إضافات الصوتيات من موقع ألترا قرآن في نسختَي Open وDreamOS، مع حفظ آخر فهرس على الجهاز.
+- Audio recitations by Amer Al-Kazemi, Maytham Al-Tammar and Osama Al-Karbalai appear at the bottom of the last reciters page.<br>تلاوات عامر الكاظمي وميثم التمار وأسامة الكربلائي في الصف السفلي بآخر صفحة القرّاء.
+
+[Release and downloads](https://github.com/K3bOra/UltraQuran/releases/tag/v1.7.4)
+
 ## V1.7.3
 
 - Fixed the alignment of colour-key shortcuts in the footer on Open Enigma2 and DreamOS. Each colour now sits beside its label.<br>إصلاح محاذاة اختصارات الأزرار الملوّنة في الشريط السفلي لنسختَي Open وDreamOS. كل لون بقى جنب اسمه.

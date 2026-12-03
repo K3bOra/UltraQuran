@@ -1,15 +1,13 @@
 {
-  "version": "1.7.3",
+  "version": "1.7.4",
   "notes": [
-    "Fixed the alignment of colour-key shortcuts in the footer on Open Enigma2 and DreamOS. Each colour now sits beside its label."
+    "Open Enigma2 and DreamOS can fetch new audio catalogue entries from the website and keep a local copy.",
+    "Audio recitations by Amer Al-Kazemi, Maytham Al-Tammar and Osama Al-Karbalai appear at the bottom of the last reciters page."
   ],
   "notes_ar": [
-    "إصلاح محاذاة اختصارات الأزرار الملوّنة في الشريط السفلي لنسختَي Open وDreamOS. كل لون بقى جنب اسمه."
+    "مزامنة إضافات الصوتيات من موقع ألترا قرآن في نسختَي Open وDreamOS، مع حفظ آخر فهرس على الجهاز.",
+    "تلاوات عامر الكاظمي وميثم التمار وأسامة الكربلائي في الصف السفلي بآخر صفحة القرّاء."
   ],
-  "staged_sha256": {
-    "UltraQuran_DreamOS.deb": "b0135893f898e0cc1984941f02c39fa65908376d125ea2bb0263524a70b42e12",
-    "UltraQuran_Open.ipk": "6ccfcd9ea23a818a9f109bfac2614fd69f2189afdea4b41a2048e0224f87420a"
-  },
   "external_art": {
     "filename": "UltraQuran_library_art_v1.tar.gz",
     "files": 110,
@@ -17,5 +15,9 @@
     "unpacked": 9634819,
     "sha256": "254ff16085fc374666f725b93ac4005815e2765bb1330c9aa20368a83d4d7777",
     "url": "https://github.com/K3bOra/UltraQuran/releases/download/assets-v1.7/UltraQuran_library_art_v1.tar.gz"
+  },
+  "staged_sha256": {
+    "UltraQuran_Open.ipk": "24e8ca40c2ae0aafa7a8691135404772937650a304dedbc0337ddd5229ffe157",
+    "UltraQuran_DreamOS.deb": "59d27b6d3652dbafabc06bf66b5a019e3303cc31c9ada0078efe9f91bb08733a"
   }
 }

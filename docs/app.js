@@ -55,9 +55,37 @@ function save(now) {
 
 /* ---------------- data ---------------- */
 const memo = new Map();
+let websiteContent = { reciters: [], radios: [], libraries: {} };
+const addedReciters = new Map();
+const addedRecordings = new Map();
+
+function mergePublishedAudio(path, value) {
+  const reciter = /^data\/r\/(\d+)\.json$/.exec(path);
+  const recordings = reciter && addedRecordings.get(+reciter[1]);
+  if (recordings) return { ...value, recs: value.recs.concat(recordings) };
+  if (path === "data/radios.json") {
+    const urls = new Set(value.map((row) => row[1]));
+    return value.concat(websiteContent.radios.filter((row) => !urls.has(row.url)).map((row) => [row.name, row.url]));
+  }
+  const section = /^data\/lib\/(\d+)\.json$/.exec(path);
+  const items = section && websiteContent.libraries[section[1]];
+  if (!Array.isArray(items) || !items.length) return value;
+  if (Array.isArray(value.folders)) {
+    return { ...value, folders: value.folders.concat({ title: "إضافات الموقع", items }) };
+  }
+  if (Array.isArray(value.items) && !value.questions) {
+    const urls = new Set(value.items.map((item) => item.audio));
+    return { ...value, items: value.items.concat(items.filter((item) => !urls.has(item.audio))) };
+  }
+  return value;
+}
+
 function getJSON(path) {
+  const reciterFile = /^data\/r\/(\d+)\.json$/.exec(path);
+  if (reciterFile && addedReciters.has(+reciterFile[1])) return Promise.resolve(addedReciters.get(+reciterFile[1]));
   if (!memo.has(path)) {
     memo.set(path, fetch(path).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+      .then((value) => mergePublishedAudio(path, value))
       .catch((e) => { memo.delete(path); throw e; }));
   }
   return memo.get(path);
@@ -797,7 +825,7 @@ const REC_KINDS = {
 function kindOf(rec) {
   const n = rec.name;
   if (/مصدر بديل|QuranicAudio/.test(n)) return "alt";
-  if (rec.urls || /المكتبة الكاملة|نادر|محافل|حفلات|تسجيلات/.test(n)) return "rare";
+  if ((rec.urls && !rec.siteAudio) || /المكتبة الكاملة|نادر|محافل|حفلات|تسجيلات/.test(n)) return "rare";
   if (/معلم|المعلم/.test(n)) return "muallim";
   if (/مجود/.test(n)) return "mujawwad";
   return "murattal";
@@ -853,14 +881,15 @@ async function reciter(parts) {
   const word = d.group === "k" ? "خطبة" : d.group === "m" ? "ابتهال" : "سورة";
   const total = d.recs.reduce((a, r) => a + r.ch.length, 0);
   const facts = d.bio ? [d.bio.born, d.bio.died].filter(Boolean).join(" · ") : "";
-  const stats = [[n2a(d.recs.length), d.recs.length === 1 ? "تسجيل" : "تسجيلات"], [n2a(total), word]];
+  const stats = [[n2a(d.recs.length), d.recs.length === 1 ? "تسجيل" : "تسجيلات"],
+    [n2a(total), d.recs.some((r) => r.audioParts) ? "مادة صوتية" : word]];
   if (d.videos.length) stats.push([n2a(d.videos.length), "فيديو"]);
   const img = portrait(id);
 
   // one queue per recording so the play buttons on the cards start it straight away
   const playable = (rec) => recTracks(d, rec, img);
   const yk = ytKeyOf(d.group, id);
-  const ytRows = await ytRowsOf(yk);
+  const ytRows = d.audioOnly ? [] : await ytRowsOf(yk);
   if (ytRows.length) stats.push([n2a(ytRows.length), "مرئي"]);
   let body = "";
   if (d.recs.length === 1 && !d.videos.length) {
@@ -875,7 +904,7 @@ async function reciter(parts) {
       <a class="rcard-link" href="#/r/${id}/${rec.id}" aria-label="${esc(recTitle(rec))}"></a>
       <div class="rcard-top"><span class="rcard-ic">${icSm(REC_KINDS[kind].ic, 20)}</span>${riw ? `<span class="pill">${esc(riw)}</span>` : ""}</div>
       <h3>${esc(recTitle(rec))}</h3>
-      <div class="rcard-foot"><span>${n2a(rec.ch.length)} ${word}</span>
+      <div class="rcard-foot"><span>${n2a(rec.ch.length)} ${rec.audioParts ? "جزء" : word}</span>
         <button class="rplay" data-play="${L}:0" aria-label="تشغيل ${esc(recTitle(rec))}">${icSm("play", 20)}</button></div>
     </article>`;
   };
@@ -920,8 +949,8 @@ async function reciter(parts) {
 }
 
 function recTracks(d, rec, img) {
-  const custom = !!rec.urls;
-  const word = d.group === "k" ? "خطبة" : d.group === "m" ? "ابتهال" : "تلاوة";
+  const custom = !!rec.urls && (!rec.siteAudio || rec.audioParts);
+  const word = rec.audioParts ? "جزء" : d.group === "k" ? "خطبة" : d.group === "m" ? "ابتهال" : "تلاوة";
   return rec.ch.map((ch) => {
     const title = rec.titles?.[ch] || (custom ? `${word} رقم ${n2a(ch)}` : `سورة ${META.chapters[ch - 1]}`);
     let dur = rec.dur?.[ch];
@@ -969,7 +998,7 @@ function recordingView(d, rec) {
   setTop(d.name);
   const img = portrait(d.id);
   const kind = d.group === "q" ? kindOf(rec) : "rare";
-  const word = d.group === "k" ? "خطبة" : d.group === "m" ? "ابتهال" : "سورة";
+  const word = rec.audioParts ? "جزء" : d.group === "k" ? "خطبة" : d.group === "m" ? "ابتهال" : "سورة";
   const riw = d.group === "q" ? riwayaOf(rec.name) : "";
   const head = `<section class="rhead k-${kind}">
     ${avatar(d.id, d.name)}
@@ -3496,7 +3525,35 @@ const visitsHTML = () => `<span class="visits" ${window.__visitors ? "" : "hidde
    ====================================================================== */
 (async function boot() {
   try {
-    [META, RECITERS] = await Promise.all([getJSON("data/meta.json"), getJSON("data/reciters.json")]);
+    const [meta, reciters, content] = await Promise.all([
+      getJSON("data/meta.json"), getJSON("data/reciters.json"),
+      getJSON("data/enigma2-v1.json").catch(() => null),
+    ]);
+    META = meta;
+    RECITERS = reciters;
+    if (content?.schema === 1 && Array.isArray(content.reciters) && Array.isArray(content.radios) && content.libraries) {
+      websiteContent = content;
+      const people = new Map(RECITERS.map((r) => [r[0], r]));
+      for (const person of content.reciters) {
+        const previous = people.get(person.id);
+        if ((previous && previous[2] !== "q") || !Array.isArray(person.recs)) continue;
+        const recs = person.recs.filter((rec) => !(rec.id in META.edmap))
+          .map((rec) => ({ ...rec, siteAudio: true, audioParts: !!rec.titles }));
+        if (!recs.length) continue;
+        const count = recs.reduce((total, rec) => total + rec.ch.length, 0);
+        if (previous) {
+          previous[3] += recs.length;
+          previous[4] += count;
+          addedRecordings.set(person.id, recs);
+        } else {
+          const row = [person.id, person.name, "q", recs.length, count, 0, 0];
+          RECITERS.push(row);
+          people.set(person.id, row);
+          addedReciters.set(person.id, { ...person, recs, group: "q", audioOnly: true, videos: [] });
+        }
+        recs.forEach((rec) => { META.edmap[rec.id] = person.id; });
+      }
+    }
   } catch {
     $("#view").innerHTML = `<div class="empty"><b>محتاج نت أول مرة</b>افتح الموقع وانت متصل بالإنترنت مرة واحدة، وبعدها أجزاء كتير منه هتشتغل من غير نت.<div class="btn-row" style="justify-content:center"><button class="btn" onclick="location.reload()">جرّب تاني</button></div></div>`;
     return;
