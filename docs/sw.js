@@ -1,9 +1,9 @@
 /* Ultra Quran service worker: app shell offline, data refreshed in the background,
    Mushaf pages and fonts cached after first view. Audio is not intercepted
    (offline audio is read from the "uq-audio" cache by the page itself). */
-const VERSION = "uq-shell-75";
+const VERSION = "uq-shell-76";
 const SHELL = [
-  "./", "index.html", "style.css?v=74", "app.js?v=75", "prayer-calc.js?v=74", "style.css", "app.js", "manifest.webmanifest",
+  "./", "index.html", "style.css?v=74", "app.js?v=76", "prayer-calc.js?v=74", "style.css", "app.js", "manifest.webmanifest", "adhan-takbir.mp3", "prayer-reminders.json",
   "img/lattice.svg", "img/bg.webp", "img/bg-m.webp", "fonts/Cairo-SemiBold.ttf", "img/star.svg", "icons/icon-192.png?v=2", "icons/icon-512.png?v=2",
   "prayer-calc.js", "data/meta.json", "data/reciters.json", "data/radios.json", "data/adhan.json", "data/enigma2-v1.json",
 ];
@@ -87,8 +87,14 @@ self.addEventListener("fetch", (e) => {
 
 self.addEventListener("notificationclick", (e) => {
   e.notification.close();
+  const candidate = e.notification.data?.route;
+  const route = typeof candidate === "string" && /^#\/prayer(?:\/|$)/.test(candidate) ? candidate : "";
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
-    for (const c of list) if ("focus" in c) return c.focus();
-    return self.clients.openWindow("./#/prayer");
+    const client = list.find((c) => c.url.startsWith(self.registration.scope));
+    if (client) {
+      if (route) client.postMessage({ reminderRoute: route });
+      return client.focus();
+    }
+    return self.clients.openWindow("./" + (route || "#/prayer"));
   }));
 });
