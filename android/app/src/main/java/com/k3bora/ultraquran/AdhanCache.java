@@ -29,7 +29,9 @@ final class AdhanCache {
                 Set<String> urls = new LinkedHashSet<>();
                 JSONArray items = new JSONObject(json).optJSONArray("items");
                 for (int i = 0; items != null && i < items.length(); i++) {
-                    String u = items.getJSONObject(i).optString("url");
+                    JSONObject item = items.getJSONObject(i);
+                    if (!item.optBoolean("adhan", true)) continue;
+                    String u = item.optString("url");
                     if (u != null && u.startsWith("https://")) urls.add(u);
                 }
                 File dir = new File(app.getFilesDir(), "adhan");

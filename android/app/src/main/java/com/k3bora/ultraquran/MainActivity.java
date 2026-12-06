@@ -105,6 +105,7 @@ public class MainActivity extends Activity {
         if (state != null) web.restoreState(state);
         else web.loadUrl(urlFor(getIntent()));
         AdhanScheduler.reschedule(this);
+        ReminderScheduler.restore(this, false);
     }
 
     private String urlFor(Intent intent) {
