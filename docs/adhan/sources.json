@@ -1,0 +1,34 @@
+[
+  {
+    "clip": "banna.mp3",
+    "muezzin": "محمود علي البنا",
+    "recording": "الأذان 1",
+    "source": "https://archive.org/download/Mahmmud_Ali_Al_Banna_uP_bY_mUSLEm/054-1_up_by_muslem.mp3",
+    "startSeconds": 0,
+    "endSeconds": 10.86
+  },
+  {
+    "clip": "abdelbaset.mp3",
+    "muezzin": "عبد الباسط عبد الصمد",
+    "recording": "اذان (2)",
+    "source": "https://archive.org/download/Abdel_Baset_Abd-Samad_TilawaT_Nadira_uP_bY_mUSLEm/0264-2_up_by_muslem.mp3",
+    "startSeconds": 0.53,
+    "endSeconds": 3.91
+  },
+  {
+    "clip": "minshawi.mp3",
+    "muezzin": "محمد صديق المنشاوي",
+    "recording": "الاذان 1",
+    "source": "https://archive.org/download/Mohammad_Seddik_Al-Minchaoui_uP_bY_mUSLEm/0151-1_up_by_muslem.mp3",
+    "startSeconds": 1.17,
+    "endSeconds": 13.32
+  },
+  {
+    "clip": "mustafa.mp3",
+    "muezzin": "مصطفى إسماعيل",
+    "recording": "اذان التليفزيون المصرى",
+    "source": "https://archive.org/download/Mustafa_Ismaiil_uP_bY_mUSLEm/0062-_up_by_muslem.mp3",
+    "startSeconds": 0.62,
+    "endSeconds": 10.95
+  }
+]
