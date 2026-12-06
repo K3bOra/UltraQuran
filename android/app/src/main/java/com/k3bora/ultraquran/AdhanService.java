@@ -50,7 +50,8 @@ public class AdhanService extends Service {
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
             if (shortAdhan) {
-                try (AssetFileDescriptor sound = getResources().openRawResourceFd(R.raw.adhan_takbir)) {
+                String recording = AdhanScheduler.shortAdhanVoice(this) + ".mp3";
+                try (AssetFileDescriptor sound = getAssets().openFd(recording)) {
                     player.setDataSource(sound.getFileDescriptor(), sound.getStartOffset(), sound.getLength());
                 }
             } else {

@@ -37,6 +37,12 @@ public class Bridge {
     @JavascriptInterface
     public void setShortAdhanEnabled(boolean enabled) { AdhanScheduler.setShortAdhanEnabled(ctx, enabled); }
 
+    @JavascriptInterface
+    public String shortAdhanVoice() { return AdhanScheduler.shortAdhanVoice(ctx); }
+
+    @JavascriptInterface
+    public void setShortAdhanVoice(String voice) { AdhanScheduler.setShortAdhanVoice(ctx, voice); }
+
     /** Each prayer includes its time, label, adhan URL and whether audio is enabled. */
     @JavascriptInterface
     public void schedulePrayers(String json) {

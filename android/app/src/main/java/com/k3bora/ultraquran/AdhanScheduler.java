@@ -15,6 +15,7 @@ final class AdhanScheduler {
     static final String PREFS = "adhan";
     static final String KEY = "plan";
     private static final String SHORT_ADHAN = "shortAdhan";
+    private static final String SHORT_VOICE = "shortAdhanVoice";
     private static final String COUNT = "count";
     private static final int MAX = 160;   // ~30 days x 5 prayers
     private static final int TEST_CODE = 9999;
@@ -27,6 +28,20 @@ final class AdhanScheduler {
 
     static void setShortAdhanEnabled(Context ctx, boolean enabled) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(SHORT_ADHAN, enabled).apply();
+    }
+
+    static String shortAdhanVoice(Context ctx) {
+        return supportedShortVoice(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(SHORT_VOICE, ""));
+    }
+
+    static void setShortAdhanVoice(Context ctx, String voice) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putString(SHORT_VOICE, supportedShortVoice(voice)).apply();
+    }
+
+    private static String supportedShortVoice(String voice) {
+        if ("abdelbaset".equals(voice) || "minshawi".equals(voice) || "mustafa".equals(voice)) return voice;
+        return "banna";
     }
 
     static void reschedule(Context ctx) {
