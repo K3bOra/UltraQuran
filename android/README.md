@@ -2,11 +2,14 @@
 
 A thin Android shell around the web app (`https://k3bora.github.io/UltraQuran/`) that adds what a browser cannot do:
 
-- **Adhan with the app closed and the screen locked.** The page sends 30 days of prayer times and the chosen muezzin to `window.UltraQuranNative.schedulePrayers()`. The app sets alarm-clock alarms (`AdhanScheduler`), keeps the adhan recordings on the phone (`AdhanCache`) and plays them through a foreground service (`AdhanService`) with a stop button. Alarms are restored after reboot or a time change (`BootReceiver`).
+- **Adhan with the app closed and the screen locked.** The default sound is a bundled takbir that ends after a few seconds. Select the full adhan under Prayer Times to use the chosen muezzin, including a separate choice for Fajr. The page sends 30 days of prayer times and the full recording URLs to `window.UltraQuranNative.schedulePrayers()`. The app sets alarm-clock alarms (`AdhanScheduler`), caches full recordings (`AdhanCache`) and plays the selected sound through a foreground service (`AdhanService`) with a stop button. Alarms are restored after reboot or a time change (`BootReceiver`).
 - **Background playback notification** with previous / play-pause / next / close (`PlaybackService`), which also keeps the app alive while a recitation or radio plays.
+- **Optional prayer and reading reminders.** Prayer Times → Reminders lets users set an alert five minutes before each adhan and enter each mosque's iqama delay in minutes after adhan. Both use the saved 30-day prayer plan and work independently of adhan audio. Reading reminders rotate through bundled adhkar, hadith and verses within the chosen hours at approximately 30-, 60- or 120-minute intervals. Notifications use separate Android channels and are scheduled on-device.
 - Full-screen video, GPS for prayer times, external links in the browser, back button.
 
 No third-party libraries; plain Java against the Android SDK.
+
+The bundled takbir is [Allahuakbar.opus](https://commons.wikimedia.org/wiki/File:Allahuakbar.opus) by Bod lnga klang (CC0), converted to Ogg Vorbis.
 
 ## Build
 
