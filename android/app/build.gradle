@@ -9,8 +9,8 @@ android {
         applicationId "com.k3bora.ultraquran"
         minSdk 24
         targetSdk 35
-        versionCode 5
-        versionName "1.0.4"
+        versionCode 6
+        versionName "1.0.5"
     }
     signingConfigs {
         release {
@@ -27,6 +27,9 @@ android {
             minifyEnabled false
             if (ks) signingConfig signingConfigs.release
         }
+    }
+    sourceSets {
+        main.assets.srcDir rootProject.file("../docs/adhan")
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

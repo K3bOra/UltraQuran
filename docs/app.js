@@ -12,8 +12,9 @@ const n2a = (n) => AR.format(n);
 /* ---------------- Android app bridge ---------------- */
 const NATIVE = window.UltraQuranNative || null;
 const ANDROID_ADHAN_MODE = typeof NATIVE?.shortAdhanEnabled === "function";
+const ANDROID_NAMED_ADHAN = typeof NATIVE?.shortAdhanVoice === "function";
+const ANDROID_LEGACY_ADHAN = ANDROID_ADHAN_MODE && !ANDROID_NAMED_ADHAN;
 const ANDROID_REMINDERS = typeof NATIVE?.reminderSettings === "function";
-const TAKBIR_URL = new URL("adhan-takbir.mp3", location.href).href;
 const IS_ANDROID = /android/i.test(navigator.userAgent);
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const IS_PHONE = IS_ANDROID || IS_IOS || matchMedia("(pointer: coarse)").matches;
@@ -2560,12 +2561,43 @@ async function resolveMuezzin(key) {
   }
   return m;
 }
+const SHORT_ADHAN_VOICES = [
+  { id: "banna", name: "الشيخ محمود علي البنا", pid: 121 },
+  { id: "abdelbaset", name: "الشيخ عبد الباسط عبد الصمد", pid: 51 },
+  { id: "minshawi", name: "الشيخ محمد صديق المنشاوي", pid: 112 },
+  { id: "mustafa", name: "الشيخ مصطفى إسماعيل", pid: 125 },
+];
+
+function migrateShortAdhan() {
+  const c = prayerCfg();
+  if (ANDROID_LEGACY_ADHAN && !c.legacyShortAdhan) {
+    c.adhanMode = NATIVE.shortAdhanEnabled() ? "short" : "full";
+    c.legacyShortAdhan = true;
+    save(true);
+  } else if (ANDROID_NAMED_ADHAN && c.legacyShortAdhan) {
+    NATIVE.setShortAdhanEnabled(c.adhanMode !== "full");
+    if (c.shortAdhanVoice) NATIVE.setShortAdhanVoice(c.shortAdhanVoice);
+    delete c.legacyShortAdhan;
+    save(true);
+  }
+}
+
 function shortAdhanEnabled() {
-  return ANDROID_ADHAN_MODE ? NATIVE.shortAdhanEnabled() : prayerCfg().adhanMode !== "full";
+  return ANDROID_NAMED_ADHAN ? NATIVE.shortAdhanEnabled() : prayerCfg().adhanMode !== "full";
+}
+
+function shortAdhanVoice() {
+  const id = ANDROID_NAMED_ADHAN ? NATIVE.shortAdhanVoice() : prayerCfg().shortAdhanVoice;
+  return SHORT_ADHAN_VOICES.find((voice) => voice.id === id) || SHORT_ADHAN_VOICES[0];
+}
+
+function shortAdhanUrl(voice) {
+  return new URL(`adhan/${voice.id}.mp3`, location.href).href;
 }
 
 async function playAdhan(key, test) {
-  const m = shortAdhanEnabled() ? { n: "التكبير", u: TAKBIR_URL } : await resolveMuezzin(key);
+  const voice = shortAdhanVoice();
+  const m = shortAdhanEnabled() ? { n: voice.name, u: shortAdhanUrl(voice), pid: voice.pid } : await resolveMuezzin(key);
   const track = { t: `أذان ${PNAME[key] || ""}`.trim(), s: m.n, d: test ? "تجربة الأذان" : `حان الآن موعد صلاة ${PNAME[key]}`, u: m.u, img: portrait(m.pid), adhan: true };
   playList([track], 0);
 }
@@ -2574,10 +2606,17 @@ async function syncNative() {
   if (!NATIVE || !META) return;
   const c = prayerCfg();
   try {
-    if (c.lat == null || c.auto) { if (lastPlanSig !== "none") { lastPlanSig = "none"; NATIVE.clearPrayers(); } return; }
-    // Android needs the prayer plan even when audio is disabled or the catalogue is offline.
-    const webTakbir = !ANDROID_ADHAN_MODE && shortAdhanEnabled();
-    const normal = webTakbir ? TAKBIR_URL : c.muezzin?.u || DEFAULT_MUEZZIN.u;
+    if (c.lat == null || c.auto) {
+      if (lastPlanSig !== "none") {
+        NATIVE.clearPrayers();
+        if (ANDROID_LEGACY_ADHAN) NATIVE.setShortAdhanEnabled(false);
+        lastPlanSig = "none";
+      }
+      return;
+    }
+    // Older app builds can play the original recording from a URL. New Android builds bundle it.
+    const webTakbir = !ANDROID_NAMED_ADHAN && shortAdhanEnabled();
+    const normal = webTakbir ? shortAdhanUrl(shortAdhanVoice()) : c.muezzin?.u || DEFAULT_MUEZZIN.u;
     const fajr = webTakbir ? normal : c.fajrMuezzin?.u || normal;
     const today = ymdIn(c.tz || Intl.DateTimeFormat().resolvedOptions().timeZone).join("-");
     const sig = JSON.stringify([c.lat, c.lng, c.tz, c.method, c.asr, c.on, normal, fajr, today]);
@@ -2593,6 +2632,7 @@ async function syncNative() {
       }
     }
     NATIVE.schedulePrayers(JSON.stringify({ city: c.name || "", items }));
+    if (ANDROID_LEGACY_ADHAN) NATIVE.setShortAdhanEnabled(false);
     lastPlanSig = sig;
   } catch {}
 }
@@ -3103,16 +3143,24 @@ async function remindersPage(parts) {
 
 function adhanModeControls(shortAdhan) {
   after(() => {
+    const refresh = () => { sessionStorage.setItem("keep-scroll", "1"); route(); };
     $("#adhanMode").addEventListener("change", (e) => {
       const short = e.target.value === "short";
-      if (ANDROID_ADHAN_MODE) NATIVE.setShortAdhanEnabled(short);
+      if (ANDROID_NAMED_ADHAN) NATIVE.setShortAdhanEnabled(short);
       else { prayerCfg().adhanMode = short ? "short" : "full"; save(true); }
-      sessionStorage.setItem("keep-scroll", "1");
-      route();
+      refresh();
+    });
+    $("#shortAdhanVoice")?.addEventListener("change", (e) => {
+      if (ANDROID_NAMED_ADHAN) NATIVE.setShortAdhanVoice(e.target.value);
+      else { prayerCfg().shortAdhanVoice = e.target.value; save(true); }
+      refresh();
     });
   });
-  return `<label class="setting"><span class="grow"><b>نوع الأذان</b><small>التكبير ينتهي تلقائيًا بعد ثوانٍ</small></span>
-    <select id="adhanMode"><option value="short" ${shortAdhan ? "selected" : ""}>التكبير (أذان مختصر)</option><option value="full" ${shortAdhan ? "" : "selected"}>الأذان الكامل</option></select></label>`;
+  const selected = shortAdhanVoice().id;
+  return `<label class="setting"><span class="grow"><b>نوع الأذان</b></span>
+    <select id="adhanMode"><option value="short" ${shortAdhan ? "selected" : ""}>الأذان المختصر (التكبيرات)</option><option value="full" ${shortAdhan ? "" : "selected"}>الأذان الكامل</option></select></label>
+    ${shortAdhan ? `<label class="setting"><span class="grow"><b>صوت الأذان المختصر</b><small>تكبيرات البداية من تسجيل الأذان بصوت الشيخ</small></span>
+      <select id="shortAdhanVoice">${SHORT_ADHAN_VOICES.map((voice) => `<option value="${voice.id}" ${selected === voice.id ? "selected" : ""}>${voice.name}</option>`).join("")}</select></label>` : ""}`;
 }
 
 async function prayer(parts) {
@@ -3654,7 +3702,9 @@ document.addEventListener("click", async (e) => {
     case "pbell": { const c = prayerCfg(); const k = el.dataset.k; c.on[k] = !c.on[k]; save(true); toast(c.on[k] ? `أذان ${PNAME[k]} مفعّل` : `أذان ${PNAME[k]} متوقف`); sessionStorage.setItem("keep-scroll", "1"); route(); break; }
     case "testAdhan": {
       if (NATIVE) {
-        const url = shortAdhanEnabled() ? ANDROID_ADHAN_MODE ? "" : TAKBIR_URL : (await resolveMuezzin("dhuhr")).u;
+        const url = shortAdhanEnabled()
+          ? ANDROID_NAMED_ADHAN ? "" : shortAdhanUrl(shortAdhanVoice())
+          : (await resolveMuezzin("dhuhr")).u;
         NATIVE.testAdhan("تجربة", url, 8);
         toast(DESKTOP ? "كارت الأذان هيظهر بعد 8 ثواني. صغّر البرنامج أو اقفله وجرّب" : "الأذان هيشتغل بعد 8 ثواني. اقفل الشاشة وجرّب", 5000);
       }
@@ -3813,6 +3863,7 @@ const visitsHTML = () => `<span class="visits" ${window.__visitors ? "" : "hidde
   RECITERS.forEach((r) => { RIDX[r[0]] = r; });
   // a reload keeps history.state: if the player sheet was open the router would skip drawing the page
   if (history.state?.sheet || history.state?.video) history.replaceState(null, "");
+  migrateShortAdhan();
   route();
   visitors();
   if ("serviceWorker" in navigator && location.protocol === "https:") {
