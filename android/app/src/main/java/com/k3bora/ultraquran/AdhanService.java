@@ -8,6 +8,7 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.content.res.AssetFileDescriptor;
 import android.media.AudioAttributes;
 import android.media.MediaPlayer;
 import android.os.Build;
@@ -35,22 +36,28 @@ public class AdhanService extends Service {
         Notification n = note(this, test ? "تجربة الأذان" : "حان الآن موعد أذان " + name, test ? "ألترا قرآن" : "ألترا قرآن · " + name);
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTE_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
         else startForeground(NOTE_ID, n);
-        play(url);
+        play(url, AdhanScheduler.shortAdhanEnabled(this));
         return START_NOT_STICKY;
     }
 
-    private void play(String url) {
+    private void play(String url, boolean shortAdhan) {
         release();
-        if (url == null || url.isEmpty()) { stopSelf(); return; }
+        if (!shortAdhan && (url == null || url.isEmpty())) { stopSelf(); return; }
         try {
             player = new MediaPlayer();
             player.setAudioAttributes(new AudioAttributes.Builder()
                 .setUsage(AudioAttributes.USAGE_ALARM)
                 .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             player.setWakeMode(this, PowerManager.PARTIAL_WAKE_LOCK);
-            File f = AdhanCache.fileFor(this, url);
-            if (f.exists() && f.length() > 10000) player.setDataSource(f.getPath());
-            else player.setDataSource(url);
+            if (shortAdhan) {
+                try (AssetFileDescriptor sound = getResources().openRawResourceFd(R.raw.adhan_takbir)) {
+                    player.setDataSource(sound.getFileDescriptor(), sound.getStartOffset(), sound.getLength());
+                }
+            } else {
+                File f = AdhanCache.fileFor(this, url);
+                if (f.exists() && f.length() > 10000) player.setDataSource(f.getPath());
+                else player.setDataSource(url);
+            }
             player.setOnPreparedListener(MediaPlayer::start);
             player.setOnCompletionListener(mp -> stopSelf());
             player.setOnErrorListener((mp, what, extra) -> { stopSelf(); return true; });
@@ -76,6 +83,7 @@ public class AdhanService extends Service {
     }
 
     static void channel(Context ctx) {
+        if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null || nm.getNotificationChannel(CHANNEL) != null) return;
         NotificationChannel ch = new NotificationChannel(CHANNEL, "الأذان", NotificationManager.IMPORTANCE_HIGH);
@@ -93,7 +101,10 @@ public class AdhanService extends Service {
         PendingIntent openPi = PendingIntent.getActivity(ctx, 1, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Intent stop = new Intent(ctx, AdhanService.class).setAction("stop");
         PendingIntent stopPi = PendingIntent.getService(ctx, 2, stop, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        return new Notification.Builder(ctx, CHANNEL)
+        Notification.Builder builder = Build.VERSION.SDK_INT >= 26
+            ? new Notification.Builder(ctx, CHANNEL)
+            : new Notification.Builder(ctx).setPriority(Notification.PRIORITY_HIGH).setDefaults(Notification.DEFAULT_VIBRATE);
+        return builder
             .setSmallIcon(R.drawable.ic_stat)
             .setColor(0xFFD9B36C)
             .setContentTitle(title)

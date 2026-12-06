@@ -11,6 +11,8 @@ const n2a = (n) => AR.format(n);
 
 /* ---------------- Android app bridge ---------------- */
 const NATIVE = window.UltraQuranNative || null;
+const ANDROID_ADHAN_MODE = typeof NATIVE?.shortAdhanEnabled === "function";
+const ANDROID_REMINDERS = typeof NATIVE?.reminderSettings === "function";
 const IS_ANDROID = /android/i.test(navigator.userAgent);
 const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const IS_PHONE = IS_ANDROID || IS_IOS || matchMedia("(pointer: coarse)").matches;
@@ -2491,7 +2493,7 @@ const CITIES = [
   ["باريس", 48.8566, 2.3522, "Europe/Paris", "mwl"], ["برلين", 52.52, 13.405, "Europe/Berlin", "mwl"],
   ["نيويورك", 40.7128, -74.006, "America/New_York", "isna"],
 ];
-const DEFAULT_MUEZZIN = { u: "", t: "الاذان الاول المشهور من التلفزيون المصرى الثمانينيات", pid: 241, n: "محمد رفعت" };
+const DEFAULT_MUEZZIN = { u: "https://archive.org/download/Encyclopedia-of-Sheikh.Mohammed-Rifat/00-%D8%A7%D9%84%D8%A7%D8%B0%D8%A7%D9%86/00-1-%D8%A7%D9%84%D8%A7%D8%B0%D8%A7%D9%86%20%D8%A7%D9%84%D8%A7%D9%88%D9%84%20%D8%A7%D9%84%D9%85%D8%B4%D9%87%D9%88%D8%B1%20%D9%85%D9%86%20%D8%A7%D9%84%D8%AA%D9%84%D9%81%D8%B2%D9%8A%D9%88%D9%86%20%D8%A7%D9%84%D9%85%D8%B5%D8%B1%D9%89%20%D8%A7%D9%84%D8%AB%D9%85%D8%A7%D9%86%D9%8A%D9%86%D9%8A%D8%A7%D8%AA.mp3", t: "الاذان الاول المشهور من التلفزيون المصرى الثمانينيات", pid: 241, n: "محمد رفعت" };
 
 function prayerCfg() {
   S.pray ||= {};
@@ -2567,23 +2569,24 @@ async function syncNative() {
   const c = prayerCfg();
   try {
     if (c.lat == null || c.auto) { if (lastPlanSig !== "none") { lastPlanSig = "none"; NATIVE.clearPrayers(); } return; }
-    const list = await adhanList();
-    const def = list.find((x) => x[2] === DEFAULT_MUEZZIN.t) || list[0];
-    const normal = (c.muezzin && c.muezzin.u) || def[3];
+    // Android needs the prayer plan even when audio is disabled or the catalogue is offline.
+    const normal = ANDROID_REMINDERS ? c.muezzin?.u || DEFAULT_MUEZZIN.u : (await resolveMuezzin("dhuhr")).u;
     const fajr = (c.fajrMuezzin && c.fajrMuezzin.u) || normal;
     const today = ymdIn(c.tz || Intl.DateTimeFormat().resolvedOptions().timeZone).join("-");
-    const sig = JSON.stringify([c.lat, c.lng, c.method, c.asr, c.on, normal, fajr, today]);
+    const sig = JSON.stringify([c.lat, c.lng, c.tz, c.method, c.asr, c.on, normal, fajr, today]);
     if (sig === lastPlanSig) return;
     const items = [];
     for (let d = 0; d < 30; d++) {
       const t = dayTimes(d);
       for (const [k, name] of PRAYERS) {
-        if (k === "sunrise" || !c.on[k]) continue;
-        items.push({ t: t[k].getTime(), k, name, url: k === "fajr" ? fajr : normal });
+        if (k === "sunrise" || (!ANDROID_REMINDERS && !c.on[k])) continue;
+        const entry = { t: t[k].getTime(), k, name, url: k === "fajr" ? fajr : normal };
+        if (ANDROID_REMINDERS) entry.adhan = !!c.on[k];
+        items.push(entry);
       }
     }
-    lastPlanSig = sig;
     NATIVE.schedulePrayers(JSON.stringify({ city: c.name || "", items }));
+    lastPlanSig = sig;
   } catch {}
 }
 function adhanTick() {
@@ -2882,17 +2885,82 @@ function homePrayerPanel() {
   </section>`;
 }
 
+function reminderLink() {
+  if (!ANDROID_REMINDERS) return "";
+  return `<a class="setting" href="#/prayer/reminders"><span class="grow"><b>تذكيرات الصلاة والأذكار</b><small>قبل الصلاة والإقامة، وأذكار وأحاديث وآيات على مدار اليوم</small></span>${icSm("bell", 20)}</a>`;
+}
+
+function androidReminders(parts) {
+  setTop("تذكيرات الصلاة والأذكار");
+  if (parts[0] === "read") {
+    const id = Number(parts[1]);
+    const item = Number.isInteger(id) ? JSON.parse(NATIVE.reminderReading(id)) : {};
+    if (!item.title) return `<p class="note">التذكير ده مش متاح.</p>`;
+    setTop(item.title);
+    return `<section class="shero"><span class="medal">${icSm("book", 30)}</span><h2>${esc(item.text)}</h2><p>${esc(item.source)}</p></section>
+      <div class="btn-row"><a class="btn ghost" href="#/prayer/reminders">إعدادات التذكيرات</a></div>`;
+  }
+  const cfg = JSON.parse(NATIVE.reminderSettings());
+  const city = prayerCfg();
+  const prayers = PRAYERS.filter(([k]) => k !== "sunrise");
+  const option = (value, label, current) => `<option value="${value}" ${value === current ? "selected" : ""}>${label}</option>`;
+  const timeOptions = (value) => Array.from({ length: 48 }, (_, i) => {
+    const minute = i * 30;
+    const time = new Date(2020, 0, 1, Math.floor(minute / 60), minute % 60);
+    return option(minute, time.toLocaleTimeString("ar-EG", { hour: "numeric", minute: "2-digit" }), value);
+  }).join("");
+  after(() => {
+    const form = $("#remindersForm");
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const fields = new FormData(form);
+      const settings = {
+        reading: fields.has("reading"),
+        before: fields.has("before"),
+        topics: fields.getAll("topic").reduce((mask, bit) => mask | Number(bit), 0),
+        interval: Number(fields.get("interval")),
+        start: Number(fields.get("start")),
+        end: Number(fields.get("end")),
+        iqama: Object.fromEntries(prayers.map(([key]) => [key, Number(fields.get(key))])),
+      };
+      if (!NATIVE.saveReminderSettings(JSON.stringify(settings))) {
+        toast("اختار نوع محتوى واحد على الأقل للتذكيرات الدينية");
+        return;
+      }
+      toast("تم حفظ التذكيرات");
+    });
+  });
+  return `<form id="remindersForm">
+    ${!NATIVE.notificationsEnabled() ? `<div class="setting"><span class="grow"><b>إشعارات التطبيق مقفولة</b><small>اسمح بالإشعارات من إعدادات الموبايل.</small></span><button type="button" class="btn ghost" data-act="appNotify">الإعدادات</button></div>` : ""}
+    <div class="sec-h"><h2>تذكيرات الصلاة</h2></div>
+    ${city.lat == null || city.auto ? `<p class="note">حدّد مدينتك وأكّدها في <a href="#/prayer">مواقيت الصلاة</a> عشان التذكيرات تتظبط.</p>` : ""}
+    <label class="setting"><span class="grow"><b>قبل الأذان بخمس دقايق</b><small>تنبيه للصلوات الخمس</small></span><input type="checkbox" name="before" ${cfg.before ? "checked" : ""}></label>
+    <div class="sec-h"><h2>تذكير الإقامة</h2></div>
+    <p class="note">اكتب عدد الدقايق من الأذان للإقامة حسب مسجدك. اكتب ٠ لإيقاف تنبيه الصلاة دي.</p>
+    ${prayers.map(([key, name]) => `<label class="setting"><span class="grow"><b>${name}</b><small>دقيقة بعد الأذان</small></span><input type="number" name="${key}" min="0" max="90" step="1" inputmode="numeric" value="${Number(cfg.iqama?.[key]) || 0}"></label>`).join("")}
+    <div class="sec-h"><h2>أذكار وأحاديث وآيات</h2></div>
+    <label class="setting"><span class="grow"><b>التذكيرات الدينية</b><small>إشعار هادي بمحتوى مختلف خلال اليوم</small></span><input type="checkbox" name="reading" ${cfg.reading ? "checked" : ""}></label>
+    <label class="setting"><span class="grow"><b>التكرار</b></span><select name="interval">${[[30, "كل نص ساعة"], [60, "كل ساعة"], [120, "كل ساعتين"]].map(([value, label]) => option(value, label, cfg.interval ?? 30)).join("")}</select></label>
+    ${[[1, "أذكار وأدعية"], [2, "أحاديث نبوية"], [4, "آيات من القرآن"]].map(([bit, label]) => `<label class="setting"><span class="grow"><b>${label}</b></span><input type="checkbox" name="topic" value="${bit}" ${(cfg.topics ?? 7) & bit ? "checked" : ""}></label>`).join("")}
+    <label class="setting"><span class="grow"><b>تبدأ من</b></span><select name="start">${timeOptions(cfg.start ?? 480)}</select></label>
+    <label class="setting"><span class="grow"><b>تتوقف عند</b><small>نفس الوقت في الخانتين يعني طول اليوم</small></span><select name="end">${timeOptions(cfg.end ?? 1320)}</select></label>
+    <div class="btn-row"><button class="btn" type="submit">حفظ التذكيرات</button></div>
+  </form>`;
+}
+
 async function prayer(parts) {
+  if (parts[0] === "reminders" && ANDROID_REMINDERS) return androidReminders(parts.slice(1));
   if (parts[0] === "muezzin") return muezzinPicker(parts[1]);
   if (parts[0] === "qibla") return qibla();
   setTop("مواقيت الصلاة");
   const c = prayerCfg();
-  if (c.lat == null) return prayerSetup(true);
+  if (c.lat == null) return prayerSetup(true) + reminderLink();
   const n = nextPrayer();
   const t = n.today;
   let hijri = "";
   try { hijri = new Intl.DateTimeFormat("ar-SA-u-ca-islamic-umalqura-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: c.tz || undefined }).format(new Date()); } catch {}
-  const m = await resolveMuezzin("dhuhr");
+  const shortAdhan = ANDROID_ADHAN_MODE && NATIVE.shortAdhanEnabled();
+  const m = shortAdhan ? null : await resolveMuezzin("dhuhr");
   const fm = c.fajrMuezzin;
   const rows = PRAYERS.map(([k, name]) => {
     const isNext = k === n.k && !n.tomorrow;
@@ -2903,7 +2971,14 @@ async function prayer(parts) {
       ${k === "sunrise" ? `<span class="pbell off" aria-hidden="true"></span>` :
         `<button class="pbell ${c.on[k] ? "on" : ""}" data-act="pbell" data-k="${k}" aria-pressed="${!!c.on[k]}" aria-label="أذان ${name}">${icSm(c.on[k] ? "bell" : "bell-off", 20)}</button>`}</li>`;
   }).join("");
-  after(() => refreshCountdown());
+  after(() => {
+    refreshCountdown();
+    $("#adhanMode")?.addEventListener("change", (e) => {
+      NATIVE.setShortAdhanEnabled(e.target.value === "short");
+      sessionStorage.setItem("keep-scroll", "1");
+      route();
+    });
+  });
   return `<div class="ppage"><div class="pcol"><section class="pnext">
       <svg class="parc" viewBox="0 0 200 110" aria-hidden="true"><path d="M10 100 A90 90 0 0 1 190 100" pathLength="100" class="track"/><path id="parc" d="M10 100 A90 90 0 0 1 190 100" pathLength="100" class="fill" style="stroke-dashoffset:100"/></svg>
       <div class="pnext-in"><small>${n.tomorrow ? "غداً" : "الصلاة القادمة"}</small>
@@ -2915,15 +2990,18 @@ async function prayer(parts) {
     ${c.auto ? `<div class="setting confirm"><span class="grow"><b>${esc(c.name)} · اتحددت تلقائي</b><small>أكّد مدينتك أو اختار غيرها من الإعدادات تحت، عشان الأذان يشتغل في وقته</small></span><button class="btn" style="height:38px;padding:0 16px" data-act="confirmCity">تأكيد</button></div>` : ""}
     <ul class="plist">${rows}</ul></div><div class="pcol">
     <a class="mcard qcard" href="#/prayer/qibla"><span class="avatar">${icSm("pin", 28)}</span><span class="grow"><small>اتجاه القبلة</small><b>${n2a(Math.round(qiblaBearing(c.lat, c.lng)))}° من الشمال</b><span>بوصلة حية على الموبايل</span></span>${icSm("chev", 18).replace('class="icon"', 'class="icon flip"')}</a>
-    <div class="sec-h"><h2>المؤذن</h2></div>
-    <a class="mcard" href="#/prayer/muezzin">${avatar(m.pid, m.n)}<span class="grow"><small>أذان الصلوات</small><b>${esc(m.n)}</b><span>${esc(m.t)}</span></span>${icSm("chev", 18).replace('class="icon"', 'class="icon flip"')}</a>
-    <a class="mcard" href="#/prayer/muezzin/fajr"><span class="avatar">${icSm("moon", 30)}</span><span class="grow"><small>أذان الفجر</small><b>${fm ? esc(fm.n) : "نفس مؤذن الصلوات"}</b>${fm ? `<span>${esc(fm.t)}</span>` : ""}</span>${icSm("chev", 18).replace('class="icon"', 'class="icon flip"')}</a>
+    <div class="sec-h"><h2>${ANDROID_ADHAN_MODE ? "صوت الأذان" : "المؤذن"}</h2></div>
+    ${ANDROID_ADHAN_MODE ? `<label class="setting"><span class="grow"><b>نوع الأذان</b><small>التكبير ينتهي تلقائيًا بعد ثوانٍ</small></span>
+      <select id="adhanMode"><option value="short" ${shortAdhan ? "selected" : ""}>التكبير (أذان مختصر)</option><option value="full" ${shortAdhan ? "" : "selected"}>الأذان الكامل</option></select></label>` : ""}
+    ${m ? `<a class="mcard" href="#/prayer/muezzin">${avatar(m.pid, m.n)}<span class="grow"><small>أذان الصلوات</small><b>${esc(m.n)}</b><span>${esc(m.t)}</span></span>${icSm("chev", 18).replace('class="icon"', 'class="icon flip"')}</a>
+    <a class="mcard" href="#/prayer/muezzin/fajr"><span class="avatar">${icSm("moon", 30)}</span><span class="grow"><small>أذان الفجر</small><b>${fm ? esc(fm.n) : "نفس مؤذن الصلوات"}</b>${fm ? `<span>${esc(fm.t)}</span>` : ""}</span>${icSm("chev", 18).replace('class="icon"', 'class="icon flip"')}</a>` : ""}
     <div class="btn-row"><button class="btn ghost" data-act="testAdhan">${ic("play")}جرّب الأذان</button></div>
 
     <div class="sec-h"><h2>التنبيهات</h2></div>
-    ${NATIVE ? `<div class="setting app-ok"><span class="grow"><b>${c.auto ? "أكّد مدينتك عشان الأذان يشتغل" : DESKTOP ? "الأذان شغال حتى والبرنامج مقفول ✓" : "الأذان شغال حتى والتطبيق مقفول ✓"}</b><small>${DESKTOP ? "البرنامج بيشغّل الأذان بكارت فخم في ميعاده حتى وهو مقفول جنب الساعة، وبيحفظ صوت الأذان على الكمبيوتر عشان يشتغل من غير نت" : "التطبيق بيشغّل الأذان بصوت الشيخ في ميعاده والشاشة مقفولة، وبيحفظ صوت الأذان على الموبايل عشان يشتغل من غير نت"}</small></span></div>
+    ${reminderLink()}
+    ${NATIVE ? `<div class="setting app-ok"><span class="grow"><b>${c.auto ? "أكّد مدينتك عشان الأذان يشتغل" : DESKTOP ? "الأذان شغال حتى والبرنامج مقفول ✓" : "الأذان شغال حتى والتطبيق مقفول ✓"}</b><small>${DESKTOP ? "البرنامج بيشغّل الأذان بكارت فخم في ميعاده حتى وهو مقفول جنب الساعة، وبيحفظ صوت الأذان على الكمبيوتر عشان يشتغل من غير نت" : shortAdhan ? "التطبيق بيشغّل التكبير في ميعاده حتى والشاشة مقفولة، والصوت محفوظ جوّه التطبيق." : "التطبيق بيشغّل الأذان بصوت الشيخ في ميعاده والشاشة مقفولة، وبيحفظ صوت الأذان على الموبايل عشان يشتغل من غير نت"}</small></span></div>
       ${(() => { try { return NATIVE.batteryFree() ? "" : `<div class="setting"><span class="grow"><b>اسمح للتطبيق يشتغل في الخلفية</b><small>بعض الموبايلات بتقفل التطبيقات لتوفير البطارية، وده ممكن يأخر الأذان</small></span><button class="btn" style="height:38px;padding:0 14px" data-act="battery">السماح</button></div>`; } catch { return ""; } })()}
-      ${DESKTOP ? "" : `<div class="setting"><span class="grow"><b>إشعارات التطبيق</b><small>لو الإشعارات مقفولة، الأذان مش هيبان على الشاشة</small></span><button class="btn ghost" style="height:38px;padding:0 14px" data-act="appNotify">الإعدادات</button></div>`}
+      ${DESKTOP ? "" : `<div class="setting"><span class="grow"><b>إشعارات التطبيق</b><small>فعّل الإشعارات عشان يظهر تنبيه الأذان وزر الإيقاف</small></span><button class="btn ghost" style="height:38px;padding:0 14px" data-act="appNotify">الإعدادات</button></div>`}
       <div style="display:none">` : ""}
     <div class="setting"><span class="grow"><b>إشعار وقت الصلاة</b><small>إشعار على الموبايل مع الأذان</small></span>
       <button class="switch" data-act="notify" aria-pressed="${!!c.notify && typeof Notification !== "undefined" && Notification.permission === "granted"}" aria-label="إشعار وقت الصلاة"><i></i></button></div>
@@ -3408,7 +3486,11 @@ document.addEventListener("click", async (e) => {
     case "beadReset": { const b = el.parentElement.querySelector("[data-bead]"); b.dataset.c = 0; $(".cnt", b).textContent = "0"; b.classList.remove("done"); $(".rounds", b).textContent = `الهدف ${n2a(+b.dataset.bead)}`; if (b.dataset.key && S.tasbih) { delete S.tasbih[b.dataset.key]; save(true); } toast("العداد رجع صفر"); break; }
     case "pbell": { const c = prayerCfg(); const k = el.dataset.k; c.on[k] = !c.on[k]; save(true); toast(c.on[k] ? `أذان ${PNAME[k]} مفعّل` : `أذان ${PNAME[k]} متوقف`); sessionStorage.setItem("keep-scroll", "1"); route(); break; }
     case "testAdhan": {
-      if (NATIVE) { const m = await resolveMuezzin("dhuhr"); NATIVE.testAdhan("تجربة", m.u, 8); toast(DESKTOP ? "كارت الأذان هيظهر بعد 8 ثواني. صغّر البرنامج أو اقفله وجرّب" : "الأذان هيشتغل بعد 8 ثواني. اقفل الشاشة وجرّب", 5000); }
+      if (NATIVE) {
+        const url = ANDROID_ADHAN_MODE && NATIVE.shortAdhanEnabled() ? "" : (await resolveMuezzin("dhuhr")).u;
+        NATIVE.testAdhan("تجربة", url, 8);
+        toast(DESKTOP ? "كارت الأذان هيظهر بعد 8 ثواني. صغّر البرنامج أو اقفله وجرّب" : "الأذان هيشتغل بعد 8 ثواني. اقفل الشاشة وجرّب", 5000);
+      }
       else playAdhan("dhuhr", true);
       break;
     }

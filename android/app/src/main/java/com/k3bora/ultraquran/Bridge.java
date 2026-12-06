@@ -2,6 +2,7 @@ package com.k3bora.ultraquran;
 
 import android.annotation.SuppressLint;
 import android.app.AlarmManager;
+import android.app.NotificationManager;
 import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
@@ -30,11 +31,18 @@ public class Bridge {
     @JavascriptInterface
     public String version() { return BuildConfigLite.VERSION; }
 
-    /** JSON: {"items":[{"t":epochMillis,"k":"fajr","name":"الفجر","url":"https://..."}], "city":"..."} */
+    @JavascriptInterface
+    public boolean shortAdhanEnabled() { return AdhanScheduler.shortAdhanEnabled(ctx); }
+
+    @JavascriptInterface
+    public void setShortAdhanEnabled(boolean enabled) { AdhanScheduler.setShortAdhanEnabled(ctx, enabled); }
+
+    /** Each prayer includes its time, label, adhan URL and whether audio is enabled. */
     @JavascriptInterface
     public void schedulePrayers(String json) {
         ctx.getSharedPreferences(AdhanScheduler.PREFS, Context.MODE_PRIVATE).edit().putString(AdhanScheduler.KEY, json).apply();
         AdhanScheduler.reschedule(ctx);
+        ReminderScheduler.refreshPrayer(ctx);
         AdhanCache.prefetch(ctx, json);
     }
 
@@ -42,6 +50,22 @@ public class Bridge {
     public void clearPrayers() {
         ctx.getSharedPreferences(AdhanScheduler.PREFS, Context.MODE_PRIVATE).edit().remove(AdhanScheduler.KEY).apply();
         AdhanScheduler.reschedule(ctx);
+        ReminderScheduler.refreshPrayer(ctx);
+    }
+
+    @JavascriptInterface
+    public String reminderSettings() { return ReminderScheduler.settings(ctx).toString(); }
+
+    @JavascriptInterface
+    public boolean saveReminderSettings(String json) { return ReminderScheduler.save(ctx, json); }
+
+    @JavascriptInterface
+    public String reminderReading(int id) { return ReminderContent.item(id).toString(); }
+
+    @JavascriptInterface
+    public boolean notificationsEnabled() {
+        NotificationManager manager = ctx.getSystemService(NotificationManager.class);
+        return manager != null && manager.areNotificationsEnabled();
     }
 
     /** Plays a test adhan through the native player in a few seconds (works with the screen locked). */
