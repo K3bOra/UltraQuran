@@ -760,7 +760,7 @@
       "recs": [
         {
           "id": 2500401,
-          "name": "حفص عن عاصم · مرتل",
+          "name": "حفص عن عاصم · سور ومقاطع",
           "ch": [
             1,
             2,
@@ -783,9 +783,7 @@
             33,
             34,
             36,
-            37,
             38,
-            40,
             47,
             48,
             49,
@@ -831,9 +829,7 @@
             "33": "https://archive.org/download/namiq-mustafa/033.mp3",
             "34": "https://archive.org/download/namiq-mustafa/034.mp3",
             "36": "https://archive.org/download/namiq-mustafa/036.mp3",
-            "37": "https://archive.org/download/namiq-mustafa/037.mp3",
             "38": "https://archive.org/download/namiq-mustafa/038.mp3",
-            "40": "https://archive.org/download/namiq-mustafa/040.mp3",
             "47": "https://archive.org/download/namiq-mustafa/047.mp3",
             "48": "https://archive.org/download/namiq-mustafa/048.mp3",
             "49": "https://archive.org/download/namiq-mustafa/049.mp3",
@@ -879,9 +875,7 @@
             "33": 1853,
             "34": 1807,
             "36": 2195,
-            "37": 2652,
             "38": 1826,
-            "40": 1074,
             "47": 1758,
             "48": 817,
             "49": 1822,
@@ -906,6 +900,37 @@
             "93": 178
           },
           "source": "https://surahayat.com/reciter-namiq-mustafa.html"
+        },
+        {
+          "id": 2500402,
+          "name": "تلاوات إضافية",
+          "ch": [
+            25,
+            56
+          ],
+          "urls": {
+            "25": "https://archive.org/download/nameq2016-05-03.irakteck/forkan.mp3",
+            "56": "https://archive.org/download/nameq2016-05-03.irakteck/NameqWaqea.mp3"
+          },
+          "dur": {
+            "25": 1598,
+            "56": 370
+          },
+          "source": "https://shiavoice.com/cat-3536"
+        },
+        {
+          "id": 2500403,
+          "name": "الإسراء · الآيات ٣١–٧٢",
+          "ch": [
+            17
+          ],
+          "urls": {
+            "17": "https://archive.org/download/nameq2016-05-03.irakteck/31-72-.mp3"
+          },
+          "dur": {
+            "17": 1588
+          },
+          "source": "https://shiavoice.com/play-qq88v"
         }
       ]
     }
