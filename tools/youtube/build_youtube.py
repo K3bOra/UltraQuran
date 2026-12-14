@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """يجمع فيديوهات يوتيوب لمكتبة ألترا قرآن المرئية.
 
-  python3 tools/youtube/build_youtube.py dawla     # حلقات «دولة التلاوة» (بيشتغل تلقائي على GitHub)
+  python3 tools/youtube/build_youtube.py dawla     # حلقات ومقتطفات «دولة التلاوة» (تحديث تلقائي)
   python3 tools/youtube/build_youtube.py sheikhs   # أحلى فيديوهات المشايخ والشعراوي وكشك والمبتهلين (يدوي)
 
 بيكتب في docs/data/yt/. أي فيديو صاحبه مانع تشغيله خارج يوتيوب بيتشال تلقائي.
 """
 import json, os, re, sys, time, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 OUT = os.path.join(ROOT, "docs", "data", "yt")
@@ -17,16 +17,24 @@ UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 # «دولة التلاوة»: القناة الرسمية للبرنامج وقايمة الحلقات الكاملة
 DAWLA_CHANNEL = "UC6TGOIKLo_Wuaqt7SdgVLWQ"
 DAWLA_PLAYLIST = "PLzE-b-Ue0X-w6sHUVOM_Up16KRDDrfCkV"
+DAWLA_HIGHLIGHTS_PLAYLIST = "PLzE-b-Ue0X-zdpWtSExBzzOItQ6STlAIu"
+DAWLA_VIDEOS = "https://www.youtube.com/channel/" + DAWLA_CHANNEL + "/videos?hl=en&gl=EG"
+DAWLA_CLIPS = "../lib/16.json"
+SEASON2_CLIPS_FROM = "2026-11-13"
 SEASON2_FROM = "2026-07-01"   # أي حلقة اتنشرت بعد التاريخ ده تبع الموسم التاني
 SEASON_START = {1: "2025-11-01", 2: SEASON2_FROM}
 
 
-def get(url, tries=3):
+def get(url, tries=3, *, data=None, timeout=40):
+    headers = {"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9",
+               "Cookie": "CONSENT=YES+1; SOCS=CAI"}
+    if data is not None:
+        data = json.dumps(data).encode("utf-8")
+        headers.update({"Content-Type": "application/json", "Origin": "https://www.youtube.com"})
     for i in range(tries):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9",
-                                                       "Cookie": "CONSENT=YES+1; SOCS=CAI"})
-            with urllib.request.urlopen(req, timeout=40) as r:
+            req = urllib.request.Request(url, headers=headers, data=data)
+            with urllib.request.urlopen(req, timeout=timeout) as r:
                 return r.status, r.read().decode("utf-8", "replace")
         except urllib.error.HTTPError as e:
             if e.code in (401, 403, 404):
@@ -177,11 +185,127 @@ def feed_dates():
 
 
 def ago_to_date(txt):
-    m = re.search(r"(\d+)\s*(second|minute|hour|day|week|month|year)", txt or "")
+    m = re.search(r"(\d+)\s*(seconds?|minutes?|hours?|days?|weeks?|months?|years?|sec|min|mo|[smhdwy])\s*(?:ago)?$", txt or "")
     if not m:
         return ""
-    days = int(m.group(1)) * {"second": 0, "minute": 0, "hour": 0, "day": 1, "week": 7, "month": 30, "year": 365}[m.group(2)]
-    return datetime.fromtimestamp(time.time() - days * 86400, timezone.utc).strftime("%Y-%m-%d")
+    unit = m.group(2)
+    days = int(m.group(1)) * (30 if unit.startswith("mo") else {"d": 1, "w": 7, "y": 365}.get(unit[0], 0))
+    return (datetime.now(timezone.utc) - timedelta(days=days)).date().isoformat()
+
+
+def continuation_tokens(value):
+    if isinstance(value, dict):
+        item = value.get("continuationItemRenderer")
+        if item:
+            token = item.get("continuationEndpoint", {}).get("continuationCommand", {}).get("token")
+            if token:
+                yield token
+        for child in value.values():
+            yield from continuation_tokens(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from continuation_tokens(child)
+
+
+def dawla_channel_pages():
+    """Follow the Videos tab's pagination while it overlaps season two."""
+    status, html = get(DAWLA_VIDEOS, tries=2, timeout=15)
+    data = initial_data(html) if status == 200 else None
+    if not data:
+        return
+    config = {}
+    for key in ("INNERTUBE_API_KEY", "INNERTUBE_CONTEXT_CLIENT_VERSION"):
+        match = re.search(r'"' + key + r'"\s*:\s*"([^"]+)"', html)
+        if match:
+            config[key] = match[1]
+    seen = set()
+    oldest_needed = (datetime.fromisoformat(SEASON2_CLIPS_FROM) - timedelta(days=7)).date().isoformat()
+    while data:
+        rows = videos(data)
+        if not rows:
+            return
+        yield rows
+        ages = [ago_to_date(row["ago"]) for row in rows]
+        if all(age and age < oldest_needed for age in ages):
+            return
+        content = data.get("contents") or data.get("onResponseReceivedActions") or data.get("onResponseReceivedEndpoints")
+        token = next(continuation_tokens(content), None)
+        if not token or token in seen or len(config) != 2:
+            return
+        seen.add(token)
+        status, body = get("https://www.youtube.com/youtubei/v1/browse?prettyPrint=false&key=" + config["INNERTUBE_API_KEY"],
+                           tries=2, timeout=15, data={
+                               "context": {"client": {"clientName": "WEB", "hl": "en", "gl": "EG",
+                                                      "clientVersion": config["INNERTUBE_CONTEXT_CLIENT_VERSION"]}},
+                               "continuation": token,
+                           })
+        if status != 200:
+            print("dawla: could not retrieve the next page of channel uploads")
+            return
+        data = json.loads(body)
+
+
+def dawla_clip(row, season):
+    """Confirm the original title, publication date and embedded playback on YouTube."""
+    _, html = get("https://www.youtube.com/watch?v=" + row["id"] + "&hl=ar", tries=1, timeout=10)
+    match = re.search(r"var ytInitialPlayerResponse\s*=\s*", html)
+    if not match:
+        return
+    try:
+        player, _ = json.JSONDecoder().raw_decode(html, match.end())
+    except ValueError:
+        return
+    details = player.get("videoDetails", {})
+    meta = player.get("microformat", {}).get("playerMicroformatRenderer", {})
+    status = player.get("playabilityStatus", {})
+    date = meta.get("publishDate", "")[:10]
+    title = clean_title(details.get("title") or row["t"])
+    if (details.get("videoId") != row["id"] or details.get("channelId") != DAWLA_CHANNEL
+            or date < SEASON2_CLIPS_FROM or meta.get("isShortsEligible") or meta.get("isUnlisted")
+            or details.get("isLiveContent") or status.get("status") != "OK"
+            or status.get("playableInEmbed") is not True or not title
+            or re.search(r"برومو|إعلان|اعلان|\b(?:promo|trailer|teaser)\b", title, re.I)):
+        return
+    minutes, seconds = divmod(row["d"], 60)
+    duration = f"{minutes}:{seconds:02d}"
+    return {"title": title, "badge": "YouTube · " + duration, "duration": duration,
+            "subtitle": season["title"], "body": title, "owner": "دولة التلاوة",
+            "owner_poster": season["poster"], "video": True, "youtube_id": row["id"], "date": date}
+
+
+def build_dawla_clips(episode_ids):
+    library = load(DAWLA_CLIPS, {})
+    if not library:
+        raise ValueError("missing Dawlat El Telawa highlights library")
+    season = next(group for group in library["items"] if group.get("poster") == "l16-clips-2")
+    known = episode_ids | {child["youtube_id"] for group in library["items"] for child in group["children"]}
+    candidates = {}
+    cutoff = (datetime.fromisoformat(SEASON2_CLIPS_FROM) - timedelta(days=7)).date().isoformat()
+    def add_candidates(page):
+        for row in page:
+            age = ago_to_date(row["ago"])
+            if (row["id"] not in known and re.fullmatch(r"[A-Za-z0-9_-]{11}", row["id"])
+                    and 30 <= row["d"] < 50 * 60 and (not age or age >= cutoff)):
+                candidates.setdefault(row["id"], row)
+    for page in dawla_channel_pages():
+        add_candidates(page)
+    # The programme's own playlist and the channel uploads list cover older clips when
+    # YouTube serves a shorter Videos tab or stops returning continuation pages.
+    for playlist in (DAWLA_HIGHLIGHTS_PLAYLIST, "UU" + DAWLA_CHANNEL[2:]):
+        _, html = get("https://www.youtube.com/playlist?list=" + playlist + "&hl=en", tries=2, timeout=15)
+        add_candidates(videos(initial_data(html)))
+    print("dawla: checking %d new highlights from the official channel" % len(candidates))
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        new = [clip for clip in pool.map(lambda row: dawla_clip(row, season), candidates.values()) if clip]
+    if not new:
+        print("dawla: no new playable highlights from season two")
+        return
+    new.sort(key=lambda clip: clip["date"], reverse=True)
+    season["children"] = sorted(new + season["children"], key=lambda clip: clip.get("date", ""), reverse=True)
+    season["badge"] = "%d مقطع" % len(season["children"])
+    library["sub"] = "%d مقطع من الموسمَين" % sum(len(group["children"]) for group in library["items"])
+    save(DAWLA_CLIPS, library)
+    print("dawla: added %d highlights, season two now has %d" % (len(new), len(season["children"])))
 
 
 def build_dawla():
@@ -197,7 +321,7 @@ def build_dawla():
                 found[v["id"]] = v
     if not found and known:
         print("dawla: youtube returned nothing, keeping the old file")
-        return
+        return set(known)
     eps = dict(known)
     dates = feed_dates()
     seed = os.environ.get("DAWLA_SEED")
@@ -228,9 +352,10 @@ def build_dawla():
             "channel": DAWLA_CHANNEL, "updated": datetime.now(timezone.utc).strftime("%Y-%m-%d"), "seasons": seasons}
     if json.dumps(seasons, sort_keys=True) == json.dumps(old.get("seasons", []), sort_keys=True):
         print("dawla: no new episodes")
-        return
+        return set(eps)
     save("dawla.json", data)
     print("dawla:", {s["title"]: len(s["eps"]) for s in seasons})
+    return set(eps)
 
 
 # ---------------------------------------------------------------- المشايخ
@@ -789,7 +914,7 @@ def regroup_preachers():
 if __name__ == "__main__":
     what = sys.argv[1:] or ["dawla"]
     if "dawla" in what:
-        build_dawla()
+        build_dawla_clips(build_dawla())
     if "sheikhs" in what:
         build_sheikhs()
     if "preachers" in what:
