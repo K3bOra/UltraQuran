@@ -261,10 +261,10 @@ def dawla_clip(row, season):
     date = meta.get("publishDate", "")[:10]
     title = clean_title(details.get("title") or row["t"])
     if (details.get("videoId") != row["id"] or details.get("channelId") != DAWLA_CHANNEL
-            or date < SEASON2_CLIPS_FROM or meta.get("isShortsEligible") or meta.get("isUnlisted")
+            or date < SEASON2_CLIPS_FROM or meta.get("isUnlisted")
             or details.get("isLiveContent") or status.get("status") != "OK"
             or status.get("playableInEmbed") is not True or not title
-            or re.search(r"برومو|إعلان|اعلان|\b(?:promo|trailer|teaser)\b", title, re.I)):
+            or re.search(r"برومو|[إا]علان\s+(?:الحلقة|الموسم|البرنامج)|\b(?:promo|trailer|teaser)\b", title, re.I)):
         return
     minutes, seconds = divmod(row["d"], 60)
     duration = f"{minutes}:{seconds:02d}"
