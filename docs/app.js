@@ -87,6 +87,12 @@ function mergePublishedAudio(path, value) {
 function getJSON(path) {
   const reciterFile = /^data\/r\/(\d+)\.json$/.exec(path);
   if (reciterFile && addedReciters.has(+reciterFile[1])) return Promise.resolve(addedReciters.get(+reciterFile[1]));
+  if (path === "data/yt/dawla.json" || path === "data/lib/16.json") {
+    return fetch(path, { cache: "no-cache" }).then((r) => {
+      if (!r.ok) throw new Error(r.status);
+      return r.json();
+    });
+  }
   if (!memo.has(path)) {
     memo.set(path, fetch(path).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
       .then((value) => mergePublishedAudio(path, value))
