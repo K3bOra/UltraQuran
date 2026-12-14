@@ -96,6 +96,9 @@ def export_libraries(selected=()):
         key = f[:-len(".json.gz")]
         if selected and key not in selected:
             continue
+        if key == "16" and os.path.isfile(os.path.join(OUT, "data", "lib", "16.json")):
+            # The scheduled YouTube job owns the live highlights once the web catalogue exists.
+            continue
         doc = link_sources(load("lib/" + f))
         if key == "12":
             series = {item["id"]: item for item in load("lib/17.json.gz")["items"] if item.get("id")}
