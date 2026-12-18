@@ -1,12 +1,12 @@
 {
-  "version": "1.7.4",
+  "version": "1.7.5",
   "notes": [
-    "Open Enigma2 and DreamOS can fetch new audio catalogue entries from the website and keep a local copy.",
-    "Audio recitations by Amer Al-Kazemi, Maytham Al-Tammar and Osama Al-Karbalai appear at the bottom of the last reciters page."
+    "Resume streamed recordings at their last playback position after a connection drop on Open Enigma2 and DreamOS.",
+    "Synchronise Dawlat El Telawa episodes and highlights with the website catalogue."
   ],
   "notes_ar": [
-    "مزامنة إضافات الصوتيات من موقع ألترا قرآن في نسختَي Open وDreamOS، مع حفظ آخر فهرس على الجهاز.",
-    "تلاوات عامر الكاظمي وميثم التمار وأسامة الكربلائي في الصف السفلي بآخر صفحة القرّاء."
+    "استكمال السور والتسجيلات الصوتية من موضع التوقّف بعد انقطاع البث على Open وDreamOS.",
+    "مزامنة حلقات ومقتطفات دولة التلاوة من الفهرس اللي بيعرضه الموقع."
   ],
   "external_art": {
     "filename": "UltraQuran_library_art_v1.tar.gz",
@@ -17,7 +17,7 @@
     "url": "https://github.com/K3bOra/UltraQuran/releases/download/assets-v1.7/UltraQuran_library_art_v1.tar.gz"
   },
   "staged_sha256": {
-    "UltraQuran_Open.ipk": "24e8ca40c2ae0aafa7a8691135404772937650a304dedbc0337ddd5229ffe157",
-    "UltraQuran_DreamOS.deb": "59d27b6d3652dbafabc06bf66b5a019e3303cc31c9ada0078efe9f91bb08733a"
+    "UltraQuran_Open.ipk": "56b0f43eeef56d6090365244652e52665c3c1c1a24eb531dc3aa0c4cd82bf41a",
+    "UltraQuran_DreamOS.deb": "0a5559ed6d3bcb1c5e93d31e4a4f4b7bacad3ebb49afb9fe91ca0441c4ec912c"
   }
 }

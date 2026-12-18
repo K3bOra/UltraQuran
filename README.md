@@ -49,6 +49,11 @@ Royal Emerald design: emerald glass, calm gold and a gilded Mushaf frame set wit
 
 <div align="center">
 
+### Ultra Quran V1.7.5
+
+- Resume streamed recordings at their last playback position after a connection drop on Open Enigma2 and DreamOS.<br>استكمال السور والتسجيلات الصوتية من موضع التوقّف بعد انقطاع البث على Open وDreamOS.
+- Synchronise Dawlat El Telawa episodes and highlights with the website catalogue.<br>مزامنة حلقات ومقتطفات دولة التلاوة من الفهرس اللي بيعرضه الموقع.
+
 ### Ultra Quran V1.7.4
 
 - Open Enigma2 and DreamOS can fetch new audio catalogue entries from the website and keep a local copy.<br>مزامنة إضافات الصوتيات من موقع ألترا قرآن في نسختَي Open وDreamOS، مع حفظ آخر فهرس على الجهاز.
