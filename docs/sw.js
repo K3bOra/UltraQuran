@@ -1,9 +1,9 @@
 /* Ultra Quran service worker: app shell offline, data refreshed in the background,
    Mushaf pages and fonts cached after first view. Audio is not intercepted
    (offline audio is read from the "uq-audio" cache by the page itself). */
-const VERSION = "uq-shell-78";
+const VERSION = "uq-shell-79";
 const SHELL = [
-  "./", "index.html", "style.css?v=74", "app.js?v=78", "prayer-calc.js?v=74", "style.css", "app.js", "manifest.webmanifest", "prayer-reminders.json",
+  "./", "index.html", "style.css?v=74", "app.js?v=79", "prayer-calc.js?v=74", "style.css", "app.js", "manifest.webmanifest", "prayer-reminders.json",
   "adhan/banna.mp3", "adhan/abdelbaset.mp3", "adhan/minshawi.mp3", "adhan/mustafa.mp3",
   "img/lattice.svg", "img/bg.webp", "img/bg-m.webp", "fonts/Cairo-SemiBold.ttf", "img/star.svg", "icons/icon-192.png?v=2", "icons/icon-512.png?v=2",
   "prayer-calc.js", "data/meta.json", "data/reciters.json", "data/radios.json", "data/adhan.json", "data/enigma2-v1.json",
@@ -46,7 +46,7 @@ async function networkFirst(req, name) {
 async function freshFirst(req, name, wait = 4000) {
   const c = await caches.open(name);
   const net = fetch(req, { cache: "no-cache" }).then((res) => { if (res.ok) c.put(req, res.clone()); return res; });
-  const hit = await c.match(req);
+  const hit = (await c.match(req)) || (await caches.match(req, { cacheName: VERSION }));
   if (!hit) return net.catch(() => Response.error());
   const timer = new Promise((ok) => setTimeout(() => ok(null), wait));
   return (await Promise.race([net.catch(() => null), timer])) || hit;

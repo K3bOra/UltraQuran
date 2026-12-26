@@ -57,6 +57,58 @@ function save(now) {
   now ? w() : (saveT = setTimeout(w, 400));
 }
 
+/* ---------------- offline audio ---------------- */
+const AUDIO_CACHE = "uq-audio";
+const TRACK_HEADER = "X-UQ-Track";
+const offlineTracks = new Map();
+const offlineJobs = new Map();
+let offlineRevision = 0;
+let offlineSavedDirty = false;
+
+function offlineKey(url) {
+  const key = new URL(url, location.href);
+  key.hash = "";
+  return key.href;
+}
+
+async function refreshOfflineTracks() {
+  if (!("caches" in window)) return;
+  const revision = offlineRevision;
+  try {
+    const cache = await caches.open(AUDIO_CACHE);
+    // Older downloads stored their details separately. The bytes can still be present if that index was lost.
+    const legacy = new Map();
+    for (const track of [...(S.last?.q || []), ...S.fav, ...Object.values(S.saved || {})]) {
+      if (track?.u) legacy.set(offlineKey(track.u), track);
+    }
+    const entries = await Promise.all((await cache.keys()).map(async (request) => {
+      const audio = await cache.match(request);
+      if (!audio) return null;
+      const key = offlineKey(request.url);
+      const header = audio.headers.get(TRACK_HEADER);
+      let track = legacy.get(key);
+      if (header) {
+        try { track = JSON.parse(decodeURIComponent(header)) || track; } catch {}
+      }
+      const url = new URL(key);
+      const filename = url.pathname.split("/").pop();
+      let title = filename;
+      try { title = decodeURIComponent(filename); } catch {}
+      return [key, {
+        t: title || "مقطع محفوظ",
+        s: url.hostname,
+        at: 0,
+        ...track,
+        u: track?.u || key,
+        size: +(audio.headers.get("Content-Length") || track?.size || 0),
+      }];
+    }));
+    if (revision !== offlineRevision) return refreshOfflineTracks();
+    offlineTracks.clear();
+    for (const entry of entries) if (entry) offlineTracks.set(...entry);
+  } catch {}
+}
+
 /* ---------------- data ---------------- */
 const memo = new Map();
 let websiteContent = { reciters: [], radios: [], libraries: {} };
@@ -176,11 +228,16 @@ async function loadCur(autoplay) {
   let src = t.u;
   // Only touch the cache for tracks saved offline: an await here would make iOS
   // drop the tap that allows playback to start.
-  if (S.saved[t.u] && "caches" in window) {
+  if (t.u && offlineTracks.has(offlineKey(t.u))) {
     try {
-      const hit = await (await caches.open("uq-audio")).match(t.u);
-      if (hit) { P.obj = URL.createObjectURL(await hit.blob()); src = P.obj; }
-    } catch {}
+      const hit = await (await caches.open(AUDIO_CACHE)).match(offlineKey(t.u));
+      const blob = hit && await hit.blob();
+      if (cur() !== t) return;
+      if (blob) { P.obj = URL.createObjectURL(blob); src = P.obj; }
+      else offlineTracks.delete(offlineKey(t.u));
+    } catch {
+      if (cur() !== t) return;
+    }
   }
   A.preload = "metadata";
   A.src = src;
@@ -390,10 +447,11 @@ function renderSheet(full) {
       <button data-act="rate" ${t.live ? "disabled" : ""}>${ic("speed")}${n2a(P.rate)}×</button>
       <button data-act="repeat" class="${P.repeat ? "on" : ""}">${ic("repeat")}${rep}</button>
       <button data-act="sleep" class="${sleepOn ? "on" : ""}">${ic("moon")}${sleepOn ? "مؤقت مفعّل" : "مؤقت النوم"}</button>
-      <button data-act="offline" class="${S.saved[t.u] ? "on" : ""}" ${t.live ? "disabled" : ""}>${ic(S.saved[t.u] ? "check" : "dl")}${S.saved[t.u] ? "محفوظ" : "بدون نت"}</button>
+      <button data-act="offline"></button>
     </div>
     <div id="sleepBox"></div>
     ${queue}`;
+  updateOfflineButton();
   const vr = $("#volRange");
   if (vr) {
     const paint = () => vr.style.setProperty("--p", vr.value + "%");
@@ -441,33 +499,77 @@ function setSleep(min) {
   renderSheet(true);
 }
 
-async function saveOffline(t) {
-  if (S.saved[t.u]) {
-    try { await (await caches.open("uq-audio")).delete(t.u); } catch {}
-    delete S.saved[t.u]; save(true); toast("تم حذف المقطع من الحفظ بدون نت"); return;
-  }
-  if (!("caches" in window)) { toast("المتصفح ده مبيدعمش الحفظ بدون نت"); return; }
+function updateOfflineButton() {
+  const button = $('#sheet [data-act="offline"]'), t = cur();
+  if (!button || !t) return;
+  const key = t.u && offlineKey(t.u);
+  const saved = offlineTracks.has(key);
+  const pending = offlineJobs.get(key);
+  button.classList.toggle("on", saved);
+  button.disabled = !key || !!t.live || !!pending;
+  button.setAttribute("aria-pressed", String(saved));
+  button.innerHTML = ic(saved ? "check" : "dl") + (pending || (saved ? "محفوظ بدون نت" : "تحميل بدون نت"));
+}
+
+async function saveOffline(t, remove = false) {
+  if (!("caches" in window)) return toast("المتصفح ده مبيدعمش الحفظ بدون نت");
+  if (!t.u || t.live) return;
+  const key = offlineKey(t.u);
+  if (offlineJobs.has(key)) return;
+  remove ||= offlineTracks.has(key);
+  offlineJobs.set(key, remove ? "جاري الحذف…" : "جاري التحميل…");
+  updateOfflineButton();
   try {
-    if (navigator.storage?.persist) navigator.storage.persist();
-    toast("جاري حفظ المقطع…", 60000);
-    const r = await fetch(t.u, { mode: "cors" });
-    if (!r.ok) throw new Error(r.status);
-    const total = +r.headers.get("content-length") || 0;
-    const reader = r.body.getReader(); const parts = []; let got = 0, lastShow = 0;
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      parts.push(value); got += value.length;
-      if (total && Date.now() - lastShow > 500) { lastShow = Date.now(); toast(`جاري الحفظ ${n2a(Math.round((got / total) * 100))}٪`, 60000); }
+    if (!remove) navigator.storage?.persist?.().catch(() => {});
+    const cache = await caches.open(AUDIO_CACHE);
+    if (remove) {
+      await cache.delete(key);
+      offlineTracks.delete(key);
+      toast("اتمسح من الحفظ بدون نت");
+    } else {
+      const r = await fetch(key, { mode: "cors" });
+      if (!r.ok || r.status === 206 || !r.body || r.headers.get("Content-Length") === "0") throw new Error(r.status);
+      const size = +r.headers.get("Content-Length") || 0;
+      const track = { ...t, size, at: Date.now() };
+      const headers = {
+        "Content-Type": r.headers.get("Content-Type") || "audio/mpeg",
+        [TRACK_HEADER]: encodeURIComponent(JSON.stringify(track)),
+      };
+      if (size) headers["Content-Length"] = String(size);
+      let body = r.body;
+      if (size && typeof TransformStream === "function") {
+        let received = 0, lastUpdate = 0;
+        body = body.pipeThrough(new TransformStream({
+          transform(chunk, controller) {
+            received += chunk.byteLength;
+            if (Date.now() - lastUpdate >= 500) {
+              lastUpdate = Date.now();
+              const progress = Math.min(99, Math.round(received / size * 100));
+              offlineJobs.set(key, `جاري التحميل ${n2a(progress)}٪`);
+              if (cur()?.u && offlineKey(cur().u) === key) updateOfflineButton();
+            }
+            controller.enqueue(chunk);
+          },
+        }));
+      }
+      // Keep the audio and its details in the same cache entry, including across tabs and restarts.
+      await cache.put(key, new Response(body, { headers }));
+      offlineTracks.set(key, track);
+      toast("اتحفظ ✓ تقدر تسمعه من غير نت من «محفوظاتي»");
     }
-    const blob = new Blob(parts, { type: r.headers.get("content-type") || "audio/mpeg" });
-    await (await caches.open("uq-audio")).put(t.u, new Response(blob, { headers: { "Content-Type": blob.type, "Content-Length": String(blob.size) } }));
-    S.saved[t.u] = { ...t, size: blob.size, at: Date.now() }; save(true);
-    toast("اتحفظ ✓ تقدر تسمعه من غير نت من «محفوظاتي»");
-  } catch {
-    toast("الحفظ مكملش، اتأكد من النت وجرّب تاني");
+    offlineRevision++;
+  } catch (err) {
+    toast(remove ? "الحذف مكملش، جرّب تاني"
+      : err?.name === "QuotaExceededError" ? "المساحة مش كفاية لحفظ المقطع"
+      : "الحفظ مكملش، اتأكد من النت وجرّب تاني");
+  } finally {
+    offlineJobs.delete(key);
+    updateOfflineButton();
+    if (location.hash === "#/saved") {
+      if (history.state?.sheet) offlineSavedDirty = true;
+      else route();
+    }
   }
-  if ($("#sheet").classList.contains("open")) renderSheet(true);
 }
 
 function toggleFav(t) {
@@ -3450,8 +3552,10 @@ function qibla() {
 /* ---------------- SAVED ---------------- */
 async function saved() {
   setTop("محفوظاتي");
+  offlineSavedDirty = false;
   const fav = S.fav;
-  const off = Object.values(S.saved).sort((a, b) => b.at - a.at);
+  await refreshOfflineTracks();
+  const off = [...offlineTracks.values()].sort((a, b) => b.at - a.at);
   const LF = reg(fav), LO = reg(off);
   const row = (t, L, i, del) => `<li><div class="row" data-u="${esc(t.u)}">
     <button class="num" data-play="${L}:${i}" aria-label="تشغيل">${t.v ? ic("video").replace('class="icon"', 'class="icon" style="width:18px;height:18px"') : t.live ? ic("radio").replace('class="icon"', 'class="icon" style="width:18px;height:18px"') : n2a(i + 1)}</button>
@@ -3462,7 +3566,7 @@ async function saved() {
   return `<div class="sec-h"><h2>المفضلة</h2>${fav.length > 1 ? `<button data-play="${LF}:0">تشغيل الكل</button>` : ""}</div>
     ${fav.length ? `<ul class="list">${fav.map((t, i) => row(t, LF, i, "unfav")).join("")}</ul>` : `<p class="note">دوس على ♡ جنب أي سورة أو درس أو إذاعة عشان يتحفظ هنا.</p>`}
     <div class="sec-h"><h2>محفوظ بدون نت</h2>${off.length > 1 ? `<button data-play="${LO}:0">تشغيل الكل</button>` : ""}</div>
-    ${off.length ? `<ul class="list">${off.map((t, i) => row(t, LO, i, "unsave")).join("")}</ul>` : `<p class="note">افتح المشغّل ودوس «بدون نت» عشان تسمع المقطع بعدين من غير إنترنت.</p>`}
+    ${off.length ? `<ul class="list">${off.map((t, i) => row(t, LO, i, "unsave")).join("")}</ul>` : `<p class="note">افتح المشغّل ودوس «تحميل بدون نت» عشان تسمع المقطع بعدين من غير إنترنت.</p>`}
     ${usage ? `<p class="note">${usage}</p>` : ""}
     ${installCard(true)}`;
 }
@@ -3614,9 +3718,8 @@ document.addEventListener("click", async (e) => {
   if (el.dataset.qi) { P.i = +el.dataset.qi; loadCur(true); return; }
   if (el.dataset.unfav) { S.fav = S.fav.filter((f) => f.u !== el.dataset.unfav); save(true); route(); return; }
   if (el.dataset.unsave) {
-    const u = el.dataset.unsave;
-    try { await (await caches.open("uq-audio")).delete(u); } catch {}
-    delete S.saved[u]; save(true); toast("اتمسح من الحفظ بدون نت"); route(); return;
+    await saveOffline({ u: el.dataset.unsave }, true);
+    return;
   }
   if (el.dataset.go) { e.preventDefault(); location.hash = el.dataset.go; return; }
   if (el.dataset.bead) {
@@ -3761,8 +3864,9 @@ $("#miniMeta").addEventListener("click", openSheet);
 $("#miniArt").addEventListener("click", openSheet);
 $("#vClose").addEventListener("click", () => closeVideo());
 window.addEventListener("popstate", () => {
-  if ($("#sheet").classList.contains("open") && !history.state?.sheet) { closeSheet(true); return; }
+  if ($("#sheet").classList.contains("open") && !history.state?.sheet) closeSheet(true);
   if ($("#video").classList.contains("open") && !history.state?.video) { closeVideo(true); return; }
+  if (offlineSavedDirty && location.hash === "#/saved" && !history.state?.sheet) route();
 });
 window.addEventListener("hashchange", route);
 // desktop: horizontal strips scroll with the mouse wheel and by dragging
@@ -3836,6 +3940,7 @@ const visitsHTML = () => `<span class="visits" ${window.__visitors ? "" : "hidde
     const [meta, reciters, content] = await Promise.all([
       getJSON("data/meta.json"), getJSON("data/reciters.json"),
       getJSON("data/enigma2-v1.json").catch(() => null),
+      refreshOfflineTracks(),
     ]);
     META = meta;
     RECITERS = reciters;
@@ -3872,7 +3977,7 @@ const visitsHTML = () => `<span class="visits" ${window.__visitors ? "" : "hidde
   migrateShortAdhan();
   route();
   visitors();
-  if ("serviceWorker" in navigator && location.protocol === "https:") {
+  if ("serviceWorker" in navigator && window.isSecureContext) {
     navigator.serviceWorker.addEventListener("message", (event) => {
       const destination = event.data?.reminderRoute;
       if (typeof destination === "string" && /^#\/prayer(?:\/|$)/.test(destination)) location.hash = destination;
@@ -3884,7 +3989,7 @@ const visitsHTML = () => `<span class="visits" ${window.__visitors ? "" : "hidde
     // never interrupt listening: wait until playback is paused and the page is in front
     const safeReload = () => {
       if (reloaded || !window.__uqUpdate) return;
-      if (!A.paused || document.hidden || $("#sheet")?.classList.contains("open")) return;
+      if (!A.paused || offlineJobs.size || document.hidden || $("#sheet")?.classList.contains("open")) return;
       reloaded = true;
       if (cur() && S.last) { S.last.time = A.currentTime; save(true); }
       location.reload();
