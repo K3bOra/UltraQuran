@@ -32,6 +32,9 @@ public class Bridge {
     public String version() { return BuildConfigLite.VERSION; }
 
     @JavascriptInterface
+    public boolean offlineDownloadsSupported() { return true; }
+
+    @JavascriptInterface
     public boolean shortAdhanEnabled() { return AdhanScheduler.shortAdhanEnabled(ctx); }
 
     @JavascriptInterface

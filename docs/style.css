@@ -2251,3 +2251,37 @@ body.immersive .imm-exit { box-shadow: 0 4px 14px #0004; }
 .lq .chip.wrong { background: #5a2a22; border-color: var(--danger); color: #ffe9e3; }
 .lq .chip.dim { opacity: .5; }
 .lq-ex { margin: 10px 0 0; color: var(--mist); font-size: 14px; line-height: 1.7; }
+
+/* Personal library, download selection, and reading controls */
+.personal-tabs { margin-bottom: 16px; }
+.personal-track { text-align: start; min-width: 0; padding-block: 8px; }
+.personal-track b, .personal-track small, .personal-form label { display: block; }
+.personal-track small, .personal-size { color: var(--mist); }
+.personal-row-actions .chip { min-width: 52px; width: auto; }
+.personal-check, .download-pick { min-height: 40px; display: inline-flex; gap: 6px; align-items: center; }
+.personal-check input, .download-pick input { inline-size: 18px; block-size: 18px; accent-color: var(--gold); }
+.download-pick { padding-inline: 12px; color: var(--parchment); }
+.download-badge { display: block; color: var(--gold); padding: 0 12px 8px; overflow-wrap: anywhere; }
+.scard:has(.download-pick:not([hidden]), .download-badge:not([hidden])) .scard-main { height: auto; }
+.personal-tabs a:focus-visible, .personal-track:focus-visible, .download-pick input:focus-visible,
+.personal-form input:focus-visible, .personal-form select:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.personal-actions { position: sticky; top: 58px; padding: 8px; background: var(--emerald); border: 1px solid var(--line); border-radius: 12px; z-index: 3; }
+.personal-jobs { padding: 0; }
+.personal-jobs .setting { gap: 10px; flex-wrap: wrap; }
+.personal-range { display: flex; align-items: end; flex-wrap: wrap; gap: 10px; margin: 12px 0; }
+.personal-range label { display: grid; gap: 4px; }
+.personal-dialog { width: min(460px, calc(100% - 32px)); max-height: 85dvh; overflow: auto; margin: auto; padding: 20px;
+  color: var(--parchment); background: var(--emerald); border: 1px solid var(--line); border-radius: 20px; }
+.personal-dialog::backdrop { background: #000a; }
+.personal-form h2 { margin: 0 0 12px; color: var(--gold); font-size: 20px; }
+.personal-form input, .personal-form select, #hrange input { width: 100%; min-height: 42px; max-width: 100%; margin-top: 6px;
+  padding: 6px 10px; color: var(--parchment); background: var(--night); border: 1px solid var(--line); border-radius: 10px; font: inherit; }
+#hrange input { width: 6em; }
+.daily-setup, .personal-verse { margin-block: 16px; padding: 16px; border: 1px solid var(--line); border-radius: 16px; }
+.personal-verse p { margin: 8px 0 0; font-size: 1.18rem; }
+.shared-verse-word { background: var(--gold-soft); border-radius: 4px; }
+.personal-form [hidden], .personal-actions[hidden], .download-pick[hidden], .download-badge[hidden],
+.personal-range[hidden], #hayah[hidden], #hreveal[hidden], #play-offline-all[hidden] { display: none; }

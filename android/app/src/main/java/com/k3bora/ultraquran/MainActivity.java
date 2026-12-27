@@ -13,9 +13,11 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.GeolocationPermissions;
+import android.webkit.JsPromptResult;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -64,7 +66,13 @@ public class MainActivity extends Activity {
         CookieManager.getInstance().setAcceptCookie(true);
         CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
 
+        OfflineDownloads downloads = new OfflineDownloads(this);
         web.setWebViewClient(new WebViewClient() {
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                return downloads.intercept(request);
+            }
+
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest req) {
                 Uri u = req.getUrl();
@@ -76,6 +84,19 @@ public class MainActivity extends Activity {
             }
         });
         web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onJsPrompt(WebView view, String url, String message, String value, JsPromptResult result) {
+                String prefix = "uq-offline:";
+                if (message == null || !message.startsWith(prefix)) return false;
+                // Unlike JavaScript interfaces, prompts identify the calling origin even inside a frame.
+                if (url == null || !OfflineDownloads.isWebsite(Uri.parse(url)) || value == null || value.length() > 800000) {
+                    result.cancel();
+                    return true;
+                }
+                result.confirm(downloads.handle(message.substring(prefix.length()), value));
+                return true;
+            }
+
             @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
                 if (hasLocation()) { callback.invoke(origin, true, false); return; }

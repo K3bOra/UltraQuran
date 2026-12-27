@@ -62,8 +62,67 @@ const AUDIO_CACHE = "uq-audio";
 const TRACK_HEADER = "X-UQ-Track";
 const offlineTracks = new Map();
 const offlineJobs = new Map();
+const nativeTracks = new Map();
+const selectedOffline = new Set();
+const NATIVE_OFFLINE = typeof NATIVE?.offlineDownloadsSupported === "function";
+let webDownloads = 0;
+let savedTerm = "";
+
+function nativeOffline(action, payload = null) {
+  if (!NATIVE_OFFLINE) return null;
+  try { return JSON.parse(window.prompt("uq-offline:" + action, JSON.stringify(payload)) || "null"); }
+  catch { return null; }
+}
+
+function audioKey(t) {
+  if (!t?.u || t.live || t.v) return "";
+  try {
+    const key = offlineKey(t.u);
+    return /^https?:/.test(key) ? key : "";
+  } catch { return ""; }
+}
+
+function cleanTrack(t) {
+  const { __retry, __alt, ...track } = t;
+  return track;
+}
+
+function collectNativeDownloads(rows) {
+  if (!Array.isArray(rows)) return;
+  const previous = new Map(nativeTracks);
+  nativeTracks.clear();
+  for (const [key, track] of previous) {
+    if (offlineTracks.get(key) === track) offlineTracks.delete(key);
+  }
+  const pendingKeys = new Set();
+  for (const row of rows) {
+    const key = audioKey(row.track);
+    if (!key) continue;
+    if (row.state === "saved") {
+      const track = { ...row.track, size: row.size || 0, at: row.at, nativeId: row.id };
+      nativeTracks.set(key, track);
+      offlineTracks.set(key, track);
+      if (offlineJobs.get(key)?.native) offlineJobs.delete(key);
+    } else {
+      pendingKeys.add(key);
+      if (!offlineJobs.has(key) || offlineJobs.get(key).native) {
+        offlineJobs.set(key, { track: row.track, native: true, state: row.state,
+          progress: row.total > 0 ? Math.min(99, Math.floor(row.size / row.total * 100)) : null });
+      }
+    }
+  }
+  for (const [key, job] of offlineJobs) if (job.native && !pendingKeys.has(key)) offlineJobs.delete(key);
+  const changed = previous.size !== nativeTracks.size || [...nativeTracks.keys()].some((key) => !previous.has(key));
+  if (changed) offlineRevision++;
+  updateDownloadUI();
+  if (changed && /^#\/saved(?:\?|$)/.test(location.hash) && $("#saved-audio")) redrawSavedAudio();
+}
+
+for (const t of Object.values(S.downloadPending || {})) {
+  const key = audioKey(t);
+  if (key) offlineJobs.set(key, { track: t, state: "failed" });
+}
 let offlineRevision = 0;
-let offlineSavedDirty = false;
 
 function offlineKey(url) {
   const key = new URL(url, location.href);
@@ -106,6 +165,13 @@ async function refreshOfflineTracks() {
     if (revision !== offlineRevision) return refreshOfflineTracks();
     offlineTracks.clear();
     for (const entry of entries) if (entry) offlineTracks.set(...entry);
+    for (const [key, track] of nativeTracks) offlineTracks.set(key, track);
+    for (const [key, job] of offlineJobs) {
+      if (job.state === "failed" && offlineTracks.has(key)) {
+        offlineJobs.delete(key);
+        if (S.downloadPending) delete S.downloadPending[key];
+      }
+    }
   } catch {}
 }
 
@@ -208,45 +274,85 @@ function setVolume(v, quiet) {
 }
 if (typeof S.volume === "number" && !IS_IOS) { A.volume = Math.max(0, Math.min(1, S.volume)); A.muted = S.volume === 0; }
 A.preload = "metadata";
-const P = { q: [], i: -1, repeat: 0, rate: 1, sleepT: 0, sleepEnd: false, obj: null, resumeAt: 0 };
+const P = { q: [], i: -1, repeat: 0, rate: 1, sleepT: 0, sleepEnd: false, obj: null, resumeAt: 0,
+  load: 0, source: null, altOptions: [], attempted: new Set() };
 const RATES = [1, 1.25, 1.5, 0.75];
 
 function cur() { return P.q[P.i]; }
 
 async function playList(tracks, i = 0, startAt = 0) {
-  if (!tracks.length) return;
   const t = tracks[i];
+  if (!t) return;
   if (t.v) return openVideo(t, tracks, i);
-  P.q = tracks; P.i = i; P.resumeAt = startAt;
-  await loadCur(true);
+  rememberPosition();
+  P.q = tracks; P.i = i;
+  await loadCur(true, startAt);
 }
 
-async function loadCur(autoplay) {
+async function loadCur(autoplay, startAt = 0, switching = false) {
   const t = cur();
   if (!t) return;
+  const load = ++P.load;
+  P.source = null;
+  P.resumeAt = startAt;
+  P.altOptions = [];
+  if (!switching) P.attempted = new Set();
+  P.attempted.add(t.u);
+  delete t.__retry;
+  delete t.__alt;
+  clearTimeout(P.stallT);
   if (P.obj) { URL.revokeObjectURL(P.obj); P.obj = null; }
   let src = t.u;
-  // Only touch the cache for tracks saved offline: an await here would make iOS
-  // drop the tap that allows playback to start.
-  if (t.u && offlineTracks.has(offlineKey(t.u))) {
+  const key = audioKey(t), savedTrack = offlineTracks.get(key);
+  if (savedTrack?.nativeId && NATIVE_OFFLINE) {
+    src = new URL(`__offline_audio/${savedTrack.nativeId}`, location.href).href;
+  } else if (savedTrack) {
+    // Streaming from the original URL stays synchronous for fresh tracks on iOS.
     try {
-      const hit = await (await caches.open(AUDIO_CACHE)).match(offlineKey(t.u));
+      const hit = await (await caches.open(AUDIO_CACHE)).match(key);
       const blob = hit && await hit.blob();
-      if (cur() !== t) return;
+      if (load !== P.load) return;
       if (blob) { P.obj = URL.createObjectURL(blob); src = P.obj; }
-      else offlineTracks.delete(offlineKey(t.u));
+      else offlineTracks.delete(key);
     } catch {
-      if (cur() !== t) return;
+      if (load !== P.load) return;
     }
   }
   A.preload = "metadata";
   A.src = src;
+  P.source = t;
+  if (!t.adhan) {
+    const from = Math.max(0, P.i - 100);
+    S.last = P.q.length > 200
+      ? { q: P.q.slice(from, from + 200), i: P.i - from, time: startAt }
+      : { q: P.q, i: P.i, time: startAt };
+  }
+  if (!t.adhan && !t.live) {
+    const previous = historyItems().find((entry) => entry.track.u === t.u);
+    storeListening(t, startAt || previous?.time || 0);
+  }
+  save();
   A.playbackRate = t.live ? 1 : P.rate;
   if (autoplay) A.play().catch(() => {});
-  if (!t.adhan) S.last = { q: P.q.length > 400 ? P.q.slice(Math.max(0, P.i - 150), P.i + 250) : P.q, i: P.q.length > 400 ? Math.min(P.i, 150) : P.i, time: P.resumeAt || 0 };
-  save();
   setMedia(t);
   updatePlayerUI(true);
+}
+
+function storeListening(track, time) {
+  const items = historyItems();
+  const index = items.findIndex((item) => item.track.u === track.u);
+  if (index >= 0) items.splice(index, 1);
+  items.unshift({ track: cleanTrack(track), time: Math.max(0, Number(time) || 0), at: Date.now() });
+  if (items.length > 60) items.length = 60;
+}
+
+function rememberPosition() {
+  const t = P.source;
+  if (!t || t !== cur() || t.live || t.adhan || A.readyState < 1) return;
+  const time = A.ended ? 0 : A.currentTime || P.resumeAt || 0;
+  if (S.last?.q?.[S.last.i]?.u === t.u) S.last.time = time;
+  storeListening(t, time);
+  save();
 }
 
 // durations of recitations are not in the data, so remember them once known (played or probed)
@@ -287,23 +393,33 @@ function fillDur(i, x) {
 
 A.addEventListener("loadedmetadata", () => {
   const t = cur(); if (t && !t.live && isFinite(A.duration)) { saveDur(t.u, A.duration); fillDur(P.i, t); }
-  if (P.resumeAt) { try { A.currentTime = P.resumeAt; } catch {} P.resumeAt = 0; }
+  if (P.resumeAt && P.source === t) {
+    try { A.currentTime = isFinite(A.duration) ? Math.min(P.resumeAt, Math.max(0, A.duration - 0.25)) : P.resumeAt; } catch {}
+    P.resumeAt = 0;
+  }
 });
 let lastPersist = 0;
 A.addEventListener("timeupdate", () => {
   updateProgress();
   const now = Date.now();
-  if (S.last && !cur()?.live && !cur()?.adhan && now - lastPersist > 5000) { lastPersist = now; S.last.time = A.currentTime; save(); }
+  if (now - lastPersist > 3000) { lastPersist = now; rememberPosition(); }
 });
 A.addEventListener("play", () => updatePlayerUI());
-A.addEventListener("pause", () => { updatePlayerUI(); if (S.last && !cur()?.adhan) { S.last.time = A.currentTime; save(); } });
+A.addEventListener("pause", () => { updatePlayerUI(); rememberPosition(); });
+A.addEventListener("seeked", rememberPosition);
 A.addEventListener("ended", () => {
   if (cur()?.adhan) { closePlayer(); return; }
+  rememberPosition();
   if (P.sleepEnd) { P.sleepEnd = false; updatePlayerUI(); return; }
   if (P.repeat === 2) { A.currentTime = 0; A.play(); return; }
   next(true);
 });
-A.addEventListener("playing", () => { const t = cur(); if (t) t.__retry = 0; clearTimeout(P.stallT); });
+A.addEventListener("playing", () => {
+  const t = cur();
+  if (t) t.__retry = 0;
+  clearTimeout(P.stallT);
+  if (P.altOptions.length) { P.altOptions = []; updatePlayerUI(true); }
+});
 // if playback hangs while loading for a long time, reload the same link from the same spot (once per hang)
 A.addEventListener("waiting", () => {
   clearTimeout(P.stallT);
@@ -320,18 +436,50 @@ A.addEventListener("error", () => {
   // sources like archive.org sometimes fail for a moment: try the same link again (from the same spot) before giving up
   if (t0 && !P.obj && (t0.__retry || 0) < 2) {
     t0.__retry = (t0.__retry || 0) + 1;
-    const pos = A.currentTime || 0, src = A.getAttribute("src");
-    setTimeout(() => { if (cur() !== t0) return; P.resumeAt = pos; A.src = src; A.play().catch(() => {}); }, 1200 * t0.__retry);
+    const pos = P.resumeAt || A.currentTime || 0, src = A.getAttribute("src"), load = P.load;
+    setTimeout(() => { if (load !== P.load) return; P.resumeAt = pos; A.src = src; A.play().catch(() => {}); }, 1200 * t0.__retry);
     return;
   }
   if (t0 && t0.alt && t0.alt.length && !t0.__alt) { t0.__alt = 1; A.src = t0.alt[0]; A.play().catch(() => {}); return; }
-  const t = cur();
-  toast(t?.live ? "الإذاعة لا تستجيب الآن، جرّب إذاعة أخرى" : "تعذّر تشغيل هذا المقطع من المصدر، جرّب مقطعاً آخر");
-  updatePlayerUI();
+  const load = P.load;
+  if (!t0?.live) findAlternatives(t0).then((options) => {
+    if (load !== P.load || !A.error) return;
+    P.altOptions = options;
+    updatePlayerUI(true);
+  });
+  toast(t0?.live ? "الإذاعة لا تستجيب الآن، جرّب إذاعة أخرى" : "تعذّر تشغيل المقطع من المصدر");
 });
 
+async function findAlternatives(t) {
+  if (!isSurahTrack(t) || !t.rid || !t.recId || navigator.onLine === false) return [];
+  try {
+    const reciter = await getJSON(`data/r/${t.rid}.json`);
+    const source = reciter.recs.find((rec) => rec.id === t.recId);
+    if (!source || reciter.group !== "q" || kindOf(source) === "rare") return [];
+    const style = (rec) => /مجود|مجوّد/.test(rec.name) ? "مجود" : /معلّم|معلم/.test(rec.name) ? "معلم" : "مرتل";
+    return reciter.recs.filter((rec) => rec !== source && kindOf(rec) !== "rare" &&
+      riwayaOf(rec.name) === riwayaOf(source.name) && style(rec) === style(source) && rec.ch.includes(t.ch))
+      .map((rec) => recTracks(reciter, { ...rec, ch: [t.ch] }, t.img)[0])
+      .filter((track) => isSurahTrack(track) && track.u && !P.attempted.has(track.u));
+  } catch { return []; }
+}
+
+function chooseAlternative() {
+  const track = P.altOptions[0];
+  if (!track) return;
+  rememberPosition();
+  P.q = [...P.q];
+  P.q[P.i] = track;
+  loadCur(true, 0, true);
+  toast("بنجرّب المصدر التاني من أول السورة");
+}
+
 function closePlayer() {
-  if (S.last && cur() && !cur().adhan && !cur().live) { S.last.time = A.currentTime || S.last.time; save(true); }
+  rememberPosition();
+  save(true);
+  P.load++;
+  P.source = null;
+  clearTimeout(P.stallT);
   A.pause();
   A.removeAttribute("src"); A.load();
   if (P.obj) { URL.revokeObjectURL(P.obj); P.obj = null; }
@@ -344,13 +492,13 @@ function closePlayer() {
 }
 function toggle() { if (!cur()) return; A.paused ? A.play().catch(() => {}) : A.pause(); }
 function next(auto) {
-  if (P.i < P.q.length - 1) { P.i++; loadCur(true); }
-  else if (P.repeat === 1 && P.q.length) { P.i = 0; loadCur(true); }
+  if (P.i < P.q.length - 1) { rememberPosition(); P.i++; loadCur(true); }
+  else if (P.repeat === 1 && P.q.length) { rememberPosition(); P.i = 0; loadCur(true); }
   else if (!auto) toast("هذا آخر مقطع في القائمة");
 }
 function prev() {
   if (A.currentTime > 5 || P.i === 0) { A.currentTime = 0; return; }
-  P.i--; loadCur(true);
+  rememberPosition(); P.i--; loadCur(true);
 }
 function seekBy(s) { if (isFinite(A.duration)) A.currentTime = Math.max(0, Math.min(A.duration, A.currentTime + s)); }
 
@@ -422,7 +570,7 @@ function renderSheet(full) {
   sh.innerHTML = `
     <div class="grab"><button data-act="closeSheet" aria-label="إغلاق المشغّل">${ic("down")}</button>
       ${t.live ? `<span class="live-badge">بث مباشر</span>` : isSurahTrack(t) ? `<button class="read-along" data-act="readAlong" aria-label="افتح المصحف واقرأ مع القارئ">${icSm("book", 17)}<span>اقرأ مع الشيخ</span></button>` : `<span></span>`}
-      <span style="display:flex"><button data-act="share" aria-label="مشاركة">${ic("share")}</button><button data-act="stopPlayer" aria-label="إيقاف وإغلاق المشغّل">${ic("x")}</button></span></div>
+      <span style="display:flex">${t.adhan ? "" : `<button data-act="playlistAdd" aria-label="إضافة لقايمة استماع">${ic("list")}</button>`}<button data-act="share" aria-label="مشاركة">${ic("share")}</button><button data-act="stopPlayer" aria-label="إيقاف وإغلاق المشغّل">${ic("x")}</button></span></div>
     <div class="cover">${artHTML(t)}</div>
     <h2>${esc(t.t)}</h2>
     <div class="who">${esc(t.s || "")}</div>
@@ -449,9 +597,10 @@ function renderSheet(full) {
       <button data-act="sleep" class="${sleepOn ? "on" : ""}">${ic("moon")}${sleepOn ? "مؤقت مفعّل" : "مؤقت النوم"}</button>
       <button data-act="offline"></button>
     </div>
+    ${P.altOptions?.length ? `<div class="btn-row"><button class="btn ghost" data-act="trySource">جرّب مصدر تاني</button></div>` : ""}
     <div id="sleepBox"></div>
     ${queue}`;
-  updateOfflineButton();
+  updateDownloadUI();
   const vr = $("#volRange");
   if (vr) {
     const paint = () => vr.style.setProperty("--p", vr.value + "%");
@@ -499,77 +648,164 @@ function setSleep(min) {
   renderSheet(true);
 }
 
-function updateOfflineButton() {
-  const button = $('#sheet [data-act="offline"]'), t = cur();
-  if (!button || !t) return;
-  const key = t.u && offlineKey(t.u);
-  const saved = offlineTracks.has(key);
-  const pending = offlineJobs.get(key);
-  button.classList.toggle("on", saved);
-  button.disabled = !key || !!t.live || !!pending;
-  button.setAttribute("aria-pressed", String(saved));
-  button.innerHTML = ic(saved ? "check" : "dl") + (pending || (saved ? "محفوظ بدون نت" : "تحميل بدون نت"));
+function downloadLabel(job) {
+  if (job.state === "queued") return "في انتظار التحميل";
+  if (job.state === "failed") return job.error || "التحميل محتاج إعادة محاولة";
+  if (job.state === "paused") return "التحميل مستني الاتصال";
+  if (job.state === "delete") return "جاري الحذف…";
+  return job.progress == null ? "جاري التحميل…" : `جاري التحميل ${n2a(job.progress)}٪`;
 }
 
-async function saveOffline(t, remove = false) {
-  if (!("caches" in window)) return toast("المتصفح ده مبيدعمش الحفظ بدون نت");
-  if (!t.u || t.live) return;
-  const key = offlineKey(t.u);
-  if (offlineJobs.has(key)) return;
-  remove ||= offlineTracks.has(key);
-  offlineJobs.set(key, remove ? "جاري الحذف…" : "جاري التحميل…");
-  updateOfflineButton();
-  try {
-    if (!remove) navigator.storage?.persist?.().catch(() => {});
-    const cache = await caches.open(AUDIO_CACHE);
-    if (remove) {
-      await cache.delete(key);
-      offlineTracks.delete(key);
-      toast("اتمسح من الحفظ بدون نت");
-    } else {
-      const r = await fetch(key, { mode: "cors" });
-      if (!r.ok || r.status === 206 || !r.body || r.headers.get("Content-Length") === "0") throw new Error(r.status);
-      const size = +r.headers.get("Content-Length") || 0;
-      const track = { ...t, size, at: Date.now() };
-      const headers = {
-        "Content-Type": r.headers.get("Content-Type") || "audio/mpeg",
-        [TRACK_HEADER]: encodeURIComponent(JSON.stringify(track)),
-      };
-      if (size) headers["Content-Length"] = String(size);
-      let body = r.body;
-      if (size && typeof TransformStream === "function") {
-        let received = 0, lastUpdate = 0;
-        body = body.pipeThrough(new TransformStream({
-          transform(chunk, controller) {
-            received += chunk.byteLength;
-            if (Date.now() - lastUpdate >= 500) {
-              lastUpdate = Date.now();
-              const progress = Math.min(99, Math.round(received / size * 100));
-              offlineJobs.set(key, `جاري التحميل ${n2a(progress)}٪`);
-              if (cur()?.u && offlineKey(cur().u) === key) updateOfflineButton();
-            }
-            controller.enqueue(chunk);
-          },
-        }));
+function updateDownloadUI() {
+  const button = $('#sheet [data-act="offline"]'), t = cur();
+  if (button && t) {
+    const key = audioKey(t), saved = offlineTracks.has(key), job = offlineJobs.get(key);
+    button.classList.toggle("on", saved);
+    button.disabled = !key || (!!job && job.state !== "failed");
+    button.setAttribute("aria-pressed", String(saved));
+    button.innerHTML = ic(saved ? "check" : "dl") + (job && job.state !== "failed" ? downloadLabel(job) : saved ? "محفوظ بدون نت" : "تحميل بدون نت");
+  }
+  const status = $("#download-status");
+  if (status) {
+    for (const [i, [key, job]] of [...offlineJobs].entries()) {
+      const row = status.children[i] || status.appendChild(document.createElement("li"));
+      if (row.dataset.key !== key || row.dataset.state !== job.state) {
+        row.dataset.key = key; row.dataset.state = job.state; row.className = "setting";
+        row.innerHTML = `<span class="grow"><b>${esc(job.track.t)}</b><small data-progress></small></span>
+          ${job.state === "failed" ? `<button class="chip" data-act="retryDownload">إعادة المحاولة</button><button class="btn-icon" data-act="dismissDownload" aria-label="إزالة من القائمة">${ic("x")}</button>` : ""}`;
       }
-      // Keep the audio and its details in the same cache entry, including across tabs and restarts.
-      await cache.put(key, new Response(body, { headers }));
-      offlineTracks.set(key, track);
-      toast("اتحفظ ✓ تقدر تسمعه من غير نت من «محفوظاتي»");
+      $("[data-progress]", row).textContent = [job.track.s, downloadLabel(job)].filter(Boolean).join(" · ");
     }
-    offlineRevision++;
-  } catch (err) {
-    toast(remove ? "الحذف مكملش، جرّب تاني"
-      : err?.name === "QuotaExceededError" ? "المساحة مش كفاية لحفظ المقطع"
-      : "الحفظ مكملش، اتأكد من النت وجرّب تاني");
-  } finally {
-    offlineJobs.delete(key);
-    updateOfflineButton();
-    if (location.hash === "#/saved") {
-      if (history.state?.sheet) offlineSavedDirty = true;
-      else route();
+    while (status.children.length > offlineJobs.size) status.lastElementChild.remove();
+    $("#download-empty").hidden = offlineJobs.size > 0;
+  }
+  for (const card of $$("#tracks .scard[data-u]")) {
+    const badge = $("[data-download-badge]", card);
+    if (!badge) continue;
+    const key = audioKey({ u: card.dataset.u });
+    const job = offlineJobs.get(key);
+    badge.textContent = offlineTracks.has(key) ? "محفوظ بدون نت" : job ? downloadLabel(job) : "";
+    badge.hidden = !badge.textContent;
+    const pick = $(".download-pick input", card);
+    if (pick) {
+      pick.disabled = !key || offlineTracks.has(key) || (!!job && job.state !== "failed");
+      if (pick.disabled) pick.checked = false;
     }
   }
+  updateBatchControls();
+}
+
+function enqueueDownloads(tracks) {
+  const items = [...new Map(tracks.map((t) => [audioKey(t), t]))].filter(([key]) => {
+    const job = offlineJobs.get(key);
+    return key && !offlineTracks.has(key) && (!job || job.state === "failed");
+  });
+  if (!items.length) return;
+  let accepted = new Set();
+  if (NATIVE_OFFLINE && navigator.onLine) {
+    const result = nativeOffline("enqueue", items.map(([key, t]) => ({ ...cleanTrack(t), u: key })));
+    if (Array.isArray(result)) accepted = new Set(result);
+    collectNativeDownloads(nativeOffline("list"));
+  }
+  const web = items.filter(([key]) => !accepted.has(key));
+  if (web.length && !("caches" in window)) return toast("المتصفح ده مبيدعمش الحفظ بدون نت");
+  if (web.length) navigator.storage?.persist?.().catch(() => {});
+  for (const [key, t] of web) {
+    const track = cleanTrack(t);
+    offlineJobs.set(key, { track, state: "queued" });
+    (S.downloadPending ||= {})[key] = track;
+  }
+  for (const key of accepted) if (S.downloadPending) delete S.downloadPending[key];
+  save(true);
+  updateDownloadUI();
+  runWebDownloads();
+}
+
+function runWebDownloads() {
+  while (webDownloads < 3) {
+    const entry = [...offlineJobs].find(([, job]) => !job.native && job.state === "queued");
+    if (!entry) return;
+    const [key, job] = entry;
+    job.state = "active";
+    webDownloads++;
+    writeWebDownload(key, job).finally(() => {
+      webDownloads--;
+      updateDownloadUI();
+      if ($("#saved-audio")) redrawSavedAudio();
+      runWebDownloads();
+    });
+  }
+}
+
+async function writeWebDownload(key, job) {
+  updateDownloadUI();
+  try {
+    const response = await fetch(key, { mode: "cors", signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(20 * 60000) : undefined });
+    if (!response.ok || response.status === 206 || !response.body || response.headers.get("Content-Length") === "0") throw new Error(response.status);
+    const size = +response.headers.get("Content-Length") || 0;
+    const track = { ...job.track, size, at: Date.now() };
+    const headers = {
+      "Content-Type": response.headers.get("Content-Type") || "audio/mpeg",
+      [TRACK_HEADER]: encodeURIComponent(JSON.stringify(track)),
+    };
+    if (size) headers["Content-Length"] = String(size);
+    let body = response.body;
+    if (size && typeof TransformStream === "function") {
+      let received = 0, lastUpdate = 0;
+      body = body.pipeThrough(new TransformStream({
+        transform(chunk, controller) {
+          received += chunk.byteLength;
+          if (Date.now() - lastUpdate >= 500) {
+            lastUpdate = Date.now();
+            job.progress = Math.min(99, Math.floor(received / size * 100));
+            updateDownloadUI();
+          }
+          controller.enqueue(chunk);
+        },
+      }));
+    }
+    await (await caches.open(AUDIO_CACHE)).put(key, new Response(body, { headers }));
+    offlineTracks.set(key, track);
+    offlineRevision++;
+    if (S.downloadPending) delete S.downloadPending[key];
+    save(true);
+    offlineJobs.delete(key);
+    if (cur() && audioKey(cur()) === key) toast("اتحفظ ✓ تقدر تسمعه من غير نت من «محفوظاتي»");
+  } catch (err) {
+    job.state = "failed";
+    if (err?.name === "QuotaExceededError") job.error = "المساحة مش كفاية";
+    if (cur() && audioKey(cur()) === key) toast(job.error || "الحفظ مكملش، اتأكد من النت وجرّب تاني");
+  }
+}
+
+async function removeOffline(keys) {
+  const cache = "caches" in window ? await caches.open(AUDIO_CACHE).catch(() => null) : null;
+  let deleted = 0;
+  for (const key of new Set(keys)) {
+    if (!offlineTracks.has(key)) continue;
+    try {
+      if (nativeTracks.has(key)) {
+        if (nativeOffline("remove", key) !== true) continue;
+        nativeTracks.delete(key);
+      }
+      if (cache) await cache.delete(key);
+      offlineTracks.delete(key);
+      selectedOffline.delete(key);
+      offlineRevision++;
+      deleted++;
+    } catch {}
+  }
+  updateDownloadUI();
+  if ($("#saved-audio")) redrawSavedAudio();
+  if (deleted) toast(deleted === 1 ? "اتمسح المقطع من الحفظ بدون نت" : `اتمسح ${n2a(deleted)} من المحفوظات`);
+  if (deleted < new Set(keys).size) toast("بعض الملفات ماتمسحتش، جرّب تاني");
+}
+
+function saveOffline(t) {
+  const key = audioKey(t);
+  if (!key) return;
+  if (offlineTracks.has(key)) return removeOffline([key]);
+  enqueueDownloads([t]);
 }
 
 function toggleFav(t) {
@@ -771,7 +1007,9 @@ async function route() {
   if (!location.hash.startsWith("#/mushaf")) { document.body.classList.remove("immersive"); BOOK = null; if (FOLLOW.on) stopFollow(); }
   const hash = location.hash.replace(/^#\/?/, "");
   const [path, qs] = hash.split("?");
-  const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
+  const parts = path.split("/").filter(Boolean).map((part) => {
+    try { return decodeURIComponent(part); } catch { return part; }
+  });
   const view = $("#view");
   view.__after = null;
   const tok = ++renderToken;
@@ -779,7 +1017,7 @@ async function route() {
   setTab(parts[0] || "");
   const R = {
     "": home, quran: quranGallery, r: reciter, mushaf, index: mushafIndex, radio, lib, quiz, saved, search, prayer, tv: dawla, watch,
-    hifz, khatma,
+    hifz, khatma, listen: sharedListening,
   }[parts[0] || ""] || home;
   try {
     const html = await R(parts.slice(1), new URLSearchParams(qs || ""));
@@ -833,12 +1071,13 @@ async function home() {
       t: `سورة ${META.chapters[surahOfPage(S.page)]}`, s: `صفحة ${n2a(S.page)} · الجزء ${n2a(juzOfPage(S.page))}`,
       art: `<span class="cont-num">${n2a(S.page)}</span>`, pct: (S.page / 604) * 100 }));
   }
-  if (S.bookmark && S.bookmark !== S.page) {
-    cont.push(card({ k: "mark", href: `#/mushaf/${S.bookmark}`, btn: "bookmark", cap: "العلامة",
-      t: `سورة ${META.chapters[surahOfPage(S.bookmark)]}`, s: `صفحة ${n2a(S.bookmark)}`, art: icSm("bookmark", 22) }));
+  const lastMark = bookmarks().at(-1);
+  if (lastMark && lastMark.page !== S.page) {
+    cont.push(card({ k: "mark", href: `#/mushaf/${lastMark.page}?riwaya=${lastMark.riwaya}`, btn: "bookmark", cap: "العلامة",
+      t: lastMark.name, s: `صفحة ${n2a(lastMark.page)} · الجزء ${n2a(juzOfPage(lastMark.page))}`, art: icSm("bookmark", 22) }));
   }
   if (S.fav?.length) {
-    cont.push(card({ k: "fav", href: "#/saved", btn: "chev", cap: "المفضلة", t: `${n2a(S.fav.length)} ${S.fav.length === 1 ? "مادة" : "مواد"}`,
+    cont.push(card({ k: "fav", href: "#/saved/favorites", btn: "chev", cap: "المفضلة", t: `${n2a(S.fav.length)} ${S.fav.length === 1 ? "مادة" : "مواد"}`,
       s: S.fav[0].t, art: S.fav[0].img ? `<img src="${esc(S.fav[0].img)}" alt="">` : icSm("heart", 22) }));
   }
   if (!NATIVE && !IS_ANDROID && !isStandalone() && !S.installHidden) {
@@ -1007,7 +1246,7 @@ async function reciter(parts) {
   let body = "";
   if (d.recs.length === 1 && !d.videos.length) {
     const yv = d.group === "q" ? ytSection(yk, ytRows, 8) : ytFolder(yk, ytRows);
-    return pageWithSide(heroHTML({ id, name: d.name, facts, stats }), d.bio, yv + (ytRows.length && d.group !== "q" ? `<div class="sec-h"><h2>${d.group === "m" ? "الابتهالات" : "الصوتيات"}</h2></div>` : "") + trackList(playable(d.recs[0]), d.recs[0], word));
+    return pageWithSide(heroHTML({ id, name: d.name, facts, stats }), d.bio, yv + (ytRows.length && d.group !== "q" ? `<div class="sec-h"><h2>${d.group === "m" ? "الابتهالات" : "الصوتيات"}</h2></div>` : "") + trackList(playable(d.recs[0])));
   }
   const cardFor = (rec) => {
     const kind = d.group === "q" ? kindOf(rec) : "rare";
@@ -1072,7 +1311,7 @@ function recTracks(d, rec, img) {
       if (/مجود/.test(rec.name)) dur *= 1.45; else if (/المعلم/.test(rec.name)) dur *= 1.6;
     }
     const info = custom ? `${word} ${n2a(ch)} من ${n2a(rec.ch.length)}` : `${META.madani.includes(ch) ? "مدنية" : "مكية"} · ${n2a(META.verses[ch - 1])} آية`;
-    return { t: title, s: d.name, d: recTitle(rec), u: audioUrl(rec, ch), img, info, dur, ch, custom, rid: d.id, mj: /مجود/.test(rec.name) };
+    return { t: title, s: d.name, d: recTitle(rec), u: audioUrl(rec, ch), img, info, dur, ch, custom, rid: d.id, recId: rec.id, mj: /مجود/.test(rec.name) };
   });
 }
 
@@ -1087,24 +1326,60 @@ function trackCard(t, L, i, num) {
       <span class="scard-foot">${t.live ? `<span class="live-badge">مباشر</span>` : dur ? `<span class="scard-dur">${esc(dur)}</span>` : "<span></span>"}<span class="scard-play">${icSm("play", 16)}</span></span>
     </button>
     <span class="scard-tools">${t.bodyHref ? `<a href="${t.bodyHref}" aria-label="اقرأ النص">${icSm("text", 16)}</a>` : ""}<button data-fav="${L}:${i}" class="${isFav(t.u) ? "on" : ""}" aria-label="المفضلة">${icSm("heart", 16)}</button></span>
+    ${audioKey(t) ? `<small class="download-badge" data-download-badge hidden></small><label class="download-pick" hidden><input type="checkbox" value="${i}" aria-label="تحديد ${esc(t.t)}"> تحديد</label>` : ""}
   </div></li>`;
 }
-function trackList(tracks, rec, word) {
-  const L = reg(tracks);
-  const searchable = tracks.length > 12;
-  if (searchable) {
-    after(() => {
-      const inp = $("#tq");
-      inp.addEventListener("input", () => {
-        const v = norm(inp.value);
-        $$("#tracks li").forEach((li) => { li.hidden = v && !norm(li.dataset.n).includes(v); });
-      });
+function updateBatchControls() {
+  const batch = $("#batch-controls");
+  if (!batch || batch.hidden) return;
+  const picks = $$("#tracks li:not([hidden]) .download-pick input:not(:disabled)");
+  const total = $$("#tracks .download-pick input:checked").length;
+  $("#batch-all").disabled = picks.length === 0;
+  $("#batch-all").textContent = picks.length && picks.every((p) => p.checked) ? "إلغاء تحديد الظاهر" : "حدد الظاهر";
+  $("#batch-download").disabled = total === 0;
+  $("#batch-download").textContent = total ? `حمّل ${n2a(total)}` : "حمّل المحدد";
+}
+
+function trackList(tracks) {
+  const list = reg(tracks);
+  const downloadable = tracks.some(audioKey);
+  after(() => {
+    const filter = $("#tq"), grid = $("#tracks"), batch = $("#batch-controls");
+    filter?.addEventListener("input", () => {
+      const query = norm(filter.value);
+      $$("li", grid).forEach((li) => { li.hidden = !!query && !norm(li.dataset.n).includes(query); });
+      updateBatchControls();
     });
-  }
-  return `<div class="btn-row"><button class="btn" data-play="${L}:0">${ic("play")}تشغيل الكل</button>
-    ${tracks.length > 1 ? `<button class="btn ghost" data-act="shuffle" data-list="${L}">عشوائي</button>` : ""}</div>
-    ${searchable ? `<label class="search">${ic("search")}<input id="tq" type="search" placeholder="ابحث في القائمة" autocomplete="off"></label>` : ""}
-    <ul class="scard-grid" id="tracks">${tracks.map((t, i) => trackCard(t, L, i, t.custom || !t.ch ? i + 1 : t.ch)).join("")}</ul>`;
+    if (!batch) return;
+    $("#batch-toggle").onclick = (event) => {
+      batch.hidden = !batch.hidden;
+      event.currentTarget.setAttribute("aria-expanded", String(!batch.hidden));
+      $$(".download-pick", grid).forEach((label) => { label.hidden = batch.hidden; });
+      updateDownloadUI();
+    };
+    grid.addEventListener("change", updateBatchControls);
+    $("#batch-all").onclick = () => {
+      const picks = $$("li:not([hidden]) .download-pick input:not(:disabled)", grid);
+      const selected = !picks.every((p) => p.checked);
+      picks.forEach((p) => { p.checked = selected; });
+      updateBatchControls();
+    };
+    $("#batch-download").onclick = () => {
+      const items = $$(".download-pick input:checked", grid).map((p) => tracks[+p.value]);
+      if (!items.length) return;
+      enqueueDownloads(items);
+      location.hash = "#/saved/downloads";
+    };
+    updateDownloadUI();
+  });
+  return `<div class="btn-row">
+    <button class="btn" data-play="${list}:0">${ic("play")}تشغيل الكل</button>
+    ${tracks.length > 1 ? `<button class="btn ghost" data-act="shuffle" data-list="${list}">عشوائي</button>` : ""}
+    ${downloadable ? `<button class="btn ghost" id="batch-toggle" aria-controls="batch-controls" aria-expanded="false">${ic("dl")}تحديد وتحميل</button>` : ""}
+    </div>
+    ${downloadable ? `<div class="btn-row personal-actions" id="batch-controls" hidden><button class="chip" id="batch-all">حدد الظاهر</button><button class="btn" id="batch-download" disabled>حمّل المحدد</button></div>` : ""}
+    ${tracks.length > 12 ? `<label class="search">${ic("search")}<input id="tq" type="search" placeholder="ابحث في القائمة" autocomplete="off"></label>` : ""}
+    <ul class="scard-grid" id="tracks">${tracks.map((t, i) => trackCard(t, list, i, t.custom || !t.ch ? i + 1 : t.ch)).join("")}</ul>`;
 }
 
 function recordingView(d, rec) {
@@ -1119,7 +1394,7 @@ function recordingView(d, rec) {
     <h2>${esc(recTitle(rec))}</h2><p>${esc(d.name)} · ${n2a(rec.ch.length)} ${word}</p></div></section>`;
   const others = d.recs.length > 1 ? `<div class="chips" aria-label="تسجيلات أخرى">${d.recs.map((r) => `<a class="chip" href="#/r/${d.id}/${r.id}" aria-pressed="${r === rec}">${esc(recTitle(r))}</a>`).join("")}</div>` : "";
   after(() => { const on = $('.chips .chip[aria-pressed="true"]'); if (on) on.scrollIntoView({ inline: "center", block: "nearest" }); });
-  return head + others + trackList(recTracks(d, rec, img), rec, word);
+  return head + others + trackList(recTracks(d, rec, img));
 }
 
 function reciterVideos(d) {
@@ -1831,39 +2106,71 @@ function hifzOnce() {
   HIFZ.played++;
   HIFZ.audio.src = `https://everyayah.com/data/${c.r}/${pad3(c.s)}${pad3(c.a)}.mp3`;
   HIFZ.audio.play().catch(() => hifzStop("تعذّر تشغيل التلاوة · اتأكد من النت وجرّب تاني"));
-  hifzStatus(`بنسمع الآية · المرة ${n2a(HIFZ.played)} من ${n2a(c.n)}`, true);
+  hifzStatus(HIFZ.review ? `بنسمع آية ${n2a(c.a)} من النطاق` : `بنسمع الآية · المرة ${n2a(HIFZ.played)} من ${n2a(c.n)}`, true);
 }
-function hifzPlay() {
-  if (HIFZ?.on) { hifzStop(); return; }
+function hifzBounds(c) {
+  const total = META.verses[c.s - 1];
+  const first = Math.min(total, Math.max(1, Math.trunc(c.first) || 1));
+  return c.practice ? [first, Math.min(total, Math.max(first, Math.trunc(c.end) || total))] : [1, total];
+}
+
+function hifzPlay(review = false) {
+  if (HIFZ?.on) { hifzStop(); if (!review) return; }
   if (!A.paused) A.pause();
+  if (review) {
+    const c = hifzCfg();
+    c.a = hifzBounds(c)[0];
+    save(true); hifzShow();
+  }
   if (!HIFZ) {
     HIFZ = { audio: new Audio(), on: false, played: 0, timer: 0 };
     HIFZ.audio.addEventListener("ended", () => {
       const c = hifzCfg();
       if (!HIFZ.on) return;
-      if (HIFZ.played < c.n) { hifzStatus(`دورك تردّد… (${n2a(c.g)} ثوانٍ)`, true); HIFZ.timer = setTimeout(hifzOnce, Math.max(150, c.g * 1000)); return; }
-      if (c.auto && c.a < META.verses[c.s - 1]) {
-        hifzStatus("دورك تردّد… وبعدها الآية اللي بعدها", true);
-        HIFZ.timer = setTimeout(() => { if (!HIFZ.on) return; c.a++; save(true); hifzShow(); HIFZ.played = 0; hifzOnce(); }, Math.max(150, c.g * 1000));
+      if (!HIFZ.review && HIFZ.played < c.n) {
+        hifzStatus(`دورك تردّد… (${n2a(c.g)} ثوانٍ)`, true);
+        HIFZ.timer = setTimeout(hifzOnce, Math.max(150, c.g * 1000));
         return;
       }
-      hifzStop("خلّصت التكرار · دوس «التالية» وكمّل");
+      if ((HIFZ.review || c.auto) && c.a < hifzBounds(c)[1]) {
+        const advance = () => {
+          if (!HIFZ.on) return;
+          c.a++; save(true); hifzShow(); HIFZ.played = 0; hifzOnce();
+        };
+        if (HIFZ.review) advance();
+        else {
+          hifzStatus("دورك تردّد… وبعدها الآية اللي بعدها", true);
+          HIFZ.timer = setTimeout(advance, Math.max(150, c.g * 1000));
+        }
+        return;
+      }
+      hifzStop(HIFZ.review || c.practice ? "خلص الاستماع للنطاق أو التكرار المحدد" : "خلّصت التكرار · دوس «التالية» وكمّل");
     });
     HIFZ.audio.addEventListener("error", () => { if (HIFZ.on) hifzStop("تعذّر تشغيل التلاوة · اتأكد من النت وجرّب تاني"); });
   }
-  HIFZ.on = true; HIFZ.played = 0; hifzOnce();
+  HIFZ.on = true; HIFZ.review = review; HIFZ.played = 0; hifzOnce();
 }
 function hifzShow() {
   const c = hifzCfg();
   const total = META.verses[c.s - 1];
-  c.a = Math.min(Math.max(1, c.a | 0), total);
+  const [first, end] = hifzBounds(c);
+  c.a = Math.min(Math.max(first, c.a | 0), end);
   const row = QURAN.find((r) => r[0] === c.s && r[1] === c.a);
   const t = $("#hayah"); if (!t) return;
   t.textContent = row ? row[3].replace(/^﻿/, "") : "";
+  t.hidden = !!c.practice;
+  $("#hreveal").hidden = !c.practice;
+  $("#hreveal").setAttribute("aria-expanded", String(!t.hidden));
+  $("#hreveal").textContent = "اظهر الآية";
+  $("#hrange").hidden = !c.practice;
+  $("#hfirst").max = total; $("#hfirst").value = first;
+  $("#hend").max = total; $("#hend").min = first; $("#hend").value = end;
+  $("#hprev").disabled = c.a <= first;
+  $("#hnext").disabled = c.a >= end;
   $("#hpos").textContent = `سورة ${META.chapters[c.s - 1]} · الآية ${n2a(c.a)} من ${n2a(total)}`;
   $("#hbar").style.width = `${(c.a / total) * 100}%`;
-  $("#hnum").value = c.a; $("#hnum").max = total;
-  $("#hread").href = `#/mushaf/${row ? row[2] : META.spages[c.s - 1]}`;
+  $("#hnum").value = c.a; $("#hnum").min = first; $("#hnum").max = end;
+  $("#hread").href = `#/mushaf/${row ? row[2] : META.spages[c.s - 1]}?ayah=${c.s}:${c.a}&riwaya=hafs`;
 }
 async function hifz() {
   setTop("تحفيظ القرآن");
@@ -1875,13 +2182,32 @@ async function hifz() {
     const step = (d) => { hifzStop(); c.a += d; save(true); hifzShow(); };
     $("#hprev").onclick = () => step(-1);
     $("#hnext").onclick = () => step(1);
-    $("#hplay").onclick = hifzPlay;
-    $("#hsura").onchange = (e) => { hifzStop(); c.s = +e.target.value + 1; c.a = 1; save(true); hifzShow(); };
+    $("#hplay").onclick = () => hifzPlay();
+    $("#hreview").onclick = () => hifzPlay(true);
+    $("#hreveal").onclick = (e) => {
+      const text = $("#hayah");
+      text.hidden = !text.hidden;
+      e.currentTarget.setAttribute("aria-expanded", String(!text.hidden));
+      e.currentTarget.textContent = text.hidden ? "اظهر الآية" : "اخفي الآية";
+    };
+    $("#hpractice").onchange = (e) => { hifzStop(); c.practice = e.target.checked; hifzShow(); save(true); };
+    const setRange = () => {
+      hifzStop();
+      c.first = +$("#hfirst").value; c.end = +$("#hend").value;
+      c.a = hifzBounds(c)[0];
+      hifzShow(); save(true);
+    };
+    $("#hfirst").onchange = setRange;
+    $("#hend").onchange = setRange;
+    $("#hsura").onchange = (e) => {
+      hifzStop(); c.s = +e.target.value + 1; c.a = 1; c.first = 1; c.end = META.verses[c.s - 1];
+      hifzShow(); save(true);
+    };
     $("#hrec").onchange = (e) => { hifzStop(); c.r = HIFZ_RECITERS[+e.target.value][1]; save(true); };
     $("#hrep").onchange = (e) => { c.n = HIFZ_REP[+e.target.value]; save(true); };
     $("#hgap").onchange = (e) => { c.g = HIFZ_GAP[+e.target.value]; save(true); };
     $("#hauto").onchange = (e) => { c.auto = e.target.checked; save(true); };
-    $("#hnum").onchange = (e) => { hifzStop(); c.a = +e.target.value || 1; save(true); hifzShow(); };
+    $("#hnum").onchange = (e) => { hifzStop(); c.a = +e.target.value || 1; hifzShow(); save(true); };
     if (HIFZ?.on) hifzStatus("بنسمع الآية…", true);
   });
   return `<section class="shero"><span class="medal">${icSm("repeat", 34)}</span><h2>تحفيظ القرآن</h2>
@@ -1889,12 +2215,19 @@ async function hifz() {
     <article class="reader hifz-card">
       <div class="sub" id="hpos"></div><span class="dkprog"><i id="hbar"></i></span>
       <div class="hifz-ayah" id="hayah" dir="rtl"></div>
+      <div class="btn-row"><button class="chip" id="hreveal" type="button" aria-controls="hayah" hidden>اظهر الآية</button></div>
       <p class="hifz-st" id="hst">الموضع محفوظ · دوس «استمع وردّد» تبدأ</p>
       <div class="btn-row hifz-nav"><button class="btn ghost" id="hprev">${icSm("chev", 16).replace('class="icon"', 'class="icon"')}السابقة</button>
         <button class="btn" id="hplay">${ic("play")}استمع وردّد</button>
         <button class="btn ghost" id="hnext">التالية${icSm("chev", 16).replace('class="icon"', 'class="icon flip"')}</button></div>
     </article>
     <div class="sec-h"><h2>الإعدادات</h2></div>
+    <label class="setting"><span class="grow"><b>سمّع لنفسك</b><small>حدّد نطاق الآيات وخلي النص مخفي لحد ما تحتاجه.</small></span><input id="hpractice" type="checkbox"${c.practice ? " checked" : ""}></label>
+    <div id="hrange" class="personal-range" hidden>
+      <label>من آية<input id="hfirst" type="number" min="1" inputmode="numeric"></label>
+      <label>إلى آية<input id="hend" type="number" min="1" inputmode="numeric"></label>
+      <button class="chip" id="hreview" type="button">${ic("play")}اسمع النطاق كله</button>
+    </div>
     <label class="setting"><span class="grow"><b>السورة</b></span><select id="hsura">${META.chapters.map((n, i) => `<option value="${i}" ${i + 1 === c.s ? "selected" : ""}>${n2a(i + 1)} · ${esc(n)}</option>`).join("")}</select></label>
     <label class="setting"><span class="grow"><b>روح لآية رقم</b></span><input id="hnum" type="number" min="1" inputmode="numeric" style="width:90px"></label>
     <label class="setting"><span class="grow"><b>القارئ</b><small>المشايخ المصريين الأول</small></span><select id="hrec">${HIFZ_RECITERS.map((r, i) => `<option value="${i}" ${r[1] === c.r ? "selected" : ""}>${esc(r[0])}</option>`).join("")}</select></label>
@@ -1926,6 +2259,7 @@ function ramadanDay() {
 }
 async function khatma(parts) {
   setTop("ختمتي");
+  if (parts[0] === "daily") return dailyKhatma();
   const plan = S.khatma;
   after(() => {
     $$("[data-kplan]").forEach((b) => b.onclick = () => {
@@ -1941,7 +2275,7 @@ async function khatma(parts) {
   });
   const setup = `<div class="sec-h"><h2>${plan ? "خطة جديدة" : "اختار خطتك"}</h2></div><div class="chips">${[[1, 30], [1, 29], [2, 30], [2, 29]].map(([c, d]) =>
     `<button class="chip" data-kplan="${c},${d}" aria-pressed="${!!plan && plan.count === c && plan.days === d}">${c === 1 ? "ختمة واحدة" : "ختمتان"} · ${n2a(d)} يوم</button>`).join("")}</div>`;
-  const head = `<section class="shero"><span class="medal">${icSm("lantern", 34)}</span><h2>ختمتي في رمضان</h2>
+  const head = `${khatmaNav(false)}<section class="shero"><span class="medal">${icSm("lantern", 34)}</span><h2>ختمتي في رمضان</h2>
     <p>الموقع بيقسّم صفحات المصحف على أيام الشهر، وانت بتعلّم على كل ورد لما تخلّصه.</p>
     ${plan ? `<div class="stats"><span><b>${n2a(plan.done.length)}</b>من ${n2a(plan.days)} ورد</span><span><b>${n2a(plan.count)}</b>${plan.count === 1 ? "ختمة" : "ختمات"}</span></div>` : ""}</section>`;
   if (!plan) return head + setup;
@@ -1956,6 +2290,63 @@ async function khatma(parts) {
   };
   return head + `<div class="sec-h"><h2>الأوراد</h2><span class="count">${n2a(plan.days)}</span></div>
     ${row(today)}${Array.from({ length: plan.days }, (_, i) => i + 1).filter((d) => d !== today).map(row).join("")}` + setup;
+}
+
+function khatmaNav(daily) {
+  return `<nav class="chips" aria-label="خطط الختمة"><a class="chip" href="#/khatma" aria-pressed="${!daily}">ختمة رمضان</a>
+    <a class="chip" href="#/khatma/daily" aria-pressed="${daily}">ورد يومي</a></nav>`;
+}
+
+function calendarDay() {
+  const now = new Date();
+  return Math.floor(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) / 86400000);
+}
+
+function dailyKhatma() {
+  const plan = S.dailyKhatma;
+  const today = calendarDay();
+  const dateLabel = (day) => new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "long", timeZone: "UTC" }).format(day * 86400000);
+  const ready = plan && plan.next <= 604 && plan.due <= today;
+  const end = plan && Math.min(604, plan.next + plan.pace - 1);
+  after(() => {
+    $("#daily-form").onsubmit = (e) => {
+      e.preventDefault();
+      const values = new FormData(e.currentTarget);
+      const pace = +values.get("pages"), first = +values.get("start");
+      if (!Number.isInteger(pace) || pace < 1 || pace > 604 || !Number.isInteger(first) || first < 1 || first > 604) return;
+      if (plan && plan.next <= 604 && !confirm("تبدأ خطة جديدة للورد اليومي؟")) return;
+      S.dailyKhatma = { first, next: first, pace, due: today, deadline: today + Math.ceil((605 - first) / pace) - 1 };
+      save(true); route();
+    };
+    const done = $("#daily-done");
+    if (done) done.onclick = () => {
+      plan.next = end + 1;
+      plan.due = today + 1;
+      save(true); route();
+    };
+    const replan = $("#daily-replan");
+    if (replan) replan.onclick = () => {
+      const left = 605 - plan.next, days = plan.deadline - today + 1;
+      if (days > 0) plan.pace = Math.ceil(left / days);
+      else plan.deadline = today + Math.ceil(left / plan.pace) - 1;
+      plan.due = today;
+      save(true); route();
+      toast(`الورد بقى ${n2a(plan.pace)} صفحة يوميًا`);
+    };
+  });
+  const progress = plan ? plan.next - plan.first : 0;
+  return `${khatmaNav(true)}<section class="shero"><h2>وردي اليومي</h2>
+    ${plan ? `<p>قرأت ${n2a(progress)} من ${n2a(605 - plan.first)} صفحة في الخطة</p>` : '<p>اختار تبدأ من صفحة كام وتقرا كام صفحة في اليوم.</p>'}</section>
+    ${plan ? `<section class="setting"><div class="grow">
+      <b>${plan.next > 604 ? "أتممت الخطة" : ready ? `ورد النهارده · صفحة ${n2a(plan.next)} إلى ${n2a(end)}` : "خلصت ورد النهارده"}</b>
+      ${plan.next <= 604 ? `<small>${n2a(plan.pace)} صفحة يوميًا · الموعد المستهدف ${dateLabel(plan.deadline)}</small>` : ""}</div></section>
+      <div class="btn-row">${ready ? `<a class="btn" href="#/mushaf/${plan.next}">اقرأ الورد</a><button class="chip" id="daily-done">خلصت الورد</button>` : ""}
+      ${ready && plan.due < today ? '<button class="chip" id="daily-replan">وزّع المتبقي من النهارده</button>' : ""}</div>` : ""}
+    <form class="personal-form daily-setup" id="daily-form"><h2>${plan ? "خطة جديدة" : "ابدأ الخطة"}</h2>
+      <div class="personal-range"><label>عدد الصفحات في اليوم<input name="pages" required type="number" min="1" max="604" inputmode="numeric" value="${plan?.pace || 5}"></label>
+      <label>ابدأ من صفحة<input name="start" required type="number" min="1" max="604" inputmode="numeric" value="${S.page || 1}"></label></div>
+      <div class="btn-row"><button class="btn" type="submit">ابدأ الورد اليومي</button></div>
+    </form>`;
 }
 
 // ---- lessons with photos (prayer & wudu, Hajj & Umrah): steps, narration and a short quiz
@@ -2067,8 +2458,19 @@ const PAGE_SRC = {
 const surahOfPage = (p) => { let s = 0; META.spages.forEach((sp, i) => { if (sp <= p) s = i; }); return s; };
 const juzOfPage = (p) => { let j = 0; META.jpages.forEach((jp, i) => { if (jp <= p) j = i; }); return j + 1; };
 
-async function mushaf(parts) {
-  const page = Math.min(604, Math.max(1, +parts[0] || S.page || 1));
+async function mushaf(parts, qs) {
+  const riwaya = qs.get("riwaya");
+  if (riwaya === "warsh" || riwaya === "hafs") S.riwaya = riwaya;
+  const verse = qs.get("ayah");
+  let verseRow = null;
+  if (verse && /^\d{1,3}:\d{1,3}$/.test(verse)) {
+    const [surah, ayah] = verse.split(":").map(Number);
+    try {
+      QURAN ||= await getJSON("data/quran.json");
+      verseRow = QURAN.find((row) => row[0] === surah && row[1] === ayah) || null;
+    } catch {}
+  }
+  const page = Math.min(604, Math.max(1, verseRow?.[2] || Math.trunc(+parts[0]) || S.page || 1));
   S.page = page; S.readAt = Date.now(); save();
   setTop(`سورة ${META.chapters[surahOfPage(page)]}`);
   const riw = S.riwaya;
@@ -2077,6 +2479,7 @@ async function mushaf(parts) {
   const leaves = Array.from({ length: 604 }, (_, i) => `<div class="leaf" data-p="${i + 1}"><div class="leaf-in ${mode === "text" ? "txt" : mode === "qpc" ? "qpc" : ""}"></div></div>`).join("");
   after(() => setupBook(page));
   return `
+  ${verseRow ? `<section class="personal-verse"><b>سورة ${esc(META.chapters[verseRow[0] - 1])} · آية ${n2a(verseRow[1])}</b><p>${esc(verseRow[3].replace(/^﻿/, ""))}</p></section>` : ""}
   <div class="mushaf-bar">
     <button class="navbtn" data-act="pgPrev" aria-label="الصفحة السابقة">${ic("chev")}</button>
     <div class="grow"><b id="mbPage">صفحة ${n2a(page)}</b><span id="mbInfo">الجزء ${n2a(juzOfPage(page))} · ${riw === "hafs" ? "حفص عن عاصم" : "ورش عن نافع"}</span></div>
@@ -2087,7 +2490,8 @@ async function mushaf(parts) {
     <button class="chip" data-act="pickMReciter" aria-pressed="false" aria-label="تغيير القارئ">${icSm("people", 15)}</button>
     <a class="chip" href="#/index" aria-pressed="false">${icSm("list", 15)} الفهرس</a>
     <a class="chip" href="#/search?in=quran" aria-pressed="false">${icSm("search", 15)} بحث في الآيات</a>
-    <button class="chip" data-act="bookmark" id="bmChip" aria-pressed="${S.bookmark === page}">${icSm("bookmark", 15)} علامة</button>
+    <button class="chip" data-act="shareAyah">${icSm("share", 15)} شارك آية</button>
+    <button class="chip" data-act="bookmark" id="bmChip" aria-pressed="${!!bookmarkAt(page)}">${icSm("bookmark", 15)} علامة</button>
     <button class="chip" data-act="immersive" aria-pressed="false">${icSm("expand", 15)} ملء الشاشة</button>
     <button class="chip" data-act="riwaya" aria-pressed="${riw === "warsh"}">رواية ورش</button>
     <button class="chip" data-act="mode" aria-pressed="false">${icSm("book", 15)} ${{ qpc: "المصحف التفاعلي", img: "صور المصحف", text: "نص عادي" }[mode]}</button>
@@ -2139,7 +2543,7 @@ function setupBook(page) {
     setTop(`سورة ${META.chapters[surahOfPage(p)]}`);
     $("#mbPage").textContent = `صفحة ${n2a(p)}`;
     $("#mbInfo").textContent = `الجزء ${n2a(juzOfPage(p))} · ${S.riwaya === "hafs" ? "حفص عن عاصم" : "ورش عن نافع"}`;
-    $("#bmChip")?.setAttribute("aria-pressed", String(S.bookmark === p));
+    $("#bmChip")?.setAttribute("aria-pressed", String(!!bookmarkAt(p)));
     if (S.tafsir) drawTafsir(p);
   };
   book.addEventListener("scroll", () => { clearTimeout(t); t = setTimeout(settle, 90); }, { passive: true });
@@ -2256,6 +2660,8 @@ async function fillQpc(box, p) {
     <div class="qnum">${n2a(p)}</div></div>`;
   fitQpc(box);
   if (WS.k) markWord(box);
+  const verse = new URLSearchParams(location.hash.split("?")[1]).get("ayah");
+  if (verse && /^\d{1,3}:\d{1,3}$/.test(verse)) $$('[data-v="' + verse + '"]', box).forEach((word) => word.classList.add("shared-verse-word"));
 }
 // font size so the longest line fills the page width (and 15 lines fit its height)
 function fitQpc(box) {
@@ -3549,26 +3955,286 @@ function qibla() {
     <div class="setting"><span class="grow"><b>${n2a(Math.round(b))}° من الشمال</b><small>${esc(c.name || "")} · المسافة للكعبة حوالي ${n2a(kaabaKm(c.lat, c.lng))} كم</small></span></div>
     <p class="note">ابعد الموبايل عن الحاجات المعدنية والمغناطيس. لو الاتجاه مش مظبوط، حرّك الموبايل على شكل رقم 8 في الهوا عشان البوصلة تتظبط.</p>`;
 }
-/* ---------------- SAVED ---------------- */
-async function saved() {
+/* ---------------- PERSONAL LIBRARY ---------------- */
+async function shareLink(hash, title) {
+  const link = new URL(location.pathname + hash, location.origin).href;
+  if (navigator.share) {
+    try { await navigator.share({ title, url: link }); return; }
+    catch (err) { if (err?.name === "AbortError") return; }
+  }
+  try { await navigator.clipboard.writeText(link); toast("الرابط اتنسخ"); }
+  catch {
+    personalDialog("رابط المشاركة", `<label>انسخ الرابط<input value="${esc(link)}" readonly autofocus></label>`, "تم", () => {});
+    $("#personal-dialog input")?.select();
+  }
+}
+
+function shareTrack(t) {
+  const qs = new URLSearchParams();
+  if (t.recId && t.rid && t.ch) {
+    qs.set("r", [t.rid, t.recId, t.ch].join("."));
+  } else if (/^https?:/.test(t.u)) {
+    qs.set("u", t.u);
+    qs.set("title", t.t || "استمع");
+    if (t.s) qs.set("reader", t.s);
+    if (t.live) qs.set("live", "1");
+  } else return shareLink("#/", "ألترا قرآن");
+  if (!t.live && A.currentTime >= 1) qs.set("at", String(Math.floor(A.currentTime)));
+  shareLink(`#/listen?${qs}`, t.t);
+}
+
+async function sharedListening(parts, qs) {
+  let track;
+  const ref = qs.get("r");
+  if (ref && /^\d+\.\d+\.\d+$/.test(ref)) {
+    const [reader, recording, chapter] = ref.split(".").map(Number);
+    try {
+      const d = await getJSON(`data/r/${reader}.json`);
+      const rec = d.recs.find((item) => item.id === recording && item.ch.includes(chapter));
+      if (rec) track = recTracks(d, { ...rec, ch: [chapter] }, portrait(reader))[0];
+    } catch {}
+  }
+  if (!track && qs.has("u")) {
+    try {
+      const url = new URL(qs.get("u"));
+      if (/^https?:$/.test(url.protocol) && !url.username && !url.password && url.href.length <= 2500) {
+        track = { u: url.href, t: (qs.get("title") || "مقطع صوتي").slice(0, 160),
+          s: (qs.get("reader") || "").slice(0, 120), live: qs.get("live") === "1" };
+      }
+    } catch {}
+  }
+  setTop("استمع");
+  if (!track?.u) return '<p class="note">الرابط ده مش متاح دلوقتي.</p>';
+  const list = reg([track]);
+  const time = track.live ? 0 : Math.min(86400, Math.max(0, Math.trunc(+qs.get("at")) || 0));
+  return `<section class="shero"><h2>${esc(track.t)}</h2><p>${esc(track.s || "")}</p>
+    <div class="btn-row"><button class="btn" data-act="playShared" data-list="${list}" data-time="${time}">${ic("play")}${time ? "شغّل من " + fmtTime(time) : "تشغيل"}</button></div></section>`;
+}
+
+async function openAyahShare() {
+  const currentPage = BOOK?.page || S.page;
+  try { QURAN ||= await getJSON("data/quran.json"); }
+  catch { return toast("اتصل بالنت عشان تختار الآية"); }
+  const rows = QURAN.filter((row) => row[2] === currentPage || (BOOK?.step?.() === 2 && row[2] === currentPage + 1));
+  if (!rows.length) return;
+  personalDialog("شارك آية",
+    `<label>الآية<select name="ayah">${rows.map(([surah, verse, page, text]) =>
+      `<option value="${surah}:${verse}:${page}">${esc(META.chapters[surah - 1])} ${n2a(verse)} · ${esc(text.replace(/^﻿/, "").slice(0, 54))}</option>`).join("")}</select></label>`,
+    "مشاركة", (values) => {
+      const [surah, verse, page] = values.get("ayah").split(":");
+      shareLink(`#/mushaf/${page}?ayah=${surah}:${verse}&riwaya=hafs`, `سورة ${META.chapters[surah - 1]} · آية ${n2a(+verse)}`);
+    });
+}
+
+const savedTabs = [
+  ["", "بدون نت"], ["downloads", "التحميلات"], ["playlists", "قوايم الاستماع"],
+  ["bookmarks", "علامات المصحف"], ["history", "آخر استماع"], ["favorites", "المفضلة"],
+];
+
+function personalDialog(title, content, label, action) {
+  $("#personal-dialog")?.close();
+  const dialog = document.createElement("dialog");
+  dialog.id = "personal-dialog";
+  dialog.className = "personal-dialog";
+  dialog.setAttribute("aria-labelledby", "personal-title");
+  dialog.innerHTML = `<form class="personal-form">
+    <h2 id="personal-title">${esc(title)}</h2>${content}
+    <div class="btn-row"><button class="btn" type="submit">${esc(label)}</button><button class="btn ghost" type="button" data-cancel>إلغاء</button></div>
+  </form>`;
+  document.body.append(dialog);
+  dialog.addEventListener("close", () => dialog.remove(), { once: true });
+  $("[data-cancel]", dialog).onclick = () => dialog.close();
+  $("form", dialog).onsubmit = (event) => {
+    event.preventDefault();
+    if (action(new FormData(event.currentTarget)) !== false) dialog.close();
+  };
+  dialog.showModal();
+}
+
+function personalLists() { return S.playlists ||= []; }
+function listEditor(list, track) {
+  personalDialog(list ? "اسم القايمة" : "قايمة استماع جديدة",
+    `<label>الاسم<input name="name" required maxlength="60" value="${esc(list?.name || "")}" autofocus></label>`,
+    "حفظ", (values) => {
+      const name = values.get("name").trim();
+      if (!name) return false;
+      if (list) list.name = name;
+      else personalLists().push({ id: personalID(), name, tracks: track ? [cleanTrack(track)] : [] });
+      save(true);
+      toast(track ? "اتضاف المقطع للقايمة" : "القايمة اتحفظت");
+      if ($("#personal-playlists")) route();
+    });
+}
+
+function personalID() {
+  return typeof crypto.randomUUID === "function" ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+}
+
+function addToPlaylist(track) {
+  if (!track || track.adhan) return;
+  const lists = personalLists();
+  if (!lists.length) return listEditor(null, track);
+  personalDialog("ضيف لقايمة استماع",
+    `<label>القايمة<select name="list">${lists.map((list) => `<option value="${esc(list.id)}">${esc(list.name)}</option>`).join("")}<option value="">قايمة جديدة</option></select></label>`,
+    "إضافة", (values) => {
+      const id = values.get("list");
+      if (!id) { setTimeout(() => listEditor(null, track)); return; }
+      const list = lists.find((item) => item.id === id);
+      if (!list || list.tracks.some((t) => t.u === track.u)) { toast("المقطع موجود في القايمة"); return; }
+      list.tracks.push(cleanTrack(track));
+      save(true);
+      toast("اتضاف للقايمة");
+    });
+}
+
+function bookmarks() {
+  if (!S.bookmarks) {
+    S.bookmarks = S.bookmark ? [{ id: personalID(), page: S.bookmark, riwaya: S.riwaya, name: `صفحة ${n2a(S.bookmark)}` }] : [];
+    if (S.bookmark) save(true);
+  }
+  return S.bookmarks;
+}
+const bookmarkAt = (page, riwaya = S.riwaya) => bookmarks().find((mark) => mark.page === page && mark.riwaya === riwaya);
+
+function bookmarkEditor(page, mark = bookmarkAt(page)) {
+  const defaultName = `سورة ${META.chapters[surahOfPage(page)]} · صفحة ${n2a(page)}`;
+  personalDialog(mark ? "تعديل العلامة" : "احفظ علامة",
+    `<label>اسم العلامة<input name="name" required maxlength="80" value="${esc(mark?.name || defaultName)}" autofocus></label>`,
+    "حفظ", (values) => {
+      const name = values.get("name").trim();
+      if (!name) return false;
+      if (mark) mark.name = name;
+      else bookmarks().push({ id: personalID(), page, riwaya: S.riwaya, name });
+      S.bookmark = page;
+      save(true);
+      $("#bmChip")?.setAttribute("aria-pressed", "true");
+      toast("العلامة اتحفظت");
+      if (location.hash === "#/saved/bookmarks") route();
+    });
+}
+
+function historyItems() {
+  if (!S.listenHistory) {
+    const track = S.last?.q?.[S.last.i];
+    S.listenHistory = track && !track.live && !track.adhan ? [{ track: cleanTrack(track), time: S.last.time || 0, at: Date.now() }] : [];
+  }
+  return S.listenHistory;
+}
+
+function libraryRow(t, play, actions = "") {
+  return `<li><div class="row" data-u="${esc(t.u)}">
+    <button class="grow personal-track" ${play}><span class="t">${esc(t.t)}</span><span class="s">${esc(t.s || "")}${t.d ? " · " + esc(t.d) : ""}</span></button>
+    <span class="end personal-row-actions">${actions}</span>
+  </div></li>`;
+}
+const deleteBtn = (attribute, label = "حذف") => `<button class="btn-icon" ${attribute} aria-label="${esc(label)}">${ic("trash")}</button>`;
+function sizeText(bytes) {
+  return `${n2a(Math.round(bytes / 104857.6) / 10)} ميجا`;
+}
+
+const offlineListId = "saved-offline";
+function redrawSavedAudio() {
+  const target = $("#saved-audio");
+  if (!target) return;
+  const all = [...offlineTracks.values()].sort((a, b) => b.at - a.at);
+  const term = norm(savedTerm);
+  const tracks = all.filter((t) => !term || norm(`${t.t} ${t.s} ${t.d || ""}`).includes(term));
+  LISTS[offlineListId] = tracks;
+  const group = new Map();
+  for (const t of tracks) {
+    const reader = t.s || "تسجيلات أخرى";
+    if (!group.has(reader)) group.set(reader, []);
+    group.get(reader).push(t);
+  }
+  const indices = new Map(tracks.map((t, i) => [t, i]));
+  const size = all.reduce((total, t) => total + (t.size || 0), 0);
+  $("#saved-size").textContent = `${n2a(all.length)} ملف · ${sizeText(size)}`;
+  target.innerHTML = tracks.length ? [...group].map(([name, rows]) => `<section class="personal-group">
+    <div class="sec-h"><h2>${esc(name)}</h2><span class="count">${n2a(rows.length)}</span></div>
+    <ul class="list">${rows.map((t) => {
+      const key = offlineKey(t.u);
+      const actions = `<small class="personal-size">${t.size ? sizeText(t.size) : ""}</small>
+        <label class="personal-check"><input type="checkbox" data-offline-select="${esc(key)}" aria-label="تحديد ${esc(t.t)}"${selectedOffline.has(key) ? " checked" : ""}></label>
+        ${deleteBtn(`data-unsave="${esc(t.u)}"`, `حذف ${t.t}`)}`;
+      return libraryRow(t, `data-play="${offlineListId}:${indices.get(t)}"`, actions);
+    }).join("")}</ul></section>`).join("") : `<p class="note">${term ? "مفيش نتائج للاسم ده." : "حمّل السور من صفحة القارئ، أو من زر «تحميل بدون نت» في المشغّل."}</p>`;
+  $("#play-offline-all").hidden = tracks.length < 2;
+  $("#select-offline-all").disabled = tracks.length === 0;
+  updateSavedSelection();
+}
+
+function updateSavedSelection() {
+  const button = $("#delete-offline-selected");
+  if (!button) return;
+  button.disabled = !selectedOffline.size;
+  button.textContent = selectedOffline.size ? `احذف المحدد (${n2a(selectedOffline.size)})` : "احذف المحدد";
+  const picks = $$("[data-offline-select]");
+  $("#select-offline-all").textContent = picks.length && picks.every((p) => p.checked) ? "إلغاء تحديد الظاهر" : "حدد الظاهر";
+}
+
+async function saved(parts) {
   setTop("محفوظاتي");
-  offlineSavedDirty = false;
-  const fav = S.fav;
+  const tab = savedTabs.some(([id]) => id === parts[0]) ? parts[0] : "";
+  const nav = `<nav class="chips personal-tabs" aria-label="أقسام محفوظاتي">${savedTabs.map(([id, label]) => `<a class="chip" href="#/saved${id ? "/" + id : ""}" aria-current="${id === tab ? "page" : "false"}" aria-pressed="${id === tab}">${label}</a>`).join("")}</nav>`;
+  if (tab === "playlists") {
+    const list = personalLists().find((item) => item.id === parts[1]);
+    const L = list && reg(list.tracks);
+    const rows = list ? list.tracks.map((t, i) => libraryRow(t, `data-play="${L}:${i}"`, `
+      <button class="btn-icon" data-act="movePlaylist" data-id="${list.id}" data-index="${i}" data-by="-1" aria-label="طلّع ${esc(t.t)} لفوق"${i ? "" : " disabled"}>${icSm("down").replace('class="icon"', 'class="icon flip"')}</button>
+      <button class="btn-icon" data-act="movePlaylist" data-id="${list.id}" data-index="${i}" data-by="1" aria-label="نزّل ${esc(t.t)} لتحت"${i + 1 < list.tracks.length ? "" : " disabled"}>${ic("down")}</button>
+      ${deleteBtn(`data-act="removePlaylistTrack" data-id="${list.id}" data-index="${i}"`, `شيل ${t.t} من القايمة`)}`)).join("") : "";
+    return nav + `<section id="personal-playlists">${list ? `<div class="sec-h"><h2>${esc(list.name)}</h2><a href="#/saved/playlists">كل القوايم</a></div>
+      <div class="btn-row">${rows ? `<button class="btn" data-play="${L}:0">${ic("play")}تشغيل القايمة</button>` : ""}
+        <button class="chip" data-act="renamePlaylist" data-id="${list.id}">غيّر الاسم</button>
+        <button class="chip" data-act="deletePlaylist" data-id="${list.id}">احذف القايمة</button></div>
+      ${rows ? `<ul class="list">${rows}</ul>` : '<p class="note">ضيف مقاطع للقايمة من زر القوايم في المشغّل.</p>'}`
+      : `<div class="btn-row"><button class="btn" data-act="newPlaylist">قايمة جديدة</button></div>
+      ${personalLists().length ? `<ul class="list">${personalLists().map((item) => `<li><a class="row" href="#/saved/playlists/${item.id}"><span class="grow"><b>${esc(item.name)}</b><small>${n2a(item.tracks.length)} مقطع</small></span>${ic("chev")}</a></li>`).join("")}</ul>` : '<p class="note">اعمل قايمة لوردك أو للسور اللي بتراجعها.</p>'}`}</section>`;
+  }
+  if (tab === "bookmarks") return nav + (bookmarks().length ? `<ul class="list">${[...bookmarks()].reverse().map((mark) => `<li><div class="row">
+    <a class="grow personal-track" href="#/mushaf/${mark.page}?riwaya=${mark.riwaya}"><b>${esc(mark.name)}</b><small>صفحة ${n2a(mark.page)} · ${mark.riwaya === "warsh" ? "ورش" : "حفص"}</small></a>
+    <span class="end personal-row-actions"><button class="chip" data-act="editMark" data-id="${mark.id}">تعديل</button>${deleteBtn(`data-act="deleteMark" data-id="${mark.id}"`)}</span></div></li>`).join("")}</ul>`
+    : '<p class="note">افتح المصحف ودوس «علامة» عشان تحفظ مكان باسم تختاره.</p>');
+  if (tab === "history") return nav + (historyItems().length ? `<ul class="list">${historyItems().map((item, i) => libraryRow(item.track,
+    `data-act="playHistory" data-index="${i}"`, `<small>${item.time > 0 ? fmtTime(item.time) : "من الأول"}</small>${deleteBtn(`data-act="deleteHistory" data-index="${i}"`)}`)).join("")}</ul>` : '<p class="note">السور والمقاطع اللي سمعتها هتظهر هنا.</p>');
+  if (tab === "favorites") {
+    const list = reg(S.fav);
+    return nav + (S.fav.length ? `${S.fav.length > 1 ? `<div class="btn-row"><button class="btn" data-play="${list}:0">تشغيل الكل</button></div>` : ""}
+      <ul class="list">${S.fav.map((t, i) => libraryRow(t, `data-play="${list}:${i}"`, deleteBtn(`data-unfav="${esc(t.u)}"`))).join("")}</ul>` : '<p class="note">دوس على ♡ جنب أي سورة أو درس أو إذاعة.</p>');
+  }
+  if (tab === "downloads") {
+    after(updateDownloadUI);
+    return nav + `<ol id="download-status" class="list personal-jobs"></ol><p id="download-empty" class="note">مفيش تحميلات جارية أو محتاجة إعادة محاولة.</p><div class="btn-row"><a class="btn ghost" href="#/saved">افتح الملفات المحفوظة</a></div>`;
+  }
   await refreshOfflineTracks();
-  const off = [...offlineTracks.values()].sort((a, b) => b.at - a.at);
-  const LF = reg(fav), LO = reg(off);
-  const row = (t, L, i, del) => `<li><div class="row" data-u="${esc(t.u)}">
-    <button class="num" data-play="${L}:${i}" aria-label="تشغيل">${t.v ? ic("video").replace('class="icon"', 'class="icon" style="width:18px;height:18px"') : t.live ? ic("radio").replace('class="icon"', 'class="icon" style="width:18px;height:18px"') : n2a(i + 1)}</button>
-    <button class="grow" data-play="${L}:${i}" style="text-align:start"><span class="t">${esc(t.t)}</span><span class="s">${esc([t.s, t.size ? `${(t.size / 1048576).toFixed(1)} ميجا` : t.d].filter(Boolean).join(" · "))}</span></button>
-    <span class="end"><button data-${del}="${esc(t.u)}" aria-label="حذف">${ic("trash")}</button></span></div></li>`;
-  let usage = "";
-  try { const e = await navigator.storage.estimate(); usage = `المساحة المستخدمة على الموبايل: ${(e.usage / 1048576).toFixed(0)} ميجا`; } catch {}
-  return `<div class="sec-h"><h2>المفضلة</h2>${fav.length > 1 ? `<button data-play="${LF}:0">تشغيل الكل</button>` : ""}</div>
-    ${fav.length ? `<ul class="list">${fav.map((t, i) => row(t, LF, i, "unfav")).join("")}</ul>` : `<p class="note">دوس على ♡ جنب أي سورة أو درس أو إذاعة عشان يتحفظ هنا.</p>`}
-    <div class="sec-h"><h2>محفوظ بدون نت</h2>${off.length > 1 ? `<button data-play="${LO}:0">تشغيل الكل</button>` : ""}</div>
-    ${off.length ? `<ul class="list">${off.map((t, i) => row(t, LO, i, "unsave")).join("")}</ul>` : `<p class="note">افتح المشغّل ودوس «تحميل بدون نت» عشان تسمع المقطع بعدين من غير إنترنت.</p>`}
-    ${usage ? `<p class="note">${usage}</p>` : ""}
-    ${installCard(true)}`;
+  for (const key of selectedOffline) if (!offlineTracks.has(key)) selectedOffline.delete(key);
+  after(() => {
+    redrawSavedAudio();
+    $("#saved-search").oninput = (e) => { savedTerm = e.target.value; redrawSavedAudio(); };
+    $("#saved-audio").onchange = (e) => {
+      const key = e.target.dataset.offlineSelect;
+      if (!key) return;
+      e.target.checked ? selectedOffline.add(key) : selectedOffline.delete(key);
+      updateSavedSelection();
+    };
+    $("#select-offline-all").onclick = () => {
+      const picks = $$("[data-offline-select]");
+      const select = !picks.every((p) => p.checked);
+      for (const p of picks) {
+        p.checked = select;
+        select ? selectedOffline.add(p.dataset.offlineSelect) : selectedOffline.delete(p.dataset.offlineSelect);
+      }
+      updateSavedSelection();
+    };
+    $("#delete-offline-selected").onclick = () => {
+      if (selectedOffline.size && confirm(`تمسح ${n2a(selectedOffline.size)} ملف من الحفظ بدون نت؟`)) removeOffline([...selectedOffline]);
+    };
+  });
+  return nav + `<div class="sec-h"><h2>محفوظ بدون نت</h2><span id="saved-size" class="count"></span></div>
+    <label class="search">${ic("search")}<input id="saved-search" type="search" placeholder="ابحث باسم السورة أو القارئ" value="${esc(savedTerm)}"></label>
+    <div class="btn-row"><button class="btn" id="play-offline-all" data-play="${offlineListId}:0" hidden>تشغيل الكل</button>
+    <button class="chip" id="select-offline-all">حدد الظاهر</button><button class="chip" id="delete-offline-selected" disabled>احذف المحدد</button></div>
+    <div id="saved-audio"></div>`;
 }
 
 /* ---------------- SEARCH ---------------- */
@@ -3715,10 +4381,10 @@ document.addEventListener("click", async (e) => {
     if (t) { toggleFav(t); el.classList.toggle("on", isFav(t.u)); }
     return;
   }
-  if (el.dataset.qi) { P.i = +el.dataset.qi; loadCur(true); return; }
+  if (el.dataset.qi) { rememberPosition(); P.i = +el.dataset.qi; loadCur(true); return; }
   if (el.dataset.unfav) { S.fav = S.fav.filter((f) => f.u !== el.dataset.unfav); save(true); route(); return; }
   if (el.dataset.unsave) {
-    await saveOffline({ u: el.dataset.unsave }, true);
+    await removeOffline([offlineKey(el.dataset.unsave)]);
     return;
   }
   if (el.dataset.go) { e.preventDefault(); location.hash = el.dataset.go; return; }
@@ -3748,19 +4414,67 @@ document.addEventListener("click", async (e) => {
     case "rate": P.rate = RATES[(RATES.indexOf(P.rate) + 1) % RATES.length]; A.playbackRate = P.rate; renderSheet(true); break;
     case "repeat": P.repeat = (P.repeat + 1) % 3; renderSheet(true); break;
     case "offline": if (t) saveOffline(t); break;
+    case "playlistAdd": addToPlaylist(t); break;
+    case "newPlaylist": listEditor(); break;
+    case "renamePlaylist":
+    case "deletePlaylist":
+    case "movePlaylist":
+    case "removePlaylistTrack": {
+      const list = personalLists().find((item) => item.id === el.dataset.id);
+      if (!list) break;
+      if (act === "renamePlaylist") { listEditor(list); break; }
+      if (act === "deletePlaylist") {
+        if (!confirm(`تمسح قايمة «${list.name}»؟`)) break;
+        S.playlists = personalLists().filter((item) => item !== list);
+        save(true);
+        location.hash = "#/saved/playlists";
+        break;
+      }
+      const index = +el.dataset.index, to = index + +el.dataset.by;
+      if (!list.tracks[index]) break;
+      if (act === "removePlaylistTrack") list.tracks.splice(index, 1);
+      else if (list.tracks[to]) [list.tracks[index], list.tracks[to]] = [list.tracks[to], list.tracks[index]];
+      save(true); route(); break;
+    }
+    case "editMark":
+    case "deleteMark": {
+      const mark = bookmarks().find((item) => item.id === el.dataset.id);
+      if (!mark) break;
+      if (act === "editMark") { bookmarkEditor(mark.page, mark); break; }
+      S.bookmarks = bookmarks().filter((item) => item !== mark);
+      S.bookmark = S.bookmarks.at(-1)?.page || null;
+      save(true); route(); break;
+    }
+    case "playHistory": {
+      const item = historyItems()[+el.dataset.index];
+      if (item) playList([item.track], 0, item.time);
+      break;
+    }
+    case "deleteHistory": historyItems().splice(+el.dataset.index, 1); save(true); route(); break;
+    case "retryDownload":
+    case "dismissDownload": {
+      const key = el.closest("[data-key]").dataset.key, job = offlineJobs.get(key);
+      if (job?.state !== "failed") break;
+      if (act === "retryDownload") { enqueueDownloads([job.track]); break; }
+      if (job.native && nativeOffline("remove", key) !== true) break;
+      offlineJobs.delete(key);
+      if (S.downloadPending) delete S.downloadPending[key];
+      save(true); updateDownloadUI(); break;
+    }
     case "sleep": {
       const box = $("#sleepBox");
       box.innerHTML = box.innerHTML ? "" : `<div class="sleep-menu">${[[15, "15 دقيقة"], [30, "30 دقيقة"], [60, "ساعة"], [-1, "نهاية المقطع"], [0, "إلغاء"]].map(([m, l]) => `<button class="chip" data-act="sleepSet" data-m="${m}">${l}</button>`).join("")}</div>`;
       break;
     }
     case "sleepSet": setSleep(+el.dataset.m); break;
-    case "share": {
-      const url = location.href.split("#")[0];
-      const text = t ? `${t.t} — ${t.s || ""}\nاستمع على ألترا قرآن: ${url}` : url;
-      if (navigator.share) navigator.share({ title: "ألترا قرآن", text }).catch(() => {});
-      else { try { await navigator.clipboard.writeText(text); toast("اتنسخ الرابط"); } catch {} }
+    case "share": if (t) shareTrack(t); break;
+    case "shareAyah": openAyahShare(); break;
+    case "playShared": {
+      const list = LISTS[el.dataset.list];
+      if (list) playList(list, 0, +el.dataset.time || 0);
       break;
     }
+    case "trySource": chooseAlternative(); break;
     case "resume": {
       const L = S.last;
       if (L?.q?.length) playList(L.q, L.i, L.q[L.i]?.live ? 0 : L.time || 0);
@@ -3803,7 +4517,7 @@ document.addEventListener("click", async (e) => {
     }
     case "pickMReciter": pickMReciter(); break;
     case "setMReciter": S.mReciter = isNaN(+el.dataset.id) ? el.dataset.id : +el.dataset.id; save(true); $("#modal").classList.remove("open"); sessionStorage.setItem("keep-scroll", "1"); route(); setTimeout(listenSurah, 300); break;
-    case "bookmark": { const p = BOOK?.page || S.page; S.bookmark = S.bookmark === p ? null : p; save(true); el.setAttribute("aria-pressed", String(S.bookmark === p)); toast(S.bookmark ? `اتحطت علامة على صفحة ${n2a(p)}` : "اتشالت العلامة"); break; }
+    case "bookmark": bookmarkEditor(BOOK?.page || S.page); break;
     case "immersive": toggleImmersive(); break;
     case "compass": { const c = prayerCfg(); startCompass(qiblaBearing(c.lat, c.lng)); break; }
     case "fs": { S.fs = Math.min(1.6, Math.max(0.8, +((S.fs || 1) + 0.1 * +el.dataset.d).toFixed(2))); save(); $("#deck")?.style.setProperty("--rfs", S.fs); break; }
@@ -3857,7 +4571,7 @@ $("#miniX").addEventListener("click", closePlayer);
 document.addEventListener("pointerdown", (e) => {
   const sh = $("#sheet");
   if (!sh.classList.contains("open") || innerWidth < 1024) return;
-  if (e.target.closest("#sheet, #mini, .modal")) return;
+  if (e.target.closest("#sheet, #mini, .modal, .personal-dialog")) return;
   closeSheet();
 });
 $("#miniMeta").addEventListener("click", openSheet);
@@ -3866,7 +4580,6 @@ $("#vClose").addEventListener("click", () => closeVideo());
 window.addEventListener("popstate", () => {
   if ($("#sheet").classList.contains("open") && !history.state?.sheet) closeSheet(true);
   if ($("#video").classList.contains("open") && !history.state?.video) { closeVideo(true); return; }
-  if (offlineSavedDirty && location.hash === "#/saved" && !history.state?.sheet) route();
 });
 window.addEventListener("hashchange", route);
 // desktop: horizontal strips scroll with the mouse wheel and by dragging
@@ -3895,8 +4608,8 @@ document.addEventListener("pointerup", () => {
   const d = drag; drag = null; d.el.classList.remove("dragging");
   if (d.moved) { const stop = (ev) => { ev.stopPropagation(); ev.preventDefault(); }; document.addEventListener("click", stop, { capture: true, once: true }); setTimeout(() => document.removeEventListener("click", stop, { capture: true }), 50); }
 });
-document.addEventListener("visibilitychange", () => { if (document.hidden) save(true); });
-window.addEventListener("pagehide", () => save(true));
+document.addEventListener("visibilitychange", () => { if (document.hidden) { rememberPosition(); save(true); } });
+window.addEventListener("pagehide", () => { rememberPosition(); save(true); });
 document.addEventListener("keydown", (e) => {
   if (e.target.matches("input, textarea")) return;
   if (e.key === " " && cur()) { e.preventDefault(); toggle(); }
@@ -3975,6 +4688,12 @@ const visitsHTML = () => `<span class="visits" ${window.__visitors ? "" : "hidde
   // a reload keeps history.state: if the player sheet was open the router would skip drawing the page
   if (history.state?.sheet || history.state?.video) history.replaceState(null, "");
   migrateShortAdhan();
+  if (NATIVE_OFFLINE) {
+    const refresh = () => { if (!document.hidden) collectNativeDownloads(nativeOffline("list")); };
+    refresh();
+    setInterval(refresh, 1800);
+    document.addEventListener("visibilitychange", refresh);
+  }
   route();
   visitors();
   if ("serviceWorker" in navigator && window.isSecureContext) {
@@ -3989,7 +4708,7 @@ const visitsHTML = () => `<span class="visits" ${window.__visitors ? "" : "hidde
     // never interrupt listening: wait until playback is paused and the page is in front
     const safeReload = () => {
       if (reloaded || !window.__uqUpdate) return;
-      if (!A.paused || offlineJobs.size || document.hidden || $("#sheet")?.classList.contains("open")) return;
+      if (!A.paused || webDownloads || document.hidden || $("#sheet")?.classList.contains("open")) return;
       reloaded = true;
       if (cur() && S.last) { S.last.time = A.currentTime; save(true); }
       location.reload();
