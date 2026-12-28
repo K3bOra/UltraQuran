@@ -34,7 +34,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="fonts/Cairo-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Aref+Ruqaa:wght@700&family=Cairo:wght@400;700&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="style.css?v=84">
+<script>(function(){try{var t=localStorage.getItem("uq-theme");if(t==="emerald"||t==="light"){document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="emerald"?"#082423":"#efe5cf";}}catch(e){}})();</script>
+<link rel="stylesheet" href="style.css?v=86">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -98,12 +99,15 @@
   <symbol id="i-p-sunset" viewBox="0 0 24 24"><path d="M3 17h18M7 17a5 5 0 0 1 10 0M12 9V3M9 6l3 3 3-3M7 21h10"/></symbol>
   <symbol id="i-p-night" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z"/><path d="M17 3.5v3M15.5 5h3"/></symbol>
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l1 13h9l1-13"/></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18h1.2a2.3 2.3 0 0 0 1.6-3.9 2.2 2.2 0 0 1 1.6-3.7H18a3 3 0 0 0 3-3A7.4 7.4 0 0 0 12 3Z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="10.5" cy="7.5" r="1" fill="currentColor"/><circle cx="15" cy="8" r="1" fill="currentColor"/></symbol>
 </svg>
 
 <header class="top" id="top"></header>
 <main id="view">
-  <section class="empty" id="uq-startup" role="status">
-    <b id="uq-startup-message">جاري فتح ألترا قرآن…</b>
+  <section class="empty uq-startup-royal" id="uq-startup" role="status">
+    <svg class="icon uq-startup-emblem" aria-hidden="true"><use href="#i-logo"/></svg>
+    <b id="uq-startup-message">ألترا قرآن</b>
+    <span class="uq-shimmer-bars" aria-hidden="true"><i></i><i></i></span>
     <a class="btn ghost" id="uq-startup-retry" href="./">جرّب تاني</a>
   </section>
 </main>
@@ -147,6 +151,7 @@
   <a class="rail-only" href="#/search"><svg class="icon"><use href="#i-search"/></svg>بحث</a>
   <a class="rail-only rail-app" href="app/UltraQuran.apk" download><svg class="icon"><use href="#i-dl"/></svg><span>تطبيق أندرويد<small>حمّله مجاناً</small></span></a>
   <span class="rail-credit"><span class="rc-orn" aria-hidden="true"><i></i><i></i><i></i></span><small>تصميم وتطوير</small><b data-t="أحمد الحضري">أحمد الحضري</b><span class="visits rc-stats" hidden><span class="rc-stat"><strong data-visitors></strong><small>زائر</small></span><span class="rc-sep"></span><span class="rc-stat"><strong data-visits></strong><small>زيارة</small></span></span></span>
+  <button class="rail-theme btn-icon" data-act="cycleTheme" aria-label="تغيير المظهر" title="تغيير المظهر"><svg class="icon" aria-hidden="true"><use href="#i-palette"/></svg><span>تغيير المظهر</span></button>
 </nav>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -166,21 +171,13 @@
   }, true);
   if (!window.isSecureContext || !("serviceWorker" in navigator)) return;
   var worker = navigator.serviceWorker;
-  var alreadyInstalled = !!worker.controller;
-  worker.addEventListener("controllerchange", function () {
-    if (!alreadyInstalled) return;
-    if (panel.isConnected) location.reload();
-    else {
-      window.__uqUpdate = true;
-      window.dispatchEvent(new Event("uq-worker-updated"));
-    }
-  });
-  worker.register("sw.js", { updateViaCache: "none" }).then(function (registration) {
-    return registration.update();
-  }).catch(function () {});
+  worker.register("sw.js", { updateViaCache: "none" }).catch(function () {});
+  // Never reload a live session on controllerchange. New shell starts next launch.
 })();
 </script>
 <script src="prayer-calc.js?v=74" defer></script>
-<script src="app.js?v=84" id="uq-app" defer></script>
+<script src="royal-card.js?v=86" defer></script>
+<script src="offline-audio.js?v=86" defer></script>
+<script src="app.js?v=86" id="uq-app" defer></script>
 </body>
 </html>

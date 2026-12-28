@@ -1,9 +1,10 @@
 /* Ultra Quran service worker: app shell offline, data refreshed in the background,
    Mushaf pages and fonts cached after first view. Audio is not intercepted
    (offline audio is read from the "uq-audio" cache by the page itself). */
-const VERSION = "uq-shell-84";
+importScripts("offline-audio.js?v=86");
+const VERSION = "uq-shell-86";
 const SHELL = [
-  "index.html", "style.css?v=84", "app.js?v=84", "prayer-calc.js?v=74", "manifest.webmanifest",
+  "index.html", "style.css?v=86", "royal-card.js?v=86", "offline-audio.js?v=86", "app.js?v=86", "prayer-calc.js?v=74", "manifest.webmanifest",
   "data/meta.json", "data/reciters.json",
 ];
 const OPTIONAL_SHELL = [
@@ -22,16 +23,17 @@ self.addEventListener("install", (e) => {
   e.waitUntil((async () => {
     const cache = await caches.open(VERSION);
     await cache.addAll(SHELL.map((url) => new Request(url, { cache: "reload" })));
+    // Only light visual assets in the install path; audio and larger data are cached on use.
     const optional = new AbortController();
-    await within(Promise.allSettled(OPTIONAL_SHELL.map((url) =>
-      cache.add(new Request(url, { cache: "reload", signal: optional.signal })))), 4000);
+    const light=OPTIONAL_SHELL.filter(url=>!url.startsWith("adhan/")&&!url.startsWith("data/"));
+    await within(Promise.allSettled(light.map(url=>cache.add(new Request(url,{cache:"reload",signal:optional.signal})))),1200);
     optional.abort();
     await self.skipWaiting();
   })());
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((keys) =>
-    Promise.all(keys.filter((key) => key.startsWith("uq-shell-") && key !== VERSION).map((key) => caches.delete(key))))
+    Promise.all(keys.filter(key=>/^uq-shell-\d+$/.test(key)&&Number(key.split("-").pop())<84).map(key=>caches.delete(key))))
     .then(() => self.clients.claim()));
 });
 
@@ -71,7 +73,7 @@ async function networkFirst(req, name, key = req) {
 }
 
 async function versionedAsset(req) {
-  const cached = await within(caches.match(req, { cacheName: VERSION }).catch(() => undefined), 600);
+  const cached = await within(caches.match(req, { cacheName: VERSION }).then(hit=>hit||caches.match(req)).catch(() => undefined), 1200);
   return cached || networkFirst(req, VERSION);
 }
 async function staleWhileRevalidate(req, name) {
@@ -83,14 +85,23 @@ async function staleWhileRevalidate(req, name) {
 
 self.addEventListener("fetch", (e) => {
   const req = e.request;
-  if (req.method !== "GET" || req.headers.has("range")) return;
   const url = new URL(req.url);
+  if(req.method==="GET"&&url.origin===location.origin&&url.pathname.endsWith("/__uq_audio_v86__/")){
+    e.respondWith(UQAudio.serve(req).catch(()=>new Response(null,{status:503})));return;
+  }
+  if (req.method !== "GET" || req.headers.has("range")) return;
   if (url.pathname.includes("/__offline_audio/")) return;
   if (url.origin === location.origin) {
-    if (url.pathname.includes("/data/")) return e.respondWith(networkFirst(req, "uq-data"));
+    if (/\/data\/(meta|reciters)\.json$/.test(url.pathname)){
+      e.respondWith((async()=>{const c=await caches.open(VERSION);const hit=await c.match(req);return hit||networkFirst(req,"uq-data");})());return;
+    }
+    if (url.pathname.includes("/data/")) return e.respondWith(staleWhileRevalidate(req, "uq-data"));
     if (url.pathname.includes("/img/p/")) return e.respondWith(cacheFirst(req, "uq-img"));
     if (req.mode === "navigate") {
-      return e.respondWith(networkFirst(req, VERSION, "index.html"));
+      return e.respondWith((async()=>{
+        const c=await caches.open(VERSION),key=new URL("index.html",self.registration.scope).href;
+        return await c.match(key)||networkFirst(req,VERSION,key);
+      })());
     }
     if (/\.(js|css)$/.test(url.pathname) && url.searchParams.has("v")) {
       return e.respondWith(versionedAsset(req));
@@ -118,3 +129,5 @@ self.addEventListener("notificationclick", (e) => {
     return self.clients.openWindow("./" + (route || "#/prayer"));
   }));
 });
+
+self.addEventListener("message",e=>{if(e.data?.type==="uq-audio-ready")e.ports[0]?.postMessage("uq-audio-v86");});

@@ -2526,3 +2526,162 @@ body[data-screen="lib"][data-screen-detail="8"] .shero {background:linear-gradie
   .rail-brand .royal-brand-mark {width:62px;height:62px;color:#ecc98a;stroke-width:1.2;filter:drop-shadow(0 3px 10px #d9b77b26);}
 }
 .qdial::before {content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from 0deg,#e4bc80 0deg .45deg,transparent .45deg 5deg);mask-image:radial-gradient(circle,transparent 0 64%,#000 64.5% 66%,transparent 66.5%);-webkit-mask-image:radial-gradient(circle,transparent 0 64%,#000 64.5% 66%,transparent 66.5%);}
+
+/* Royal desktop layout uses independent content rows; never inherit the old fixed-height masonry grid. */
+@media (min-width:1024px) {
+  .home:has(.royal-home) {display:block; margin-top:24px;}
+  .home > .home-top.royal-home {display:grid; grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:auto;gap:18px;align-items:stretch;margin-top:0;}
+  .home .home-top .royal-hero {grid-column:1/-1;grid-row:auto;min-height:400px;height:auto;justify-content:center;padding:40px 44px;}
+  .home .home-top .royal-hero.has-zina {padding-top:75px;}
+  .home .home-top .ppanel, .home .home-top .royal-listen {grid-column:auto;grid-row:auto;min-width:0;height:auto;}
+  .home .home-top .ppanel.lux {min-height:290px;}
+  .home .royal-listen .cont {min-width:0;height:100%;padding-left:38%;padding-right:19px;}
+  .home > .royal-quick {margin:18px 0;}
+  .home > .cont-row {margin:18px 0;overflow-x:auto;min-height:0;}
+  .home > .royal-ayah {margin:18px 0;}
+  .home > .sec-h {display:flex;}
+  .home > .tiles {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;grid-auto-rows:minmax(155px,auto);}
+  .home .tiles .tile.feature {grid-column:1/-1;grid-row:auto;min-height:250px;}
+  .home .tiles .tile.wide {grid-column:1/-1;}
+  .home .tiles .tile {min-height:155px;}
+  .home .tiles .tile.feature {min-height:250px;}
+}
+@media (min-width:1440px) {
+  .home > .tiles {grid-template-columns:repeat(4,minmax(0,1fr));}
+}
+
+/* === Royal Luxury v86: Startup Shimmer, Share Card Modal & Theme Switcher === */
+.uq-startup-royal { display:flex; flex-direction:column; align-items:center; gap:14px; padding:48px 20px; border-radius:22px; margin-top:24px; }
+.uq-startup-emblem { width:56px; height:56px; color:var(--gold); stroke-width:1.3; filter:drop-shadow(0 6px 18px #d9b77b40); }
+.uq-shimmer-bars { display:flex; flex-direction:column; align-items:center; gap:8px; width:min(220px, 70%); }
+.uq-shimmer-bars i { display:block; height:8px; width:100%; border-radius:999px; background:#d9b77b28; animation:uqPulse 1.4s ease-in-out infinite; }
+.uq-shimmer-bars i:last-child { width:64%; animation-delay:.22s; }
+@keyframes uqPulse { 0%,100% { opacity:.35; } 50% { opacity:.9; } }
+
+.royal-ayah-bar { margin-top:12px; display:flex; justify-content:center; }
+.royal-ayah-share { font-size:12.5px; padding:6px 14px; min-height:34px; gap:6px; border-radius:999px; }
+
+.rcard-dlg { max-width:min(460px, calc(100% - 24px)); padding:18px; }
+.rcard-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+.rcard-head h2 { margin:0; font-size:19px; color:var(--gold); }
+.rcard-stage { background:#07090b; border:1px solid var(--line); border-radius:16px; padding:8px; margin-bottom:12px; display:grid; place-items:center; }
+.rcard-stage img { width:100%; max-height:360px; object-fit:contain; border-radius:10px; }
+.rcard-pills { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; justify-content:center; }
+.rcard-pills .chip { flex:1 1 auto; justify-content:center; font-size:13px; }
+.rcard-actions { justify-content:center; margin-top:6px; }
+
+/* Theme 2: Royal Emerald (Classic Heritage) */
+html[data-theme="emerald"] {
+  --night: #082423;
+  --deep: #0c2e2b;
+  --emerald: #0f3a36;
+  --jade: #1a5a51;
+  --gold: #d9b36c;
+  --parchment: #f4ead2;
+  --mist: #a9c2b6;
+  --line: #d9b36c42;
+  --royal-card: linear-gradient(150deg,#144640 0%,#0d332f 55%,#092624 100%);
+  --royal-border: 1px solid #d9b36c48;
+  color-scheme: dark;
+}
+html[data-theme="emerald"], html[data-theme="emerald"] body { background:#082423; }
+html[data-theme="emerald"] body::before { background:radial-gradient(ellipse at 85% 8%,#1e6a5d55,transparent 48%),radial-gradient(ellipse at 0% 76%,#11443d66,transparent 55%),#082423; }
+html[data-theme="emerald"] .top { background:linear-gradient(125deg,#123e39f5,#082423f7) !important; }
+html[data-theme="emerald"] .tabs { background:linear-gradient(150deg,#123e39f8,#082423fc); }
+html[data-theme="emerald"] .tasbih .bead { background:radial-gradient(circle at 40% 30%, #1d7a61, #0b2c29 72%); }
+
+/* Theme 3: Warm Parchment Daylight */
+html[data-theme="light"] {
+  --night: #efe5cf;
+  --deep: #f6eedc;
+  --emerald: #fbf6ea;
+  --jade: #e7d9bc;
+  --gold: #9a6f25;
+  --gold-soft: #9a6f2518;
+  --parchment: #221c12;
+  --mist: #665842;
+  --paper: #fffaf0;
+  --line: #9a6f2540;
+  --royal-card: linear-gradient(155deg,#fffcf5 0%,#f5ecda 100%);
+  --royal-border: 1px solid #9a6f2538;
+  --royal-shadow: 0 8px 22px #3b2a1014, inset 0 1px 0 #ffffffcc;
+  color-scheme: light;
+}
+html[data-theme="light"], html[data-theme="light"] body { background:#f3ead7; color:#221c12; }
+html[data-theme="light"] body::before { background:radial-gradient(ellipse at 85% 8%,#d9b36c28,transparent 48%),#f3ead7; }
+html[data-theme="light"] .top { background:linear-gradient(125deg,#fbf5e7f5,#efe5cff7) !important; box-shadow:0 6px 20px #3b2a1014; }
+html[data-theme="light"] .top .btn-icon { color:#855d1c; background:#f2e7cf; box-shadow:inset 0 0 0 1px #9a6f2540; }
+html[data-theme="light"] .tabs { background:linear-gradient(150deg,#fbf6eaf8,#efe5cffc); box-shadow:0 8px 24px #3b2a101f; }
+html[data-theme="light"] .tabs a { color:#52442e; }
+html[data-theme="light"] .tabs a[aria-current="page"] { color:#7a5314!important; background:linear-gradient(160deg,#f5e3be,#ebd29f)!important; box-shadow:inset 0 0 0 1px #9a6f2566!important; }
+html[data-theme="light"] .tabs a[aria-current="page"] .icon { color:#7a5314; }
+html[data-theme="light"] .sec-h h2, html[data-theme="light"] .phero h2, html[data-theme="light"] .rhead h2 { color:#734d12; }
+html[data-theme="light"] .search { background:#fffaf0; }
+html[data-theme="light"] .chip, html[data-theme="light"] .btn.ghost { background:#f8f0df; color:#2b2317; border-color:#9a6f2544; }
+html[data-theme="light"] .royal-ayah blockquote { color:#1f1910; }
+html[data-theme="light"] .royal-quick a, html[data-theme="light"] .person b { color:#221c12; }
+html[data-theme="light"] .royal-quick .icon { color:#9a6f25; }
+html[data-theme="light"] .royal-listen .cont-t { color:#221c12; }
+html[data-theme="light"] .royal-listen .cont-s, html[data-theme="light"] .royal-listen .cont-cap { color:#75531c; }
+html[data-theme="light"] .sheet { background:linear-gradient(180deg,#f7eedc 0%,#eadcc0 100%)!important; color:#221c12; }
+html[data-theme="light"] .sheet .extras, html[data-theme="light"] .sheet .vol { background:#fffaf0!important; }
+html[data-theme="light"] .sheet .extras button { color:#3d301d; }
+html[data-theme="light"] .sheet .extras button .icon { background:#f2e7cf; color:#8f6520; }
+html[data-theme="light"] .tasbih .bead { background:radial-gradient(circle at 40% 30%, #c69a4b, #7a561e 72%); color:#fffaf0; }
+html[data-theme="light"] .rail-credit { background:#f5ecda!important; }
+
+/* Royal themes: contrast-safe parchment and restrained controls. */
+.rail-theme {display:none;}
+@media(min-width:1024px){
+  .rail-theme {display:flex;align-items:center;justify-content:center;gap:10px;min-height:40px;width:100%;padding:8px;border-radius:12px;color:var(--gold);border:1px solid var(--line);}
+  .home .royal-hero .zina {pointer-events:none;}
+}
+@media(max-width:1023px){
+  .top:has(.brand) {gap:6px;}
+  .top:has(.brand) .btn-icon {width:36px;height:36px;flex:0 0 36px;}
+  .top .brand {min-width:0;flex:1 1 auto;}
+  .top .brand h1 {font-size:clamp(20px,6vw,29px);white-space:nowrap;}
+  .top .credit {padding:3px 5px;flex:0 1 auto;min-width:0;}
+  .top .credit b {font-size:clamp(12px,3.6vw,17px);}
+  .top .credit small {font-size:9px;}
+  .home-top .royal-hero {min-height:clamp(260px,70vw,430px);}
+}
+@media(max-width:370px){.top .brand svg {display:none;}.top .credit::before,.top .credit::after {display:none;}}
+html[data-theme="light"] {
+  --paper:#241d12; --mist:#665842; --parchment:#221c12;
+}
+html[data-theme="light"] .phero::after {background:linear-gradient(0deg,#f5ecda 8%,#f5ecdad9 60%,#f5ecda66);}
+html[data-theme="light"] .rhead p,html[data-theme="light"] .gallery .person small,html[data-theme="light"] .download-badge {color:#75531c;}
+html[data-theme="light"] .mini .mx,html[data-theme="light"] .mini .s {color:#674b25;}
+html[data-theme="light"] .mini .prog {background:#9a6f2533;}
+html[data-theme="light"] .scard-tools>* {background:#e6d5b2;color:#664715;}
+html[data-theme="light"] .scard.now,html[data-theme="light"] .row.now,html[data-theme="light"] .rad.now,html[data-theme="light"] .prow.next {background:#f1dfb9;color:#271d11;}
+html[data-theme="light"] .scard.now .scard-t {color:#704a10;}
+html[data-theme="light"] .royal-hero, html[data-theme="light"] .ppanel.lux,html[data-theme="light"] .ppanel.setup,
+html[data-theme="light"] .pnext,html[data-theme="light"] .tile.feature,html[data-theme="light"] .tile.has-p,
+html[data-theme="light"] .tile.dawla,html[data-theme="light"] .rad.cairo,html[data-theme="light"] body[data-screen="radio"] .shero,
+html[data-theme="light"] body[data-screen-detail="8"] .shero {
+  --parchment:#fff1d7;--paper:#fff1d7;--mist:#d9c5a4;--gold:#eac68b;color:#fff1d7;
+}
+html[data-theme="light"] .tile.feature,html[data-theme="light"] .tile.has-p {background:linear-gradient(145deg,#2e2a24,#151719);}
+html[data-theme="light"] .tile.feature::after {background:linear-gradient(to top,#101315 0%,#101315d9 34%,transparent 80%);}
+html[data-theme="light"] .tile[href="#/mushaf"]{background:linear-gradient(270deg,#14171999,#14171990),url("img/royal-quran.webp") center/cover;}
+html[data-theme="light"] .tile[href="#/lib/8"]{background:linear-gradient(270deg,#141719,#14171960),url("img/royal-beads.webp") left center/cover;color:#fff1d7;--mist:#d9c5a4;}
+html[data-theme="light"] .tile[href="#/radio"],html[data-theme="light"] .tile[href="#/lib/29"]{background:linear-gradient(270deg,#141719,#14171975),url("img/royal-radio.webp") left center/cover;color:#fff1d7;--mist:#d9c5a4;}
+html[data-theme="light"] .sheet .queue,html[data-theme="light"] .sheet .progress,html[data-theme="light"] .personal-dialog {color:#221c12;}
+html[data-theme="light"] .sheet .times,html[data-theme="light"] .sheet .who,html[data-theme="light"] .sheet .det {color:#75531c;}
+html[data-theme="light"] .saved-reader-profile small,html[data-theme="light"] .saved-reader-card small {color:#75531c;}
+html[data-theme="light"] .tabs a:not(.rail-brand) .icon{color:#855d1c;}
+html[data-theme="light"] .tabs .rail-live {color:#f4ead2;}
+html[data-theme="light"] .personal-dialog .chip[aria-pressed="true"]{background:#e8ce96;color:#231b0f;}
+html[data-theme="light"] .qdial {--gold:#e9c388;--paper:#f4ead2;--mist:#d5c49f;}
+.rcard-dlg {max-height:calc(100dvh - 24px);overflow-y:auto;}
+.rcard-stage img {max-height:min(43dvh,360px);}
+.rcard-actions button:disabled {opacity:.6;}
+/* Avoid expensive wallpaper/blur layers while scrolling long saved lists. */
+body[data-screen="saved"] .top,body[data-screen="saved"] .tabs {backdrop-filter:none;-webkit-backdrop-filter:none;}
+@media(prefers-reduced-motion:reduce){.uq-shimmer-bars i{animation:none;}}
+.direct-download {display:grid;place-items:center;min-height:38px;width:100%;background:#d9b77b16;color:var(--gold);border-top:1px solid var(--line);}
+.direct-download[data-state="saved"] {color:#8fcead;background:#77ab8817;}
+.direct-download[data-state="busy"] {opacity:.65;}
+html[data-theme="light"] .direct-download[data-state="saved"]{color:#246847;}

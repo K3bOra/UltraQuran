@@ -41,7 +41,7 @@ function nativePlayback(t, playing) {
   try { t ? NATIVE.playbackState(t.t || "", t.s || "", !!playing, true) : NATIVE.playbackState("", "", false, false); } catch {}
 }
 window.__nativeCmd = (c) => {
-  if (c === "toggle") toggle(); else if (c === "next") next(); else if (c === "prev") prev(); else if (c === "stop") closePlayer();
+  if (c === "play") { if (cur() && A.paused) A.play().catch(() => {}); } else if (c === "pause") { if (!A.paused) A.pause(); } else if (c === "toggle") toggle(); else if (c === "next") next(); else if (c === "prev") prev(); else if (c === "stop") closePlayer();
 };
 
 /* ---------------- storage ---------------- */
@@ -67,6 +67,10 @@ const nativeTracks = new Map();
 const selectedOffline = new Set();
 const NATIVE_OFFLINE = typeof NATIVE?.offlineDownloadsSupported === "function";
 let webDownloads = 0;
+let offlineReady = false, offlineLoadedAt = 0, webWorkerReady = false;
+let nativeSignature = "", downloadsUIFrame = 0;
+const WEB_CONCURRENCY = 1; // bounded memory; a batch is a durable queue
+
 let savedTerm = "";
 
 function nativeOffline(action, payload = null) {
@@ -90,6 +94,9 @@ function cleanTrack(t) {
 
 function collectNativeDownloads(rows) {
   if (!Array.isArray(rows)) return;
+  const signature=JSON.stringify(rows);
+  if (nativeSignature === signature) return;
+  nativeSignature=signature;
   const previous = new Map(nativeTracks);
   nativeTracks.clear();
   for (const [key, track] of previous) {
@@ -121,7 +128,7 @@ function collectNativeDownloads(rows) {
 
 for (const t of Object.values(S.downloadPending || {})) {
   const key = audioKey(t);
-  if (key) offlineJobs.set(key, { track: t, state: "failed" });
+  if (key) offlineJobs.set(key, { track: t, state: navigator.onLine === false ? "paused" : "queued" });
 }
 let offlineRevision = 0;
 
@@ -132,80 +139,83 @@ function offlineKey(url) {
 }
 
 let offlineScan;
-function refreshOfflineTracks() {
-  offlineScan ||= scanOfflineTracks().finally(() => { offlineScan = null; });
+const offlineChangedDuringScan=new Set();
+function offlineChanged(key){offlineRevision++;if(offlineScan)offlineChangedDuringScan.add(key);}
+function refreshOfflineTracks(force = false) {
+  if (offlineScan) return offlineScan;
+  if (!force && offlineReady && Date.now()-offlineLoadedAt<30000) return Promise.resolve();
+  offlineScan=scanOfflineTracks().finally(()=>{offlineScan=null;offlineReady=true;offlineLoadedAt=Date.now();});
   return offlineScan;
 }
-
-function storeOfflineDetails(index, key, track) {
-  return index.put(key, new Response(JSON.stringify(track), {
-    headers: { "Content-Type": "application/json" },
-  }));
+function storeOfflineDetails(index,key,track){return index.put(key,UQAudio.metadata(track));}
+function rememberedTrack(key,legacy){
+  const url=new URL(key);let title=url.pathname.split("/").pop();
+  try{title=decodeURIComponent(title);}catch{}
+  return {t:title||"مقطع محفوظ",s:url.hostname,at:0,size:0,...legacy.get(key),u:key};
 }
-
-async function recoverOfflineDetails(cache, index, request, key, remembered) {
-  const url = new URL(key);
-  const filename = url.pathname.split("/").pop();
-  let title = filename;
-  try { title = decodeURIComponent(filename); } catch {}
-  const fallback = { t: title || "مقطع محفوظ", s: url.hostname, at: 0, size: 0, ...remembered, u: key };
-  if (!index) return fallback;
-  try {
-    const details = await index.match(key);
-    if (details) {
-      try { return { ...fallback, ...await details.json(), u: key }; } catch {}
+async function scanOfflineTracks(){
+  if(!("caches" in window))return;
+  const revision=offlineRevision;
+  try{
+    const audio=await caches.open(AUDIO_CACHE),index=await caches.open(AUDIO_INDEX);
+    const legacy=new Map();
+    for(const track of [...(S.last?.q||[]),...S.fav,...Object.values(S.saved||{}),...historyItems().map(x=>x.track)]){
+      const key=audioKey(track);if(key)legacy.set(key,track);
     }
-    // Save a usable entry first so a browser restart cannot keep retrying a problematic file.
-    await storeOfflineDetails(index, key, fallback);
-    const audio = await cache.match(request);
-    if (!audio) return fallback;
-    const header = audio.headers.get(TRACK_HEADER);
-    const size = Number(audio.headers.get("Content-Length")) || 0;
-    // Only the headers are needed. Release any media data before looking at the next file.
-    if (audio.body) await audio.body.cancel().catch(() => {});
-    let track;
-    if (header) {
-      try { track = JSON.parse(decodeURIComponent(header)); } catch {}
+    const [oldRequests,indexRequests]=await Promise.all([audio.keys(),index.keys()]);
+    const oldKeys=new Set(oldRequests.map(r=>offlineKey(r.url))),entries=new Map();
+    const chunkCacheExists=await caches.has(UQAudio.CHUNKS);
+    const chunkKeys=chunkCacheExists?new Set((await (await caches.open(UQAudio.CHUNKS)).keys()).map(r=>r.url)):new Set();
+    const knownIds=new Set();
+    // Read small metadata only. Never load 100+ MB audio while opening saved.
+    for(const request of indexRequests){
+      const key=offlineKey(request.url);
+      try{
+        const hit=await index.match(request),track=hit&&await hit.json();
+        if(UQAudio.valid(track)){
+          knownIds.add(track.chunkId);let complete=true;
+          for(let i=0;i<track.chunkCount;i++)if(!chunkKeys.has(UQAudio.chunkURL(track.chunkId,i))){complete=false;break;}
+          if(complete)entries.set(key,{...track,u:key});
+          else if(oldKeys.has(key))entries.set(key,rememberedTrack(key,legacy));
+          else if(!offlineJobs.has(key))offlineJobs.set(key,{track,state:"failed",error:"ملف غير مكتمل — أعد التحميل"});
+        }else if(oldKeys.has(key))entries.set(key,{...rememberedTrack(key,legacy),...track,u:key});
+      }catch{}
     }
-    const recovered = { ...fallback, ...track, u: key, size: size || track?.size || fallback.size };
-    await storeOfflineDetails(index, key, recovered).catch(() => {});
-    return recovered;
-  } catch {
-    return fallback;
-  }
+    for(const key of oldKeys)if(!entries.has(key))entries.set(key,rememberedTrack(key,legacy));
+    if(revision===offlineRevision){
+      offlineTracks.clear();for(const [key,t] of entries)offlineTracks.set(key,t);
+    }else{
+      for(const [key,t] of entries)if(!offlineTracks.has(key)&&!offlineChangedDuringScan.has(key))offlineTracks.set(key,t);
+    }
+    offlineChangedDuringScan.clear();
+    for(const [key,t] of nativeTracks)offlineTracks.set(key,t);
+    for(const [key,job] of offlineJobs)if(offlineTracks.has(key)&&!job.native&&job.state!=="active"){
+      offlineJobs.delete(key);if(S.downloadPending)delete S.downloadPending[key];
+    }
+    // Only abandoned temporary chunks older than 24 hours, not committed recordings.
+    if(chunkCacheExists){
+      const expired=Date.now()-86400000;
+      const orphans=[...chunkKeys].filter(url=>{
+        const id=new URL(url).pathname.split("/").at(-2);
+        return id&&!knownIds.has(id)&&parseInt(id.split("-")[0],36)<expired;
+      });
+      if(orphans.length)setTimeout(async()=>{const c=await caches.open(UQAudio.CHUNKS);for(const k of orphans)await c.delete(k).catch(()=>{});},1000);
+    }
+    save(true);
+  }catch(e){console.warn("Offline index unavailable:",e);}
 }
-
-async function scanOfflineTracks() {
-  if (!("caches" in window)) return;
-  const revision = offlineRevision;
-  try {
-    const cache = await caches.open(AUDIO_CACHE);
-    const index = await caches.open(AUDIO_INDEX).catch(() => null);
-    const legacy = new Map();
-    for (const track of [...(S.last?.q || []), ...S.fav, ...Object.values(S.saved || {})]) {
-      const key = audioKey(track);
-      if (key) legacy.set(key, track);
-    }
-    // Older audio responses carry their own details. Migrate one response at a time.
-    const entries = new Map();
-    for (const request of await cache.keys()) {
-      if (revision !== offlineRevision) return scanOfflineTracks();
-      const key = offlineKey(request.url);
-      if (offlineJobs.get(key)?.state === "active") continue;
-      entries.set(key, await recoverOfflineDetails(cache, index, request, key, legacy.get(key)));
-    }
-    if (revision !== offlineRevision) return scanOfflineTracks();
-    offlineTracks.clear();
-    for (const [key, track] of entries) offlineTracks.set(key, track);
-    for (const [key, track] of nativeTracks) offlineTracks.set(key, track);
-    for (const [key, job] of offlineJobs) {
-      if (job.state === "failed" && offlineTracks.has(key)) {
-        offlineJobs.delete(key);
-        if (S.downloadPending) delete S.downloadPending[key];
-      }
-    }
-  } catch {}
+async function checkWorker(){
+  if(!navigator.serviceWorker?.controller)return false;
+  const ch=new MessageChannel();
+  return new Promise(resolve=>{
+    const timer=setTimeout(()=>{ch.port1.close();resolve(false);},700);
+    ch.port1.onmessage=e=>{clearTimeout(timer);ch.port1.close();resolve(e.data==="uq-audio-v86");};
+    try{navigator.serviceWorker.controller.postMessage({type:"uq-audio-ready"},[ch.port2]);}
+    catch{clearTimeout(timer);resolve(false);}
+  });
 }
+async function prepareOfflineWorker(){webWorkerReady=await checkWorker();if(webWorkerReady)runWebDownloads();}
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("controllerchange",prepareOfflineWorker);
 
 /* ---------------- data ---------------- */
 const memo = new Map();
@@ -284,6 +294,7 @@ function toast(msg, ms = 2600) {
 /* ---------------- tracks ---------------- */
 // track: {t: title, s: who, d: detail, u: url, img, live, v: isVideo}
 let LISTS = {}, listN = 0;
+window.__uqToast = toast;
 function reg(tracks) { const id = "L" + listN++; LISTS[id] = tracks; return id; }
 const isFav = (u) => S.fav.some((f) => f.u === u);
 
@@ -348,21 +359,29 @@ async function loadCur(autoplay, startAt = 0, switching = false) {
   clearTimeout(P.stallT);
   if (P.obj) { URL.revokeObjectURL(P.obj); P.obj = null; }
   let src = t.u;
-  const key = audioKey(t), savedTrack = offlineTracks.get(key);
+  const key = audioKey(t);
+  if(key&&!offlineTracks.has(key)&&offlineScan&&(navigator.onLine===false||location.hash.startsWith("#/saved")))await offlineScan;
+  if(load!==P.load)return;
+  const savedTrack=offlineTracks.get(key);
   if (savedTrack?.nativeId && NATIVE_OFFLINE) {
     src = new URL(`__offline_audio/${savedTrack.nativeId}`, location.href).href;
-  } else if (savedTrack) {
-    // Streaming from the original URL stays synchronous for fresh tracks on iOS.
-    try {
-      const hit = await (await caches.open(AUDIO_CACHE)).match(key);
-      const blob = hit && await hit.blob();
-      if (load !== P.load) return;
-      if (blob) { P.obj = URL.createObjectURL(blob); src = P.obj; }
-      else offlineTracks.delete(key);
-    } catch {
-      if (load !== P.load) return;
+  } else if(savedTrack){
+    if(webWorkerReady || await checkWorker()){
+      webWorkerReady=true;src=UQAudio.mediaURL(key);
+    }else if(UQAudio.valid(savedTrack)){
+      toast("افتح ألترا قرآن بالنت مرة لتجهيز تشغيل الملفات المحفوظة");return;
+    }else{
+      // Compatibility fallback on browsers without a worker, only for the selected recording.
+      try{
+        const hit=await (await caches.open(AUDIO_CACHE)).match(key);
+        if(!hit)throw new Error("missing");
+        const blob=await hit.blob();
+        if(load!==P.load)return;
+        P.obj=URL.createObjectURL(blob);src=P.obj;
+      }catch{if(load!==P.load)return;toast("الملف غير متاح حالياً، جرّب تاني");return;}
     }
   }
+  if(load!==P.load)return;
   A.preload = "metadata";
   A.src = src;
   P.source = t;
@@ -416,9 +435,9 @@ function durOf(x) {
 let probeRun = 0;
 function probeQueueDurs() {
   const run = ++probeRun;
-  if (navigator.connection?.saveData) return;
+  if (navigator.connection?.saveData || navigator.onLine === false || webDownloads || document.hidden) return;
   const todo = [];
-  for (let i = P.i; i < P.q.length && todo.length < 6; i++) { const x = P.q[i]; if (x && !x.live && !x.v && x.u && !durOf(x)) todo.push([i, x]); }
+  for (let i = P.i; i < P.q.length && todo.length < 6; i++) { const x = P.q[i]; if (x && !x.live && !x.v && x.u && !offlineTracks.has(audioKey(x)) && !durOf(x)) todo.push([i, x]); }
   const next = () => {
     if (run !== probeRun || !todo.length || !$("#sheet .queue")) return;
     const [i, x] = todo.shift();
@@ -468,7 +487,7 @@ A.addEventListener("playing", () => {
 // if playback hangs while loading for a long time, reload the same link from the same spot (once per hang)
 A.addEventListener("waiting", () => {
   clearTimeout(P.stallT);
-  const t = cur(); if (!t || t.live || P.obj) return;
+  const t = cur(); if (!t || t.live || P.obj || offlineTracks.has(audioKey(t))) return;
   const at = A.currentTime;
   P.stallT = setTimeout(() => {
     if (cur() !== t || A.paused || Math.abs(A.currentTime - at) > 0.5 || A.readyState >= 3) return;
@@ -479,6 +498,9 @@ A.addEventListener("error", () => {
   if (!A.getAttribute("src")) return;
   const t0 = cur();
   // sources like archive.org sometimes fail for a moment: try the same link again (from the same spot) before giving up
+  if(t0 && offlineTracks.has(audioKey(t0))){
+    toast("تعذّر تشغيل الملف المحفوظ. الملف لم يُحذف؛ جرّب إعادة فتحه.",4500);return;
+  }
   if (t0 && !P.obj && (t0.__retry || 0) < 2) {
     t0.__retry = (t0.__retry || 0) + 1;
     const pos = P.resumeAt || A.currentTime || 0, src = A.getAttribute("src"), load = P.load;
@@ -550,7 +572,7 @@ function seekBy(s) { if (isFinite(A.duration)) A.currentTime = Math.max(0, Math.
 function setMedia(t) {
   if (!("mediaSession" in navigator)) return;
   const art = t.img ? [{ src: new URL(t.img, location.href).href, sizes: "220x240", type: "image/webp" }]
-    : [{ src: new URL("icons/icon-512.png", location.href).href, sizes: "512x512", type: "image/png" }];
+    : [{ src: new URL("icons/royal-icon-512.png?v=3", location.href).href, sizes: "512x512", type: "image/png" }];
   navigator.mediaSession.metadata = new MediaMetadata({ title: t.t, artist: t.s || "", album: t.d || "ألترا قرآن", artwork: art });
   const ms = navigator.mediaSession;
   const h = { play: () => A.play(), pause: () => A.pause(), previoustrack: prev, nexttrack: () => next(), seekbackward: () => seekBy(-15), seekforward: () => seekBy(15) };
@@ -701,12 +723,16 @@ function downloadLabel(job) {
   return job.progress == null ? "جاري التحميل…" : `جاري التحميل ${n2a(job.progress)}٪`;
 }
 
+function scheduleDownloadUI(){
+  if(downloadsUIFrame)return;
+  downloadsUIFrame=requestAnimationFrame(()=>{downloadsUIFrame=0;updateDownloadUI();});
+}
 function updateDownloadUI() {
   const button = $('#sheet [data-act="offline"]'), t = cur();
   if (button && t) {
     const key = audioKey(t), saved = offlineTracks.has(key), job = offlineJobs.get(key);
     button.classList.toggle("on", saved);
-    button.disabled = !key || (!!job && job.state !== "failed");
+    button.disabled = !key || saved || (!!job && job.state !== "failed");
     button.setAttribute("aria-pressed", String(saved));
     button.innerHTML = ic(saved ? "check" : "dl") + (job && job.state !== "failed" ? downloadLabel(job) : saved ? "محفوظ بدون نت" : "تحميل بدون نت");
   }
@@ -732,6 +758,17 @@ function updateDownloadUI() {
     badge.textContent = offlineTracks.has(key) ? "محفوظ بدون نت" : job ? downloadLabel(job) : "";
     badge.hidden = !badge.textContent;
     const pick = $(".download-pick input", card);
+    const control=$("[data-track-download]",card);
+    if(control){
+      const saved=offlineTracks.has(key),busy=job&&job.state!=="failed";
+      control.disabled=saved||!!busy;
+      control.setAttribute("aria-label",saved?"محفوظ بدون نت":busy?downloadLabel(job):"تحميل بدون نت");
+      control.title=control.getAttribute("aria-label");
+      if(control.dataset.state!==(saved?"saved":busy?"busy":"ready")){
+        control.dataset.state=saved?"saved":busy?"busy":"ready";
+        control.innerHTML=icSm(saved?"check":busy?"clock":"dl",16);
+      }
+    }
     if (pick) {
       pick.disabled = !key || offlineTracks.has(key) || (!!job && job.state !== "failed");
       if (pick.disabled) pick.checked = false;
@@ -747,17 +784,18 @@ function enqueueDownloads(tracks) {
   });
   if (!items.length) return;
   let accepted = new Set();
-  if (NATIVE_OFFLINE && navigator.onLine) {
+  if (NATIVE_OFFLINE) {
     const result = nativeOffline("enqueue", items.map(([key, t]) => ({ ...cleanTrack(t), u: key })));
     if (Array.isArray(result)) accepted = new Set(result);
     collectNativeDownloads(nativeOffline("list"));
+    setTimeout(pollNativeDownloads,300);
   }
   const web = items.filter(([key]) => !accepted.has(key));
   if (web.length && !("caches" in window)) return toast("المتصفح ده مبيدعمش الحفظ بدون نت");
   if (web.length) navigator.storage?.persist?.().catch(() => {});
   for (const [key, t] of web) {
     const track = cleanTrack(t);
-    offlineJobs.set(key, { track, state: "queued" });
+    offlineJobs.set(key, { track, state: navigator.onLine === false ? "paused" : "queued" });
     (S.downloadPending ||= {})[key] = track;
   }
   for (const key of accepted) if (S.downloadPending) delete S.downloadPending[key];
@@ -766,64 +804,65 @@ function enqueueDownloads(tracks) {
   runWebDownloads();
 }
 
-function runWebDownloads() {
-  while (webDownloads < 3) {
-    const entry = [...offlineJobs].find(([, job]) => !job.native && job.state === "queued");
-    if (!entry) return;
-    const [key, job] = entry;
-    job.state = "active";
-    webDownloads++;
-    writeWebDownload(key, job).finally(() => {
-      webDownloads--;
-      updateDownloadUI();
-      if ($("#saved-audio")) redrawSavedAudio();
-      runWebDownloads();
-    });
-  }
-}
-
-async function writeWebDownload(key, job) {
-  updateDownloadUI();
-  try {
-    const response = await fetch(key, { mode: "cors", signal: typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(20 * 60000) : undefined });
-    if (!response.ok || response.status === 206 || !response.body || response.headers.get("Content-Length") === "0") throw new Error(response.status);
-    const size = +response.headers.get("Content-Length") || 0;
-    const track = { ...job.track, size, at: Date.now() };
-    const headers = {
-      "Content-Type": response.headers.get("Content-Type") || "audio/mpeg",
-      [TRACK_HEADER]: encodeURIComponent(JSON.stringify(track)),
-    };
-    if (size) headers["Content-Length"] = String(size);
-    let body = response.body;
-    if (size && typeof TransformStream === "function") {
-      let received = 0, lastUpdate = 0;
-      body = body.pipeThrough(new TransformStream({
-        transform(chunk, controller) {
-          received += chunk.byteLength;
-          if (Date.now() - lastUpdate >= 500) {
-            lastUpdate = Date.now();
-            job.progress = Math.min(99, Math.floor(received / size * 100));
-            updateDownloadUI();
-          }
-          controller.enqueue(chunk);
-        },
-      }));
+function runWebDownloads(){
+  if(!offlineReady||navigator.onLine===false||webDownloads>=WEB_CONCURRENCY)return;
+  const entry=[...offlineJobs].find(([,job])=>!job.native&&job.state==="queued");
+  if(!entry)return;
+  if(!webWorkerReady&&"serviceWorker" in navigator&&window.isSecureContext){
+    if(!runWebDownloads.waiting){
+      runWebDownloads.waiting=true;
+      checkWorker().then(ok=>{if(ok){webWorkerReady=true;runWebDownloads.waiting=false;runWebDownloads();}});
+      setTimeout(()=>{
+        runWebDownloads.waiting=false;
+        if(!webWorkerReady){for(const job of offlineJobs.values())if(!job.native&&job.state==="queued"){job.state="failed";job.error="جرّب إعادة فتح التطبيق لتجهيز التحميل";}updateDownloadUI();}
+      },10000);
     }
-    await caches.open(AUDIO_INDEX).then((index) => storeOfflineDetails(index, key, track)).catch(() => {});
-    await (await caches.open(AUDIO_CACHE)).put(key, new Response(body, { headers }));
-    offlineTracks.set(key, track);
-    offlineRevision++;
-    if (S.downloadPending) delete S.downloadPending[key];
-    save(true);
-    offlineJobs.delete(key);
-    if (cur() && audioKey(cur()) === key) toast("اتحفظ ✓ تقدر تسمعه من غير نت من «محفوظاتي»");
-  } catch (err) {
-    job.state = "failed";
-    if (err?.name === "QuotaExceededError") job.error = "المساحة مش كفاية";
-    if (cur() && audioKey(cur()) === key) toast(job.error || "الحفظ مكملش، اتأكد من النت وجرّب تاني");
+    return;
   }
+  const [key,job]=entry;job.state="active";job.error="";webDownloads++;
+  writeWebDownload(key,job).finally(()=>{webDownloads--;updateDownloadUI();if($("#saved-audio"))redrawSavedAudio();runWebDownloads();});
 }
-
+async function writeWebDownload(key,job){
+  updateDownloadUI();
+  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20*60000);
+  job.controller=controller;
+  try{
+    const response=await fetch(key,{mode:"cors",signal:controller.signal});
+    if(!response.ok||response.status===206||!response.body)throw new Error("download response");
+    let track;
+    if(webWorkerReady){
+      track=await UQAudio.write(key,job.track,response,(received,total)=>{
+        job.progress=total?Math.min(99,Math.floor(received/total*100)):null;scheduleDownloadUI();
+      },controller.signal);
+    }else{
+      const size=Number(response.headers.get("Content-Length"))||0;
+      track={...job.track,u:key,size,at:Date.now()};
+      const headers={"Content-Type":response.headers.get("Content-Type")||"audio/mpeg",[TRACK_HEADER]:encodeURIComponent(JSON.stringify(track))};
+      if(size)headers["Content-Length"]=String(size);
+      await (await caches.open(AUDIO_CACHE)).put(key,new Response(response.body,{headers}));
+      await storeOfflineDetails(await caches.open(AUDIO_INDEX),key,track);
+    }
+    offlineTracks.set(key,track);offlineChanged(key);
+    if(S.downloadPending)delete S.downloadPending[key];
+    save(true);offlineJobs.delete(key);
+    if(cur()&&audioKey(cur())===key)toast("اتحفظ ✓ تقدر تسمعه من غير نت من «محفوظاتي»");
+  }catch(err){
+    job.state=navigator.onLine===false?"paused":"failed";
+    if(err?.name==="QuotaExceededError")job.error="المساحة مش كفاية";
+    if(cur()&&audioKey(cur())===key&&job.state==="failed")toast(job.error||"الحفظ مكملش، اتأكد من النت وجرّب تاني");
+  }finally{clearTimeout(timer);delete job.controller;}
+}
+window.addEventListener("offline",()=>{
+  for(const job of offlineJobs.values())if(!job.native){
+    if(job.state==="queued")job.state="paused";
+    if(job.state==="active")job.controller?.abort();
+  }
+  updateDownloadUI();
+});
+window.addEventListener("online",()=>{
+  for(const job of offlineJobs.values())if(!job.native&&job.state==="paused")job.state="queued";
+  prepareOfflineWorker().finally(()=>{updateDownloadUI();runWebDownloads();});
+});
 async function removeOffline(keys) {
   const cache = "caches" in window ? await caches.open(AUDIO_CACHE).catch(() => null) : null;
   const index = cache ? await caches.open(AUDIO_INDEX).catch(() => null) : null;
@@ -835,10 +874,12 @@ async function removeOffline(keys) {
         if (nativeOffline("remove", key) !== true) continue;
         nativeTracks.delete(key);
       }
+      const saved=offlineTracks.get(key);
+      if(UQAudio.valid(saved))await UQAudio.remove(saved);
       if (cache) await cache.delete(key);
       offlineTracks.delete(key);
       selectedOffline.delete(key);
-      offlineRevision++;
+      offlineChanged(key);
       await index?.delete(key).catch(() => {});
       deleted++;
     } catch {}
@@ -852,7 +893,7 @@ async function removeOffline(keys) {
 function saveOffline(t) {
   const key = audioKey(t);
   if (!key) return;
-  if (offlineTracks.has(key)) return removeOffline([key]);
+  if (offlineTracks.has(key)) { toast("السورة محفوظة بدون نت ✓"); return; }
   enqueueDownloads([t]);
 }
 
@@ -1024,10 +1065,10 @@ function setTop(title, opts = {}) {
   if (opts.home) {
     top.innerHTML = `<span class="brand"><svg aria-hidden="true"><use href="#i-logo"/></svg><h1 data-t="ألترا قرآن">ألترا قرآن</h1></span>
       <span class="credit"><small>تصميم وتطوير</small><b data-t="أحمد الحضري">أحمد الحضري</b></span>
-      <button class="btn-icon" data-go="#/search" aria-label="بحث">${ic("search")}</button>`;
+      <button class="btn-icon" data-act="cycleTheme" aria-label="تغيير المظهر" title="تغيير المظهر">${ic("palette")}</button><button class="btn-icon" data-go="#/search" aria-label="بحث">${ic("search")}</button>`;
   } else {
     top.innerHTML = `<button class="btn-icon" data-act="back" aria-label="رجوع">${ic("back")}</button><h1>${esc(title)}</h1>
-      <button class="btn-icon" data-go="#/search" aria-label="بحث">${ic("search")}</button>`;
+      <button class="btn-icon" data-act="cycleTheme" aria-label="تغيير المظهر" title="تغيير المظهر">${ic("palette")}</button><button class="btn-icon" data-go="#/search" aria-label="بحث">${ic("search")}</button>`;
   }
   document.title = opts.home ? "ألترا قرآن" : `${title} · ألترا قرآن`;
 }
@@ -1087,7 +1128,7 @@ async function route() {
     if (!sessionStorage.getItem("keep-scroll")) window.scrollTo(0, 0);
     sessionStorage.removeItem("keep-scroll");
     updatePlayerUI(false);
-    syncNative();
+    setTimeout(()=>{if(tok===renderToken)syncNative();},150);
   } catch (e) {
     if (tok !== renderToken) return;
     console.error(e);
@@ -1175,6 +1216,7 @@ async function home() {
     <div class="date">${esc(greg)}${hijri ? ` · <b>${esc(hijri)}</b>` : ""}</div>
     <blockquote>﴿${esc(ayah[0])}﴾</blockquote>
     <cite>سورة ${esc(ayah[1])} · الآية ${n2a(ayah[2])}</cite>
+    <div class="royal-ayah-bar"><button type="button" class="chip royal-ayah-share" data-act="shareHomeAyah" data-text="${esc(ayah[0])}" data-cite="سورة ${esc(ayah[1])} · الآية ${n2a(ayah[2])}">${icSm("share", 14)} شارك كبطاقة</button></div>
   </section>
   <div class="sec-h"><h2>الأقسام</h2></div>
   <div class="tiles">
@@ -1402,7 +1444,7 @@ function trackCard(t, L, i, num) {
       <span class="scard-foot">${t.live ? `<span class="live-badge">مباشر</span>` : dur ? `<span class="scard-dur">${esc(dur)}</span>` : "<span></span>"}<span class="scard-play">${icSm("play", 16)}</span></span>
     </button>
     <span class="scard-tools">${t.bodyHref ? `<a href="${t.bodyHref}" aria-label="اقرأ النص">${icSm("text", 16)}</a>` : ""}<button data-fav="${L}:${i}" class="${isFav(t.u) ? "on" : ""}" aria-label="المفضلة">${icSm("heart", 16)}</button></span>
-    ${audioKey(t) ? `<small class="download-badge" data-download-badge hidden></small><label class="download-pick" hidden><input type="checkbox" value="${i}" aria-label="تحديد ${esc(t.t)}"> تحديد</label>` : ""}
+    ${audioKey(t) ? `<button class="direct-download" data-act="downloadTrack" data-track-download data-list="${L}" data-index="${i}" aria-label="تحميل بدون نت" title="تحميل بدون نت">${icSm("dl",16)}</button><small class="download-badge" data-download-badge hidden></small><label class="download-pick" hidden><input type="checkbox" value="${i}" aria-label="تحديد ${esc(t.t)}"> تحديد</label>` : ""}
   </div></li>`;
 }
 function updateBatchControls() {
@@ -4096,9 +4138,22 @@ async function openAyahShare() {
   personalDialog("شارك آية",
     `<label>الآية<select name="ayah">${rows.map(([surah, verse, page, text]) =>
       `<option value="${surah}:${verse}:${page}">${esc(META.chapters[surah - 1])} ${n2a(verse)} · ${esc(text.replace(/^﻿/, "").slice(0, 54))}</option>`).join("")}</select></label>`,
-    "مشاركة", (values) => {
+    "إنشاء بطاقة فخمة", (values) => {
       const [surah, verse, page] = values.get("ayah").split(":");
-      shareLink(`#/mushaf/${page}?ayah=${surah}:${verse}&riwaya=hafs`, `سورة ${META.chapters[surah - 1]} · آية ${n2a(+verse)}`);
+      const row = rows.find((r) => r[0] === +surah && r[1] === +verse);
+      const cite = `سورة ${META.chapters[surah - 1]} · الآية ${n2a(+verse)}`;
+      const hash = `#/mushaf/${page}?ayah=${surah}:${verse}&riwaya=hafs`;
+      if (window.UQ_ROYAL?.openCardModal && row) {
+        window.UQ_ROYAL.openCardModal({
+          text: row[3],
+          cite,
+          linkHash: hash,
+          linkTitle: cite,
+          onLink: () => shareLink(hash, cite),
+        });
+      } else {
+        shareLink(hash, cite);
+      }
     });
 }
 
@@ -4264,7 +4319,7 @@ function redrawSavedAudio() {
   const entries = layout === "reader" ? reader?.tracks || [] : all;
   const tracks = entries.filter(matches);
   LISTS[offlineListId] = tracks;
-  const size = entries.reduce((total, t) => total + (t.size || 0), 0);
+  const size = entries.reduce((total, t) => total + (Number(t.size) || 0), 0);
   $("#saved-size").textContent = entries.length ? `${n2a(entries.length)} ملف · ${sizeText(size)}` : "";
   const empty = `<p class="note">${term ? "مفيش نتائج للبحث ده."
     : layout === "reader" ? "مفيش سور أو مقاطع محفوظة للقارئ ده."
@@ -4351,11 +4406,11 @@ async function saved(parts) {
   const scope = reader ? `reader:${reader}` : layout;
   if (savedSelectionScope !== scope) {
     selectedOffline.clear();
-    savedSelectionScope = scope;
+    savedSelectionScope = scope; savedTerm = "";
   }
   after(() => {
     const target = $("#saved-audio");
-    if (offlineTracks.size) redrawSavedAudio();
+    if (offlineTracks.size || offlineReady) redrawSavedAudio();
     refreshOfflineTracks().then(() => {
       if ($("#saved-audio") !== target) return;
       for (const key of selectedOffline) if (!offlineTracks.has(key)) selectedOffline.delete(key);
@@ -4571,7 +4626,8 @@ document.addEventListener("click", async (e) => {
     case "fav": if (t) { toggleFav(t); renderSheet(true); } break;
     case "rate": P.rate = RATES[(RATES.indexOf(P.rate) + 1) % RATES.length]; A.playbackRate = P.rate; renderSheet(true); break;
     case "repeat": P.repeat = (P.repeat + 1) % 3; renderSheet(true); break;
-    case "offline": if (t) saveOffline(t); break;
+    case "offline": if(t)saveOffline(t);break;
+    case "downloadTrack": {const track=LISTS[el.dataset.list]?.[+el.dataset.index];if(track)enqueueDownloads([track]);break;}
     case "playlistAdd": addToPlaylist(t); break;
     case "newPlaylist": listEditor(); break;
     case "renamePlaylist":
@@ -4627,6 +4683,8 @@ document.addEventListener("click", async (e) => {
     case "sleepSet": setSleep(+el.dataset.m); break;
     case "share": if (t) shareTrack(t); break;
     case "shareAyah": openAyahShare(); break;
+    case "cycleTheme": window.UQ_ROYAL?.cycleTheme(); break;
+    case "shareHomeAyah": window.UQ_ROYAL?.openCardModal({ text: el.dataset.text || "", cite: el.dataset.cite || "", linkTitle: el.dataset.cite || "ألترا قرآن" }); break;
     case "playShared": {
       const list = LISTS[el.dataset.list];
       if (list) playList(list, 0, +el.dataset.time || 0);
@@ -4812,14 +4870,7 @@ function showStartupError() {
     <div class="btn-row" style="justify-content:center"><button class="btn" onclick="location.reload()">جرّب تاني</button><a class="btn ghost" href="#/saved">محفوظاتي</a></div></div>`;
 }
 
-(async function boot() {
-  try {
-    const [meta, reciters, content] = await Promise.all([
-      getJSON("data/meta.json", 12000), getJSON("data/reciters.json", 12000),
-      getJSON("data/enigma2-v1.json", 3500).catch(() => null),
-    ]);
-    META = meta;
-    RECITERS = reciters;
+function mergeWebsiteContent(content) {
     if (content?.schema === 1 && Array.isArray(content.reciters) && Array.isArray(content.radios) && content.libraries) {
       websiteContent = content;
       const people = new Map(RECITERS.map((r) => [r[0], r]));
@@ -4843,51 +4894,55 @@ function showStartupError() {
         recs.forEach((rec) => { META.edmap[rec.id] = person.id; });
       }
     }
-  } catch (error) {
+  RECITERS.forEach(r=>{RIDX[r[0]]=r;});
+}
+let nativePollT=0;
+function pollNativeDownloads(){
+  if(!NATIVE_OFFLINE||document.hidden)return;
+  collectNativeDownloads(nativeOffline("list"));
+  clearTimeout(nativePollT);
+  nativePollT=setTimeout(pollNativeDownloads,[...offlineJobs.values()].some(j=>j.native&&["active","queued","paused"].includes(j.state))?2200:15000);
+}
+(async function boot(){
+  // Saved files do not depend on any network catalogue.
+  if(history.state?.sheet||history.state?.video){try{history.replaceState(null,"");}catch{}}
+  if(NATIVE_OFFLINE){setTimeout(pollNativeDownloads,location.hash.startsWith("#/saved")?0:450);document.addEventListener("visibilitychange",pollNativeDownloads);}
+  const offlineTask=refreshOfflineTracks(true).then(()=>{updateDownloadUI();if($("#saved-audio"))redrawSavedAudio();prepareOfflineWorker().finally(runWebDownloads);});
+  if(/^#\/saved(?:[/?]|$)/.test(location.hash))route();
+  try{
+    const [meta,reciters]=await Promise.all([getJSON("data/meta.json",8000),getJSON("data/reciters.json",8000)]);
+    META=meta;RECITERS=reciters;RECITERS.forEach(r=>{RIDX[r[0]]=r;});
+    migrateShortAdhan();
+    let restoredContent=false;
+    try {
+      const data=JSON.parse(localStorage.getItem("uq-catalog-extra")||"null");
+      if(data?.schema===1){mergeWebsiteContent(data);restoredContent=true;}
+    }catch{}
+    const refreshContent=()=>getJSON("data/enigma2-v1.json",5000).then(content=>{
+      if(content?.schema!==1)return;
+      try{localStorage.setItem("uq-catalog-extra",JSON.stringify(content));}catch{}
+      if(!restoredContent){mergeWebsiteContent(content);restoredContent=true;}
+    }).catch(()=>{});
+    const directReader=/^#\/r\/(\d+)/.exec(location.hash);
+    if(directReader&&!RIDX[+directReader[1]]&&!restoredContent)await refreshContent();
+    route();
+    // Optional catalogue refresh and visitor counters never block initial paint.
+    setTimeout(refreshContent,500);
+    setTimeout(()=>{if(navigator.onLine!==false)visitors();},1800);
+  }catch(error){
     console.error(error);
-    if (/^#\/saved(?:[/?]|$)/.test(location.hash)) route();
+    if(/^#\/saved(?:[/?]|$)/.test(location.hash)){if(!$("#saved-audio"))route();}
     else showStartupError();
-    return;
   }
-  RECITERS.forEach((r) => { RIDX[r[0]] = r; });
-  // a reload keeps history.state: if the player sheet was open the router would skip drawing the page
-  if (history.state?.sheet || history.state?.video) {
-    try { history.replaceState(null, ""); } catch {}
-  }
-  migrateShortAdhan();
-  if (NATIVE_OFFLINE) {
-    const refresh = () => { if (!document.hidden) collectNativeDownloads(nativeOffline("list")); };
-    refresh();
-    setInterval(refresh, 1800);
-    document.addEventListener("visibilitychange", refresh);
-  }
-  refreshOfflineTracks().then(updateDownloadUI);
-  route();
-  visitors();
-})().catch((error) => {
-  console.error(error);
-  if ($("#uq-startup")) showStartupError();
-});
+  await offlineTask;
+})().catch(error=>{console.error(error);if($("#uq-startup"))showStartupError();});
 
 if ("serviceWorker" in navigator && window.isSecureContext) {
   navigator.serviceWorker.addEventListener("message", (event) => {
     const destination = event.data?.reminderRoute;
     if (typeof destination === "string" && /^#\/prayer(?:\/|$)/.test(destination)) location.hash = destination;
   });
-  // index.html checks for updates even when this script cannot start.
-  let reloaded = false;
-  // never interrupt listening: wait until playback is paused and the page is in front
-  const safeReload = () => {
-    if (reloaded || !window.__uqUpdate) return;
-    if (!A.paused || webDownloads || document.hidden || $("#sheet")?.classList.contains("open")) return;
-    if (offlineScan) { offlineScan.then(safeReload); return; }
-    reloaded = true;
-    if (cur() && S.last) { S.last.time = A.currentTime; save(true); }
-    location.reload();
-  };
-  window.addEventListener("uq-worker-updated", safeReload);
-  A.addEventListener("pause", () => setTimeout(safeReload, 800));
-  window.addEventListener("hashchange", safeReload);
-  document.addEventListener("visibilitychange", () => setTimeout(safeReload, 1500));
+  // Updates take effect on the next launch, not during browsing/listening/downloading.
+  navigator.serviceWorker.addEventListener("controllerchange",prepareOfflineWorker);
 }
 })();
