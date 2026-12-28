@@ -1113,7 +1113,7 @@ async function route() {
   document.body.dataset.screenDetail = parts[1] || "";
   const R = {
     "": home, quran: quranGallery, r: reciter, mushaf, index: mushafIndex, radio, lib, quiz, saved, search, prayer, tv: dawla, watch,
-    hifz, khatma, listen: sharedListening,
+    hifz, khatma, listen: sharedListening, dedication: dedicationPage,
   }[parts[0] || ""] || home;
   try {
     const html = await R(parts.slice(1), new URLSearchParams(qs || ""));
@@ -1212,6 +1212,7 @@ async function home() {
     <cite>سورة ${esc(ayah[1])} · الآية ${n2a(ayah[2])}</cite>
     <div class="royal-ayah-bar"><button type="button" class="chip royal-ayah-share" data-act="shareHomeAyah" data-text="${esc(ayah[0])}" data-cite="سورة ${esc(ayah[1])} · الآية ${n2a(ayah[2])}">${icSm("share", 14)} شارك كبطاقة</button></div>
   </section>
+  ${dedicationCard()}
   <div class="sec-h"><h2>الأقسام</h2></div>
   <div class="tiles">
     <a class="tile feature" href="#/quran">
@@ -1220,6 +1221,45 @@ async function home() {
       <span class="feature-go">تصفح القراء ${icSm("chev", 16).replace('class="icon"', 'class="icon flip"')}</span></a>
     ${TILES.map(tile).join("")}
   </div><div class="home-foot">${visitsHTML()}</div></div>`;
+}
+
+/* ---------------- A charitable dedication ---------------- */
+function dedicationPortrait(extra = "") {
+  return `<span class="uq-dedication-portrait ${extra}"><img src="adel-elhadary.webp" alt="المرحوم عادل الحضري" width="720" height="1755" loading="lazy" decoding="async" onerror="this.hidden=true;this.parentElement.classList.add('no-photo')"></span>`;
+}
+function dedicationCard() {
+  return `<a class="uq-dedication-card" href="#/dedication" aria-label="صدقة جارية عن روح المرحوم عادل الحضري، اقرأ الإهداء وادعُ له">
+    ${dedicationPortrait()}
+    <span class="uq-dedication-copy">
+      <span class="uq-dedication-kicker">صدقة جارية عن روح المرحوم</span>
+      <b>عادل الحضري</b>
+      <span class="uq-dedication-blessing">رحمه الله وأسكنه فسيح جناته</span>
+      <span class="uq-dedication-link">ادعُ له بالرحمة ${icSm("chev",15)}</span>
+    </span>
+  </a>`;
+}
+function dedicationPage() {
+  setTop("أثرٌ لا ينقطع");
+  return `<section class="uq-dedication-page" aria-labelledby="uq-tribute-title">
+    <div class="uq-dedication-heading"><span>أثرٌ لا ينقطع</span><i aria-hidden="true"></i></div>
+    <div class="uq-tribute-content">
+      ${dedicationPortrait("uq-dedication-large")}
+      <div class="uq-tribute-text">
+        <span class="uq-dedication-kicker">صدقة جارية عن روح المرحوم</span>
+        <h2 id="uq-tribute-title">عادل الحضري</h2>
+        <p class="uq-dedication-blessing">رحمه الله وأسكنه فسيح جناته</p>
+        <p class="uq-tribute-message">أُهدي هذا العمل إلى روحه، رجاءً أن يكون كل حرف يُتلى، وكل علم يُنتفع به، نورًا له وأجرًا لا ينقطع.</p>
+        <div class="uq-tribute-dua">
+          <span>دعاء بالرحمة والمغفرة</span>
+          <p>اللهم اغفر له وارحمه، وعافه واعفُ عنه، وأكرم نُزُله، ووسّع مُدخله، ونوّر قبره، واجعله من أهل الفردوس الأعلى.</p>
+        </div>
+        <div class="uq-tribute-actions">
+          <button type="button" class="uq-tribute-share" data-act="shareDedication">${icSm("share",18)} شارك ألترا قرآن</button>
+          <a class="uq-tribute-home" href="#/">${icSm("book",18)} تصفح ألترا قرآن</a>
+        </div>
+      </div>
+    </div>
+  </section>`;
 }
 
 // Chrome on Android can tell whether the Ultra Quran app is already installed (app 1.0.1+)
@@ -4683,6 +4723,7 @@ document.addEventListener("click", async (e) => {
     case "sleepSet": setSleep(+el.dataset.m); break;
     case "share": if (t) shareTrack(t); break;
     case "shareAyah": openAyahShare(); break;
+    case "shareDedication": shareLink("#/dedication", "ألترا قرآن · صدقة جارية عن روح المرحوم عادل الحضري"); break;
     case "cycleTheme": {
       if (window.UQ_ROYAL) openModal(`<h2>اختار مظهر ألترا قرآن</h2><div class="uq-theme-options">${window.UQ_ROYAL.themeOptions()}</div>`);
       break;

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="90">
+<html lang="ar" dir="rtl" data-build="91">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -3032,6 +3032,78 @@ html[data-theme="light"] .cairo-txt b {background:none;color:#221c12;-webkit-tex
 html[data-theme="light"] .cairo-txt small {color:#805719;}
 html[data-theme="light"] .cairo-txt .live-badge {color:#9c2c1e;background:#fbe0d7;}
 
+/* V91: a quiet, royal memorial, integrated with the three existing themes. */
+:root {
+  --tribute-bg:#191b1c;--tribute-inset:#242321;--tribute-ink:#fff2d9;
+  --tribute-muted:#d2c4aa;--tribute-gold:#e4be7c;--tribute-line:#a78a5a;
+}
+html[data-theme="emerald"] {
+  --tribute-bg:#103a35;--tribute-inset:#0a2b29;--tribute-ink:#fff2da;
+  --tribute-muted:#c5d9ce;--tribute-gold:#e6c587;--tribute-line:#a88e5b;
+}
+html[data-theme="light"] {
+  --tribute-bg:#fffaf0;--tribute-inset:#f7ebd4;--tribute-ink:#302416;
+  --tribute-muted:#66543a;--tribute-gold:#805719;--tribute-line:#b59a6d;
+}
+.uq-dedication-card,.uq-dedication-page {
+  position:relative;isolation:isolate;overflow:hidden;background:var(--tribute-bg);
+  border:1px solid var(--tribute-line);border-radius:23px;color:var(--tribute-ink);
+  box-shadow:var(--royal-shadow);
+}
+.uq-dedication-card::before,.uq-dedication-page::before {
+  content:"";position:absolute;z-index:-1;inset:6px;border:1px solid var(--tribute-line);
+  border-radius:18px;opacity:.30;pointer-events:none;
+}
+.uq-dedication-card::after,.uq-dedication-page::after {
+  content:"";position:absolute;z-index:-1;inset:0;background:url("img/lattice.svg") 0 50%/100px;
+  opacity:.065;pointer-events:none;
+}
+.uq-dedication-card {display:flex;align-items:center;gap:16px;margin:16px 0;padding:19px 18px;}
+.uq-dedication-portrait {position:relative;display:block;flex:none;width:96px;aspect-ratio:1;border-radius:50%;background:var(--tribute-inset);border:3px solid var(--tribute-gold);box-shadow:0 0 0 4px var(--tribute-bg),0 0 0 5px var(--tribute-line);overflow:hidden;}
+.uq-dedication-portrait img {width:100%;height:100%;object-fit:cover;object-position:50% 41%;display:block;}
+.uq-dedication-portrait img[hidden] {display:none;}
+.uq-dedication-portrait.no-photo::after {content:"ع";display:grid;place-items:center;height:100%;font:600 34px var(--quran);color:var(--tribute-gold);}
+.uq-dedication-copy {display:flex;flex:1;min-width:0;flex-direction:column;align-items:flex-start;gap:3px;}
+.uq-dedication-kicker {font-size:12px;color:var(--tribute-gold);font-weight:600;line-height:1.6;}
+.uq-dedication-copy>b {font-family:var(--quran);font-weight:700;font-size:clamp(24px,6vw,34px);line-height:1.25;color:var(--tribute-ink);}
+.uq-dedication-blessing {font-size:12px;color:var(--tribute-muted);margin:0;line-height:1.65;}
+.uq-dedication-link {display:inline-flex;gap:5px;align-items:center;margin-top:5px;color:var(--tribute-gold);font-size:12px;font-weight:600;}
+.uq-dedication-page {max-width:960px;margin:18px auto;padding:25px 21px;}
+.uq-dedication-heading {display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--tribute-gold);font:600 23px/1.6 var(--quran);margin-bottom:25px;text-align:center;}
+.uq-dedication-heading i {width:96px;height:1px;background:var(--tribute-line);position:relative;}
+.uq-dedication-heading i::after {content:"";position:absolute;width:8px;height:8px;left:44px;top:-4px;transform:rotate(45deg);background:var(--tribute-gold);}
+.uq-tribute-content {display:grid;gap:24px;justify-items:center;align-items:center;text-align:center;}
+.uq-dedication-large {width:min(215px,63vw);aspect-ratio:4/5;border-radius:90px 90px 20px 20px;border-width:3px;}
+.uq-tribute-text {min-width:0;width:100%;}
+.uq-tribute-text h2 {font:700 clamp(32px,8vw,56px)/1.35 var(--quran);margin:5px 0;color:var(--tribute-ink);}
+.uq-tribute-text .uq-dedication-kicker {font-size:14px;}
+.uq-tribute-text .uq-dedication-blessing {font-size:14px;}
+.uq-tribute-message {font-size:15px;color:var(--tribute-muted);line-height:1.95;margin:18px auto;max-width:43ch;}
+.uq-tribute-dua {background:var(--tribute-inset);border:1px solid var(--tribute-line);border-radius:17px;padding:15px 14px;max-width:520px;margin:0 auto;}
+.uq-tribute-dua>span {color:var(--tribute-gold);font-size:12px;font-weight:600;}
+.uq-tribute-dua p {font:400 clamp(19px,4.8vw,23px)/1.9 var(--quran);color:var(--tribute-ink);margin:5px 0 0;}
+.uq-tribute-actions {display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:9px;margin:20px 0 3px;}
+.uq-tribute-actions>* {display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:43px;padding:9px 14px;border-radius:14px;font-size:13px;font-weight:600;}
+.uq-tribute-share {background:linear-gradient(150deg,#fff0cf,#d7ad6d);color:#2a1d0e;border:1px solid #d7ad6d;}
+.uq-tribute-home {background:var(--tribute-inset);color:var(--tribute-gold);border:1px solid var(--tribute-line);}
+.uq-dedication-footer {display:none;margin:24px auto 10px;padding:0 20px;text-align:center;color:var(--tribute-muted);font-size:11.5px;line-height:1.85;}
+body[data-screen] .uq-dedication-footer {display:block;}
+body.immersive .uq-dedication-footer {display:none!important;}
+.uq-dedication-footer a {display:inline-block;border-top:1px solid var(--line);padding:12px 4px;}
+.uq-dedication-footer strong,.uq-dedication-footer a>span {color:var(--tribute-gold);}
+@media(min-width:760px) {
+  .uq-dedication-card {gap:23px;padding:21px 30px;}
+  .uq-dedication-card .uq-dedication-portrait {width:112px;}
+  .uq-dedication-page {padding:34px;}
+  .uq-tribute-content {grid-template-columns:minmax(180px,260px) minmax(0,1fr);gap:32px;}
+  .uq-dedication-large {width:min(100%,260px);}
+  .uq-tribute-text {text-align:center;}
+}
+@media(max-width:340px) { .uq-dedication-card {gap:11px;padding:16px 12px;} .uq-dedication-card .uq-dedication-portrait {width:78px;} .uq-dedication-copy>b {font-size:22px;} }
+/* Explicit day surfaces prevent stale translucent dark backgrounds on WebKit. */
+html[data-theme="light"] .uq-dedication-card,html[data-theme="light"] .uq-dedication-page {background:#fffaf0;color:#302416;}
+html[data-theme="light"] .uq-tribute-dua,html[data-theme="light"] .uq-tribute-home {background:#f7ebd4;color:#805719;}
+
 </style>
 <!-- UQ-INLINE-STYLE:END -->
 </head>
@@ -3109,6 +3181,9 @@ html[data-theme="light"] .cairo-txt .live-badge {color:#9c2c1e;background:#fbe0d
     <a class="btn ghost" id="uq-startup-retry" href="./?retry=1" hidden>جرّب تاني</a>
   </section>
 </main>
+<footer class="uq-dedication-footer">
+  <a href="#/dedication"><span aria-hidden="true">✦</span> ألترا قرآن · صدقة جارية عن روح المرحوم <strong>عادل الحضري</strong>، رحمه الله</a>
+</footer>
 
 <div class="mini" id="mini" role="region" aria-label="المشغّل">
   <button class="art" id="miniArt" aria-label="فتح المشغّل"></button>
@@ -4898,7 +4973,7 @@ async function route() {
   document.body.dataset.screenDetail = parts[1] || "";
   const R = {
     "": home, quran: quranGallery, r: reciter, mushaf, index: mushafIndex, radio, lib, quiz, saved, search, prayer, tv: dawla, watch,
-    hifz, khatma, listen: sharedListening,
+    hifz, khatma, listen: sharedListening, dedication: dedicationPage,
   }[parts[0] || ""] || home;
   try {
     const html = await R(parts.slice(1), new URLSearchParams(qs || ""));
@@ -4997,6 +5072,7 @@ async function home() {
     <cite>سورة ${esc(ayah[1])} · الآية ${n2a(ayah[2])}</cite>
     <div class="royal-ayah-bar"><button type="button" class="chip royal-ayah-share" data-act="shareHomeAyah" data-text="${esc(ayah[0])}" data-cite="سورة ${esc(ayah[1])} · الآية ${n2a(ayah[2])}">${icSm("share", 14)} شارك كبطاقة</button></div>
   </section>
+  ${dedicationCard()}
   <div class="sec-h"><h2>الأقسام</h2></div>
   <div class="tiles">
     <a class="tile feature" href="#/quran">
@@ -5005,6 +5081,45 @@ async function home() {
       <span class="feature-go">تصفح القراء ${icSm("chev", 16).replace('class="icon"', 'class="icon flip"')}</span></a>
     ${TILES.map(tile).join("")}
   </div><div class="home-foot">${visitsHTML()}</div></div>`;
+}
+
+/* ---------------- A charitable dedication ---------------- */
+function dedicationPortrait(extra = "") {
+  return `<span class="uq-dedication-portrait ${extra}"><img src="adel-elhadary.webp" alt="المرحوم عادل الحضري" width="720" height="1755" loading="lazy" decoding="async" onerror="this.hidden=true;this.parentElement.classList.add('no-photo')"></span>`;
+}
+function dedicationCard() {
+  return `<a class="uq-dedication-card" href="#/dedication" aria-label="صدقة جارية عن روح المرحوم عادل الحضري، اقرأ الإهداء وادعُ له">
+    ${dedicationPortrait()}
+    <span class="uq-dedication-copy">
+      <span class="uq-dedication-kicker">صدقة جارية عن روح المرحوم</span>
+      <b>عادل الحضري</b>
+      <span class="uq-dedication-blessing">رحمه الله وأسكنه فسيح جناته</span>
+      <span class="uq-dedication-link">ادعُ له بالرحمة ${icSm("chev",15)}</span>
+    </span>
+  </a>`;
+}
+function dedicationPage() {
+  setTop("أثرٌ لا ينقطع");
+  return `<section class="uq-dedication-page" aria-labelledby="uq-tribute-title">
+    <div class="uq-dedication-heading"><span>أثرٌ لا ينقطع</span><i aria-hidden="true"></i></div>
+    <div class="uq-tribute-content">
+      ${dedicationPortrait("uq-dedication-large")}
+      <div class="uq-tribute-text">
+        <span class="uq-dedication-kicker">صدقة جارية عن روح المرحوم</span>
+        <h2 id="uq-tribute-title">عادل الحضري</h2>
+        <p class="uq-dedication-blessing">رحمه الله وأسكنه فسيح جناته</p>
+        <p class="uq-tribute-message">أُهدي هذا العمل إلى روحه، رجاءً أن يكون كل حرف يُتلى، وكل علم يُنتفع به، نورًا له وأجرًا لا ينقطع.</p>
+        <div class="uq-tribute-dua">
+          <span>دعاء بالرحمة والمغفرة</span>
+          <p>اللهم اغفر له وارحمه، وعافه واعفُ عنه، وأكرم نُزُله، ووسّع مُدخله، ونوّر قبره، واجعله من أهل الفردوس الأعلى.</p>
+        </div>
+        <div class="uq-tribute-actions">
+          <button type="button" class="uq-tribute-share" data-act="shareDedication">${icSm("share",18)} شارك ألترا قرآن</button>
+          <a class="uq-tribute-home" href="#/">${icSm("book",18)} تصفح ألترا قرآن</a>
+        </div>
+      </div>
+    </div>
+  </section>`;
 }
 
 // Chrome on Android can tell whether the Ultra Quran app is already installed (app 1.0.1+)
@@ -8468,6 +8583,7 @@ document.addEventListener("click", async (e) => {
     case "sleepSet": setSleep(+el.dataset.m); break;
     case "share": if (t) shareTrack(t); break;
     case "shareAyah": openAyahShare(); break;
+    case "shareDedication": shareLink("#/dedication", "ألترا قرآن · صدقة جارية عن روح المرحوم عادل الحضري"); break;
     case "cycleTheme": {
       if (window.UQ_ROYAL) openModal(`<h2>اختار مظهر ألترا قرآن</h2><div class="uq-theme-options">${window.UQ_ROYAL.themeOptions()}</div>`);
       break;

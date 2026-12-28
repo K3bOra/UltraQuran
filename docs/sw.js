@@ -2,12 +2,12 @@
    Mushaf pages and fonts cached after first view. Audio is not intercepted
    (offline audio is read from the "uq-audio" cache by the page itself). */
 importScripts("offline-audio.js?v=86");
-const VERSION = "uq-shell-90";
+const VERSION = "uq-shell-91";
 // V87 carries CSS, boot catalogue and application code inside index.html.
 const SHELL = ["index.html"];
 const OPTIONAL_SHELL = [
   "manifest.webmanifest", "data/meta.json", "data/reciters.json", "prayer-reminders.json", "adhan/banna.mp3", "adhan/abdelbaset.mp3", "adhan/minshawi.mp3", "adhan/mustafa.mp3",
-  "img/lattice.svg", "img/royal-quran.webp", "img/royal-mosque.webp", "img/royal-radio.webp", "img/royal-beads.webp", "fonts/Cairo-SemiBold.ttf", "img/star.svg",
+  "adel-elhadary.webp", "img/lattice.svg", "img/royal-quran.webp", "img/royal-mosque.webp", "img/royal-radio.webp", "img/royal-beads.webp", "fonts/Cairo-SemiBold.ttf", "img/star.svg",
   "icons/royal-icon-192.png?v=3", "icons/royal-icon-512.png?v=3", "icons/royal-apple-touch-icon.png?v=3", "icons/royal-maskable-512.png?v=3", "data/radios.json", "data/adhan.json", "data/enigma2-v1.json",
 ];
 
