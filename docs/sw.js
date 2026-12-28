@@ -2,13 +2,11 @@
    Mushaf pages and fonts cached after first view. Audio is not intercepted
    (offline audio is read from the "uq-audio" cache by the page itself). */
 importScripts("offline-audio.js?v=86");
-const VERSION = "uq-shell-86";
-const SHELL = [
-  "index.html", "style.css?v=86", "royal-card.js?v=86", "offline-audio.js?v=86", "app.js?v=86", "prayer-calc.js?v=74", "manifest.webmanifest",
-  "data/meta.json", "data/reciters.json",
-];
+const VERSION = "uq-shell-87";
+// V87 carries CSS, boot catalogue and application code inside index.html.
+const SHELL = ["index.html"];
 const OPTIONAL_SHELL = [
-  "prayer-reminders.json", "adhan/banna.mp3", "adhan/abdelbaset.mp3", "adhan/minshawi.mp3", "adhan/mustafa.mp3",
+  "manifest.webmanifest", "data/meta.json", "data/reciters.json", "prayer-reminders.json", "adhan/banna.mp3", "adhan/abdelbaset.mp3", "adhan/minshawi.mp3", "adhan/mustafa.mp3",
   "img/lattice.svg", "img/royal-quran.webp", "img/royal-mosque.webp", "img/royal-radio.webp", "img/royal-beads.webp", "fonts/Cairo-SemiBold.ttf", "img/star.svg",
   "icons/royal-icon-192.png?v=3", "icons/royal-icon-512.png?v=3", "icons/royal-apple-touch-icon.png?v=3", "icons/royal-maskable-512.png?v=3", "data/radios.json", "data/adhan.json", "data/enigma2-v1.json",
 ];
@@ -90,6 +88,7 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(UQAudio.serve(req).catch(()=>new Response(null,{status:503})));return;
   }
   if (req.method !== "GET" || req.headers.has("range")) return;
+  if (url.pathname.endsWith(".apk") || url.pathname.endsWith(".exe")) return;
   if (url.pathname.includes("/__offline_audio/")) return;
   if (url.origin === location.origin) {
     if (/\/data\/(meta|reciters)\.json$/.test(url.pathname)){
@@ -100,7 +99,15 @@ self.addEventListener("fetch", (e) => {
     if (req.mode === "navigate") {
       return e.respondWith((async()=>{
         const c=await caches.open(VERSION),key=new URL("index.html",self.registration.scope).href;
-        return await c.match(key)||networkFirst(req,VERSION,key);
+        const shell=await c.match(key);
+        if(url.searchParams.has("retry")){
+          // An explicit recovery must actually try the server, not return the same cached HTML.
+          const controller=new AbortController();
+          const fresh=await within(fetch(req,{cache:"reload",signal:controller.signal}).catch(()=>null),3500);
+          if(fresh?.ok)return fresh;
+          controller.abort();
+        }
+        return shell||networkFirst(req,VERSION,key);
       })());
     }
     if (/\.(js|css)$/.test(url.pathname) && url.searchParams.has("v")) {

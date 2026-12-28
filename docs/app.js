@@ -215,7 +215,6 @@ async function checkWorker(){
   });
 }
 async function prepareOfflineWorker(){webWorkerReady=await checkWorker();if(webWorkerReady)runWebDownloads();}
-if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("controllerchange",prepareOfflineWorker);
 
 /* ---------------- data ---------------- */
 const memo = new Map();
@@ -1125,8 +1124,7 @@ async function route() {
     }
     const after = view.__after; view.__after = null;
     if (after) after();
-    if (!sessionStorage.getItem("keep-scroll")) window.scrollTo(0, 0);
-    sessionStorage.removeItem("keep-scroll");
+    try { if (!sessionStorage.getItem("keep-scroll")) window.scrollTo(0, 0); sessionStorage.removeItem("keep-scroll"); } catch { window.scrollTo(0,0); }
     updatePlayerUI(false);
     setTimeout(()=>{if(tok===renderToken)syncNative();},150);
   } catch (e) {
@@ -1181,12 +1179,8 @@ async function home() {
     cont.push(card({ k: "fav", href: "#/saved/favorites", btn: "chev", cap: "المفضلة", t: `${n2a(S.fav.length)} ${S.fav.length === 1 ? "مادة" : "مواد"}`,
       s: S.fav[0].t, art: S.fav[0].img ? `<img src="${esc(S.fav[0].img)}" alt="">` : icSm("heart", 22) }));
   }
-  if (!NATIVE && !IS_ANDROID && !isStandalone() && !S.installHidden) {
-    cont.push(card({ k: "install", act: "install", btn: "dl", cap: "على موبايلك", t: "ثبّت التطبيق", s: "أيقونة على الشاشة الرئيسية",
-      art: `<img src="icons/royal-icon-192.png?v=3" alt="">`, extra: `<span class="cont-x" data-act="installHide" role="button" aria-label="إخفاء">${icSm("x", 13)}</span>` }));
-  }
   const tile = (x) => { const bg = (x.p && portrait(x.p)) || lpImg(x.lp); return `<a class="tile ${bg ? "has-p" : ""} ${x.cls || ""}" href="${x.go}">${x.cls === "dawla" ? DAWLA_ART : ""}${bg ? `<span class="tile-bg" style="background-image:url('${bg}')"></span>` : ""}<span class="ic">${ic(x.ic)}</span><b>${esc(x.t)}</b><small>${esc(x.m)}</small></a>`; };
-  const faces = RECITERS.filter((r) => r[5] && (r[2] === "q" || r[2] === "k")).slice(0, 72).map((r) => r[0]);
+  const faces = RECITERS.filter((r) => r[5] && (r[2] === "q" || r[2] === "k")).slice(0, 24).map((r) => r[0]);
   const zm = zinaMode();
   if (zm) after(drawZina);
   return `<div class="home">
@@ -1204,13 +1198,13 @@ async function home() {
     ${homePrayerPanel()}
     <div class="royal-listen">${featured}</div>
   </div>
-  ${appPromo()}
   <div class="royal-quick">
     <a href="#/quran">${ic("people")}<span>القراء</span></a>
     <a href="#/radio">${ic("radio")}<span>الإذاعات</span></a>
     <a href="#/lib/8">${ic("beads")}<span>الأذكار</span></a>
     <a href="#/saved">${ic("heart")}<span>محفوظاتي</span></a>
   </div>
+  ${appPromo()}
   ${cont.length ? `<div class="cont-row">${cont.join("")}</div>` : ""}
   <section class="royal-ayah">
     <div class="date">${esc(greg)}${hijri ? ` · <b>${esc(hijri)}</b>` : ""}</div>
@@ -1221,7 +1215,7 @@ async function home() {
   <div class="sec-h"><h2>الأقسام</h2></div>
   <div class="tiles">
     <a class="tile feature" href="#/quran">
-      <span class="feature-wall" aria-hidden="true">${faces.map((id) => `<img src="${portrait(id)}" alt="" loading="lazy" decoding="async">`).join("")}</span>
+      <span class="feature-wall" aria-hidden="true">${faces.map((id) => `<img src="${portrait(id)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`).join("")}</span>
       <span class="ic">${ic("book")}</span><b>القرآن الكريم</b><small>المصاحف المرتلة لـ ${n2a(RECITERS.filter((r) => r[2] === "q").length)} قارئاً بكل الروايات، وتسجيلات نادرة لأعلام التلاوة</small>
       <span class="feature-go">تصفح القراء ${icSm("chev", 16).replace('class="icon"', 'class="icon flip"')}</span></a>
     ${TILES.map(tile).join("")}
@@ -1231,19 +1225,25 @@ async function home() {
 // Chrome on Android can tell whether the Ultra Quran app is already installed (app 1.0.1+)
 if (!NATIVE && IS_ANDROID && navigator.getInstalledRelatedApps) {
   navigator.getInstalledRelatedApps().then((apps) => {
-    if (apps.some((a) => a.id === "com.k3bora.ultraquran")) { S.appInstalled = 1; save(); $(".promo")?.remove(); }
+    if (apps.some((a) => a.id === "com.k3bora.ultraquran")) { S.appInstalled = 1; save(); $(".royal-app-android")?.remove(); }
   }).catch(() => {});
 }
 function appPromo() {
-  if (NATIVE || S.promoOff || S.appInstalled || !IS_PHONE) return "";
-  return `<div class="promo-pill">
-    <a class="pp-main" href="${APK_URL}" download="UltraQuran.apk" type="application/vnd.android.package-archive" data-act="promoGot">
-      <span class="pp-ic"><img src="icons/royal-icon-192.png?v=3" alt=""></span>
-      <span class="pp-t">تطبيق أندرويد<small>الأذان حتى والتطبيق مقفول · مجاناً</small></span>
-      <span class="pp-dl">${icSm("dl", 17)}</span>
-    </a>
-    <button class="pp-x" data-act="promoHide" aria-label="إخفاء">${icSm("x", 12)}</button>
-  </div>`;
+  if (NATIVE) return "";
+  const cards=[];
+  const logo='<img src="icons/royal-icon-192.png?v=3" alt="" width="46" height="46">';
+  const card=(kind,label,detail,action,hide,actLabel)=>`<article class="royal-app-card royal-app-${kind}">
+    <div class="royal-app-top"><span class="royal-app-icon">${logo}</span><button type="button" class="royal-app-close" data-act="${hide}" aria-label="إخفاء ${label}">${icSm("x",13)}</button></div>
+    <b>${label}</b><small>${detail}</small>
+    ${action}
+    </article>`;
+  if (!isStandalone()&&!S.installHidden) cards.push(card("pwa","ثبّت التطبيق","على الشاشة الرئيسية",`<button type="button" class="royal-app-action" data-act="install">${icSm("dl",16)} تثبيت</button>`,"installHide"));
+  if (!S.promoOff&&!S.appInstalled) cards.push(card("android","تطبيق أندرويد","الأذان حتى والتطبيق مقفول",`<a class="royal-app-action" href="${APK_URL}" download="UltraQuran.apk" type="application/vnd.android.package-archive" data-act="promoGot">${icSm("dl",16)} تحميل APK</a>`,"promoHide"));
+  return cards.length?`<div class="royal-app-grid">${cards.join("")}</div>`:"";
+}
+function hideAppCard(el){
+  const card=el.closest(".royal-app-card"),grid=card?.parentElement;
+  card?.remove();if(grid&&!grid.children.length)grid.remove();
 }
 
 /* ---------------- RECITERS ---------------- */
@@ -3966,7 +3966,7 @@ let installEvt = null;
 const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; $$(".install-card").forEach((x) => x.hidden = false); });
-window.addEventListener("appinstalled", () => { installEvt = null; toast("اتثبت ✓ هتلاقي ألترا قرآن على الشاشة الرئيسية"); $$(".install-card").forEach((x) => x.remove()); });
+window.addEventListener("appinstalled", () => { installEvt = null; toast("اتثبت ✓ هتلاقي ألترا قرآن على الشاشة الرئيسية"); $$(".install-card, .royal-app-pwa").forEach((x) => x.remove()); });
 function installCard(force) {
   if (NATIVE) return "";
   if (IS_ANDROID) return `<div class="install-card"><span class="install-ic"><img src="icons/royal-icon-192.png?v=3" alt=""></span>
@@ -4723,7 +4723,7 @@ document.addEventListener("click", async (e) => {
     case "readAlong": readAlong(); break;
     case "mute": { if (A.muted || A.volume === 0) setVolume(S.volBefore || 0.8); else { S.volBefore = A.volume; setVolume(0); } break; }
     case "promoGot": setTimeout(() => toast(IS_IOS ? "ملف التطبيق للأندرويد بس، ابعته لصاحبك اللي معاه أندرويد" : "التطبيق بيتحمل. افتحه من الإشعارات أو من التنزيلات وثبّته", 5000), 300); break;
-    case "promoHide": S.promoOff = 1; save(true); el.closest(".promo-pill")?.remove(); toast("اتخفى"); break;
+    case "promoHide": S.promoOff = 1; save(true); hideAppCard(el); toast("اتخفى"); break;
     case "followStop": stopFollow(); toast("وقفت متابعة المصحف"); break;
     case "followResume": {
       FOLLOW.paused = false; FOLLOW.auto = 0;
@@ -4777,7 +4777,7 @@ document.addEventListener("click", async (e) => {
       save(true); toast(`تم اختيار أذان ${a[1]}`); history.back(); break;
     }
     case "install": doInstall(); break;
-    case "installHide": S.installHidden = true; save(true); (el.closest(".install-card") || el.closest(".cont"))?.remove(); toast("تقدر تثبته بعدين من «محفوظاتي»"); break;
+    case "installHide": S.installHidden = true; save(true); hideAppCard(el); (el.closest(".install-card") || el.closest(".cont"))?.remove(); toast("اتخفى"); break;
     case "closeModal": $("#modal").classList.remove("open"); break;
   }
 });
@@ -4867,7 +4867,7 @@ const visitsHTML = () => `<span class="visits" ${window.__visitors ? "" : "hidde
 function showStartupError() {
   setTop("", { home: true });
   $("#view").innerHTML = `<div class="empty"><b>تعذّر فتح بيانات ألترا قرآن</b>جرّب تحديث الصفحة لما الاتصال يستقر.
-    <div class="btn-row" style="justify-content:center"><button class="btn" onclick="location.reload()">جرّب تاني</button><a class="btn ghost" href="#/saved">محفوظاتي</a></div></div>`;
+    <div class="btn-row" style="justify-content:center"><button class="btn" onclick="window.__uqRetry ? window.__uqRetry() : location.reload()">جرّب تاني</button><a class="btn ghost" href="#/saved">محفوظاتي</a></div></div>`;
 }
 
 function mergeWebsiteContent(content) {
@@ -4907,27 +4907,34 @@ function pollNativeDownloads(){
   // Saved files do not depend on any network catalogue.
   if(history.state?.sheet||history.state?.video){try{history.replaceState(null,"");}catch{}}
   if(NATIVE_OFFLINE){setTimeout(pollNativeDownloads,location.hash.startsWith("#/saved")?0:450);document.addEventListener("visibilitychange",pollNativeDownloads);}
-  const offlineTask=refreshOfflineTracks(true).then(()=>{updateDownloadUI();if($("#saved-audio"))redrawSavedAudio();prepareOfflineWorker().finally(runWebDownloads);});
+  const offlineTask=new Promise(resolve=>setTimeout(resolve,150)).then(()=>refreshOfflineTracks(true)).then(()=>{updateDownloadUI();if($("#saved-audio"))redrawSavedAudio();prepareOfflineWorker().finally(runWebDownloads);}).catch(console.warn);
   if(/^#\/saved(?:[/?]|$)/.test(location.hash))route();
   try{
-    const [meta,reciters]=await Promise.all([getJSON("data/meta.json",8000),getJSON("data/reciters.json",8000)]);
-    META=meta;RECITERS=reciters;RECITERS.forEach(r=>{RIDX[r[0]]=r;});
+    function embedded(id) {
+      try { return JSON.parse(document.getElementById(id)?.textContent || "null"); } catch { return null; }
+    }
+    const meta=embedded("uq-meta"), reciters=embedded("uq-reciters"), extra=embedded("uq-extra");
+    if (meta?.chapters?.length===114 && Array.isArray(reciters)) {
+      META=meta;RECITERS=reciters;
+    } else {
+      [META,RECITERS]=await Promise.all([getJSON("data/meta.json",8000),getJSON("data/reciters.json",8000)]);
+    }
+    RECITERS.forEach(r=>{RIDX[r[0]]=r;});
     migrateShortAdhan();
-    let restoredContent=false;
-    try {
-      const data=JSON.parse(localStorage.getItem("uq-catalog-extra")||"null");
-      if(data?.schema===1){mergeWebsiteContent(data);restoredContent=true;}
-    }catch{}
-    const refreshContent=()=>getJSON("data/enigma2-v1.json",5000).then(content=>{
-      if(content?.schema!==1)return;
-      try{localStorage.setItem("uq-catalog-extra",JSON.stringify(content));}catch{}
-      if(!restoredContent){mergeWebsiteContent(content);restoredContent=true;}
-    }).catch(()=>{});
-    const directReader=/^#\/r\/(\d+)/.exec(location.hash);
-    if(directReader&&!RIDX[+directReader[1]]&&!restoredContent)await refreshContent();
-    route();
-    // Optional catalogue refresh and visitor counters never block initial paint.
-    setTimeout(refreshContent,500);
+    let initialExtra=extra;
+    if (!initialExtra) { try { initialExtra=JSON.parse(localStorage.getItem("uq-catalog-extra")||"null"); } catch {} }
+    if(initialExtra?.schema===1)mergeWebsiteContent(initialExtra);
+    else {
+      const refresh=()=>getJSON("data/enigma2-v1.json",5000).then(content=>{
+        if(content?.schema!==1)return;
+        try{localStorage.setItem("uq-catalog-extra",JSON.stringify(content));}catch{}
+        mergeWebsiteContent(content);
+      }).catch(()=>{});
+      const directReader=/^#\/r\/(\d+)/.exec(location.hash);
+      if(directReader&&!RIDX[+directReader[1]])await refresh();
+      else setTimeout(refresh,750);
+    }
+    await route();
     setTimeout(()=>{if(navigator.onLine!==false)visitors();},1800);
   }catch(error){
     console.error(error);

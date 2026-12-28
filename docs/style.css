@@ -2685,3 +2685,144 @@ body[data-screen="saved"] .top,body[data-screen="saved"] .tabs {backdrop-filter:
 .direct-download[data-state="saved"] {color:#8fcead;background:#77ab8817;}
 .direct-download[data-state="busy"] {opacity:.65;}
 html[data-theme="light"] .direct-download[data-state="saved"]{color:#246847;}
+
+/* V87 — one coherent palette for the whole interface, including image overlays. */
+:root {
+  --surface-strong:#171a1c;
+  --surface-raised:#292b2d;
+  --photo-solid:#121416;
+  --photo-strong:#121416ed;
+  --photo-mid:#121416a3;
+  --photo-soft:#12141638;
+  --feature-fade:linear-gradient(to top,#101315 0%,#101315f2 34%,#10131566 58%,transparent 85%);
+  --accent-ink:#edce95;
+  --control-bg:linear-gradient(155deg,#3d3327,#191c1e);
+  --folder-bg:linear-gradient(155deg,#3a3329,#1b1e20 49%,#111416);
+  --selected-bg:linear-gradient(150deg,#493b28,#242423);
+  --selected-ink:#ffe0a8;
+}
+html[data-theme="emerald"] {
+  --surface-strong:#103a36;
+  --surface-raised:#1a4b43;
+  --photo-solid:#092624;
+  --photo-strong:#092624ef;
+  --photo-mid:#092624a3;
+  --photo-soft:#09262438;
+  --feature-fade:linear-gradient(to top,#092624 0%,#092624f2 34%,#09262466 58%,transparent 85%);
+  --accent-ink:#eed6a0;
+  --control-bg:linear-gradient(155deg,#275b50,#103632);
+  --folder-bg:linear-gradient(155deg,#275d50,#103b36 49%,#092624);
+  --selected-bg:linear-gradient(150deg,#285d4f,#16443d);
+  --selected-ink:#ffe0a8;
+}
+html[data-theme="light"] {
+  --surface-strong:#f5ead4;
+  --surface-raised:#fff9ed;
+  --photo-solid:#f5ecda;
+  --photo-strong:#f5ecdaf5;
+  --photo-mid:#f5ecdabf;
+  --photo-soft:#f5ecda30;
+  --feature-fade:linear-gradient(to top,#f5ecda 0%,#f5ecdafc 38%,#f5ecdaa0 62%,transparent 88%);
+  --accent-ink:#805619;
+  --control-bg:linear-gradient(155deg,#fcf3e1,#ead8b4);
+  --folder-bg:linear-gradient(155deg,#fffaf0,#f5e7cd 65%,#ead8b6);
+  --selected-bg:linear-gradient(150deg,#f9eac9,#ead3a0);
+  --selected-ink:#6d4916;
+}
+/* Bind both foreground and background on every photographic card. */
+html .home .tile,html .home .tile.feature,html .home .tile.has-p,
+html .home .tile.dawla,html .home .tile.wide {
+  color:var(--theme-ink);
+  background:var(--royal-card);
+  border:var(--royal-border);
+  box-shadow:var(--royal-shadow);
+}
+:root {--theme-ink:#f2e8d6;--theme-muted:#c4baab;--theme-gold:#d9b77b;}
+html[data-theme="emerald"] {--theme-ink:#f4ead2;--theme-muted:#c2d4cc;--theme-gold:#e0bf80;}
+html[data-theme="light"] {--theme-ink:#221c12;--theme-muted:#665842;--theme-gold:#8c6220;}
+html .home .tile b,html .home .tile.dawla b {color:var(--theme-ink);}
+html .home .tile small {color:var(--theme-muted);}
+html .home .tile.dawla {background:var(--folder-bg);}
+html .home .tile.dawla b {color:var(--accent-ink);}
+html .home .tile .ic,html .rcard-ic,html .scard-num,html .medal,html .rad-art {
+  background:var(--control-bg);color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--line);
+}
+html .home .tile.dawla .ic {background:var(--royal-metal);color:#251a0e;}
+html .home .tile.feature::after {background:var(--feature-fade);}
+html .home .tile-bg {opacity:.42;}
+html[data-theme="light"] .home .tile-bg {opacity:.30;filter:grayscale(.2) sepia(.12);}
+html .home .tile[href="#/mushaf"] {background:linear-gradient(270deg,var(--photo-strong) 12%,var(--photo-mid) 75%,var(--photo-soft)),url("img/royal-quran.webp") center/cover,var(--photo-solid);}
+html .home .tile[href="#/radio"],html .home .tile[href="#/lib/29"] {background:linear-gradient(270deg,var(--photo-strong) 24%,var(--photo-mid) 75%,var(--photo-soft)),url("img/royal-radio.webp") center/cover,var(--photo-solid);}
+html .home .tile[href="#/lib/8"] {background:linear-gradient(270deg,var(--photo-strong) 24%,var(--photo-mid) 75%,var(--photo-soft)),url("img/royal-beads.webp") center/cover,var(--photo-solid);}
+html .home .tile.feature .feature-go {background:var(--royal-metal);color:#251a0e;}
+html .home .tile.feature .feature-wall img {background:var(--surface-strong);box-shadow:0 0 0 2px var(--theme-gold),0 4px 9px #0002;}
+html .home .royal-hero {background:linear-gradient(90deg,var(--photo-strong) 0%,var(--photo-mid) 53%,var(--photo-soft) 75%),url("img/royal-quran.webp") center right/cover no-repeat,var(--photo-solid);}
+html .royal-hero::after {background:linear-gradient(0deg,var(--photo-mid),transparent 32%);}
+html .royal-hero h2 {color:var(--theme-ink);text-shadow:none;}
+html .royal-hero p,html .royal-hero .royal-kicker {color:var(--theme-gold);}
+html .royal-home .ppanel.setup,html .royal-home .ppanel.lux,html .pnext {
+  background:linear-gradient(270deg,var(--photo-strong) 17%,var(--photo-mid) 60%,var(--photo-soft)),url("img/royal-mosque.webp") left center/cover no-repeat,var(--photo-solid);
+  color:var(--theme-ink);--paper:var(--theme-ink);--parchment:var(--theme-ink);--mist:var(--theme-muted);--gold:var(--theme-gold);
+}
+html .royal-home .pq-row {background:var(--surface-strong);}
+html .royal-home .pl-ring::before {background:var(--surface-strong);}
+html .royal-home .pl-info small,html .royal-home .pq-next,html .royal-home .pl-count {color:var(--accent-ink);}
+html .royal-home .pq.next {background:var(--selected-bg);}
+html .royal-home .pq.next .pq-n,html .royal-home .pq.next .pq-t,html .royal-home .pq.next .pq-t i {color:var(--selected-ink);}
+html .royal-home .pq.next .pq-ic {stroke:var(--selected-ink);}
+html .royal-home .ppanel.setup .pstrip-ic {color:var(--accent-ink);}
+html .royal-listen .cont-art {background:var(--control-bg);color:var(--accent-ink);}
+html .royal-listen .cont-s,html .royal-listen .cont-cap {color:var(--theme-gold);}
+html .royal-listen .cont-t {color:var(--theme-ink);}
+html .top .btn-icon,html .search,html .chip,html .btn.ghost {background:var(--surface-strong);color:var(--theme-ink);}
+html .search input::placeholder {color:var(--theme-muted);}
+html .chip[aria-pressed="true"],html .btn:not(.ghost) {background:var(--royal-metal);color:#251a0e;}
+html .tabs a[aria-current="page"] {background:var(--selected-bg)!important;color:var(--selected-ink)!important;}
+html .tabs a[aria-current="page"] .icon {color:var(--selected-ink);}
+html .sheet {background:var(--royal-card)!important;color:var(--theme-ink);}
+html .sheet .extras,html .sheet .vol {background:var(--surface-strong)!important;color:var(--theme-ink);}
+html .sheet .extras button {color:var(--theme-ink);}
+html .sheet .extras button .icon {background:var(--surface-raised);color:var(--accent-ink);}
+html .scard.now,html .rad.now,html .row.now,html .prow.next {background:var(--selected-bg);color:var(--theme-ink);}
+html .phero::after {background:linear-gradient(0deg,var(--photo-solid) 6%,var(--photo-mid) 60%,var(--photo-soft));}
+html .dhero,html .wfold {background:var(--royal-card);color:var(--theme-ink);border:var(--royal-border);}
+html .wfold::before {background:var(--surface-raised);}
+html .dh-t,html .wf-in b {color:var(--accent-ink)!important;text-shadow:none;}
+html .dh-s,html .dh-stats span {color:var(--theme-muted);}
+html .dh-stats span {background:var(--surface-strong);}
+html .dh-stats b,html .epcard.final .ep-txt b {color:var(--accent-ink);}
+html body[data-screen="radio"] .shero,html body[data-screen="radio"] .rad.cairo {
+  background:linear-gradient(270deg,var(--photo-strong),var(--photo-mid) 60%,var(--photo-soft)),url("img/royal-radio.webp") left center/cover!important;
+  color:var(--theme-ink);--paper:var(--theme-ink);--parchment:var(--theme-ink);--mist:var(--theme-muted);--gold:var(--theme-gold);
+}
+html body[data-screen="lib"][data-screen-detail="8"] .shero {
+  background:linear-gradient(270deg,var(--photo-strong),var(--photo-mid) 60%,var(--photo-soft)),url("img/royal-beads.webp") left center/cover;
+  color:var(--theme-ink);--paper:var(--theme-ink);--parchment:var(--theme-ink);--mist:var(--theme-muted);--gold:var(--theme-gold);
+}
+html[data-theme="light"] .top .brand h1,html[data-theme="light"] .top .credit b,
+html[data-theme="light"] .rail-brand b,html[data-theme="light"] .rail-credit b {
+  background:none!important;color:#805719!important;-webkit-text-fill-color:#805719!important;-webkit-text-stroke:0!important;text-shadow:none!important;filter:none!important;
+}
+html[data-theme="light"] .top .brand h1::after,html[data-theme="light"] .top .credit b::after,html[data-theme="light"] .rail-brand b::after,html[data-theme="light"] .rail-credit b::after {display:none!important;}
+html[data-theme="light"] .royal-quick .icon {color:var(--theme-gold);}
+html[data-theme="light"] .cont-s {color:var(--theme-muted);}
+html[data-theme="light"] .cont-cap {color:var(--theme-gold);}
+html[data-theme="light"] .download-badge,html[data-theme="light"] .saved-reader-card small {color:var(--theme-gold);}
+html[data-theme="light"] .pl-at,html[data-theme="light"] .pq-t,html[data-theme="light"] .pq-n {color:var(--theme-ink);}
+
+/* Identical compact install cards, aligned in a real grid on phones and desktop. */
+.royal-app-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0 16px;align-items:stretch;}
+.royal-app-grid:empty {display:none;}
+.royal-app-card {min-width:0;display:flex;flex-direction:column;gap:5px;padding:13px;border:var(--royal-border);border-radius:18px;background:var(--royal-card);box-shadow:var(--royal-shadow);color:var(--theme-ink);}
+.royal-app-top {display:flex;align-items:center;justify-content:space-between;gap:5px;margin-bottom:3px;}
+.royal-app-icon {width:43px;height:43px;flex:0 0 43px;display:grid;place-items:center;border-radius:13px;overflow:hidden;box-shadow:0 0 0 1px var(--theme-gold);}
+.royal-app-icon img {width:100%;height:100%;object-fit:cover;}
+.royal-app-close {width:29px;height:29px;display:grid;place-items:center;border-radius:50%;background:var(--surface-strong);color:var(--theme-muted);}
+.royal-app-card b {font-size:clamp(13px,4vw,17px);line-height:1.4;color:var(--theme-ink);}
+.royal-app-card small {font-size:11.5px;line-height:1.45;color:var(--theme-muted);min-height:2.9em;}
+.royal-app-action {display:flex;align-items:center;justify-content:center;gap:5px;min-height:35px;border-radius:12px;margin-top:auto;background:var(--royal-metal);color:#251a0e;font-size:12px;font-weight:700;white-space:nowrap;}
+@media(min-width:1024px){.royal-app-grid{grid-template-columns:repeat(2,minmax(0,240px));gap:16px;}.royal-app-card{padding:16px;}}
+@media(max-width:350px){.royal-app-card{padding:10px;}.royal-app-grid{gap:9px;}.royal-app-action{font-size:11px;}}
+#uq-startup-retry[hidden]{display:none;}
+html[data-theme="light"] .home .royal-hero {background:linear-gradient(90deg,#f5ecda 0%,#f5ecdae8 48%,#f5ecda66 76%),url("img/royal-quran.webp") center right/cover no-repeat,#f5ecda;}
+html[data-theme="light"] .home .tile[href="#/mushaf"],html[data-theme="light"] .home .tile[href="#/radio"],html[data-theme="light"] .home .tile[href="#/lib/29"],html[data-theme="light"] .home .tile[href="#/lib/8"] {background-blend-mode:normal;}
