@@ -4683,7 +4683,15 @@ document.addEventListener("click", async (e) => {
     case "sleepSet": setSleep(+el.dataset.m); break;
     case "share": if (t) shareTrack(t); break;
     case "shareAyah": openAyahShare(); break;
-    case "cycleTheme": window.UQ_ROYAL?.cycleTheme(); break;
+    case "cycleTheme": {
+      if (window.UQ_ROYAL) openModal(`<h2>اختار مظهر ألترا قرآن</h2><div class="uq-theme-options">${window.UQ_ROYAL.themeOptions()}</div>`);
+      break;
+    }
+    case "setTheme": {
+      if (window.UQ_ROYAL) window.UQ_ROYAL.applyTheme(el.dataset.theme, true);
+      $("#modal")?.classList.remove("open");
+      break;
+    }
     case "shareHomeAyah": window.UQ_ROYAL?.openCardModal({ text: el.dataset.text || "", cite: el.dataset.cite || "", linkTitle: el.dataset.cite || "ألترا قرآن" }); break;
     case "playShared": {
       const list = LISTS[el.dataset.list];

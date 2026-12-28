@@ -10,21 +10,29 @@
     { id: "light",   label: "ورق المصحف النهاري", bar: "#efe5cf", lightBar: true  },
   ];
 
+  let activeTheme;
   function currentTheme() {
+    if (activeTheme) return activeTheme;
+    const rootTheme = document.documentElement.dataset.theme;
+    if (THEMES.some(t => t.id === rootTheme)) return rootTheme;
     try {
       const v = localStorage.getItem(THEME_KEY);
-      if (THEMES.some((t) => t.id === v)) return v;
+      if (THEMES.some(t => t.id === v)) return v;
     } catch {}
     return "royal";
   }
 
   function applyTheme(id, announce) {
-    const t = THEMES.find((x) => x.id === id) || THEMES[0];
-    if (t.id === "royal") document.documentElement.removeAttribute("data-theme");
-    else document.documentElement.setAttribute("data-theme", t.id);
+    const t = THEMES.find(x => x.id === id) || THEMES[0];
+    activeTheme = t.id;
+    const root = document.documentElement;
+    root.dataset.theme = t.id;
+    root.style.colorScheme = t.lightBar ? "only light" : "dark";
     try { localStorage.setItem(THEME_KEY, t.id); } catch {}
     const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute("content", t.bar);
+    if (meta) meta.content = t.bar;
+    const scheme = document.querySelector('meta[name="color-scheme"]');
+    if (scheme) scheme.content = t.lightBar ? "only light" : "dark";
     try {
       if (window.UltraQuranNative && typeof window.UltraQuranNative.setThemeColor === "function") {
         window.UltraQuranNative.setThemeColor(t.bar, !!t.lightBar);
@@ -36,11 +44,16 @@
     return t;
   }
 
-  function cycleTheme() {
-    const cur = currentTheme();
-    const idx = THEMES.findIndex((t) => t.id === cur);
-    const next = THEMES[(idx + 1) % THEMES.length];
-    return applyTheme(next.id, true);
+  // A direct choice avoids accidental cycling; no reload or data clearing.
+  function themeOptions() {
+    return THEMES.map(t => {
+      const selected = t.id === currentTheme();
+      return `<button class="uq-theme-option" data-act="setTheme" data-theme="${t.id}" aria-pressed="${selected}">
+        <span class="uq-theme-swatch" data-preview="${t.id}" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span class="uq-theme-title">${t.label}</span>
+        <span class="uq-theme-check" aria-hidden="true">${selected ? "✓" : ""}</span>
+      </button>`;
+    }).join("");
   }
 
   /* ---------------- Luxury Canvas Share Card ---------------- */
@@ -344,7 +357,7 @@
 
   window.UQ_ROYAL = {
     applyTheme,
-    cycleTheme,
+    themeOptions,
     currentTheme,
     openCardModal,
   };
