@@ -3,6 +3,12 @@ package com.k3bora.ultraquran;
 import android.Manifest;
 import android.app.Activity;
 import android.content.Intent;
+import android.content.ClipData;
+import android.util.Base64;
+import android.provider.OpenableColumns;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
 import android.content.pm.ActivityInfo;
 import android.content.pm.PackageManager;
 import android.graphics.Color;
@@ -37,6 +43,8 @@ public class MainActivity extends Activity {
     private FrameLayout root;
     private View fullView;
     private WebChromeClient.CustomViewCallback fullCallback;
+    private static final int REQ_CARD_SAVE=14;
+    private File pendingCard;
     private String geoOrigin;
     private GeolocationPermissions.Callback geoCallback;
 
@@ -44,13 +52,15 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle state) {
         super.onCreate(state);
         current = new WeakReference<>(this);
-        getWindow().setStatusBarColor(Color.parseColor("#082423"));
-        getWindow().setNavigationBarColor(Color.parseColor("#082423"));
+        File cards=new File(getCacheDir(),"royal-cards");File[] files=cards.listFiles();
+        if(files!=null)for(File f:files)if(System.currentTimeMillis()-f.lastModified()>86400000L)f.delete();
+        getWindow().setStatusBarColor(Color.parseColor("#0B0E10"));
+        getWindow().setNavigationBarColor(Color.parseColor("#0B0E10"));
 
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#0F3734"));
+        root.setBackgroundColor(Color.parseColor("#0B0E10"));
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#0F3734"));
+        web.setBackgroundColor(Color.parseColor("#0B0E10"));
         root.addView(web, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(root);
 
@@ -86,6 +96,31 @@ public class MainActivity extends Activity {
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onJsPrompt(WebView view, String url, String message, String value, JsPromptResult result) {
+                if(message!=null&&message.startsWith("uq-card:")){
+                    if(url==null||!OfflineDownloads.isWebsite(Uri.parse(url))||value==null||value.length()>7000000){result.cancel();return true;}
+                    try{
+                        byte[] png=Base64.decode(value,Base64.DEFAULT);
+                        if(png.length<8||png[0]!=(byte)137||png[1]!=80||png[2]!=78||png[3]!=71){result.cancel();return true;}
+                        File folder=new File(getCacheDir(),"royal-cards");folder.mkdirs();
+                        File file=File.createTempFile("ayah-", ".png", folder);
+                        try(FileOutputStream out=new FileOutputStream(file)){out.write(png);}
+                        String action=message.substring("uq-card:".length());
+                        if("save".equals(action)){
+                            pendingCard=file;
+                            Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("image/png").addCategory(Intent.CATEGORY_OPENABLE)
+                                .putExtra(Intent.EXTRA_TITLE,"UltraQuran-Ayah.png");
+                            startActivityForResult(save,REQ_CARD_SAVE);
+                        }else if("share".equals(action)){
+                            Uri card=Uri.parse("content://"+getPackageName()+".royalcard/"+file.getName());
+                            Intent share=new Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM,card)
+                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                            share.setClipData(ClipData.newUri(getContentResolver(),"Ayah",card));
+                            startActivity(Intent.createChooser(share,"مشاركة بطاقة الآية"));
+                        }else{file.delete();result.cancel();return true;}
+                        result.confirm("ok");
+                    }catch(Exception e){result.cancel();}
+                    return true;
+                }
                 String prefix = "uq-offline:";
                 if (message == null || !message.startsWith(prefix)) return false;
                 // Unlike JavaScript interfaces, prompts identify the calling origin even inside a frame.
@@ -125,8 +160,11 @@ public class MainActivity extends Activity {
 
         if (state != null) web.restoreState(state);
         else web.loadUrl(urlFor(getIntent()));
-        AdhanScheduler.reschedule(this);
-        ReminderScheduler.restore(this, false);
+        // Alarm refresh can involve many system calls: do not block WebView's first frame.
+        new Thread(() -> {
+            AdhanScheduler.reschedule(getApplicationContext());
+            ReminderScheduler.restore(getApplicationContext(), false);
+        }, "uq-alarms").start();
     }
 
     private String urlFor(Intent intent) {
@@ -147,6 +185,19 @@ public class MainActivity extends Activity {
         else if (intent.getData() != null) web.loadUrl(urlFor(intent));
     }
 
+    @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
+        super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode!=REQ_CARD_SAVE||pendingCard==null)return;
+        File source=pendingCard;pendingCard=null;
+        if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+            try(java.io.InputStream in=new java.io.FileInputStream(source); OutputStream out=getContentResolver().openOutputStream(data.getData())){
+                if(out==null)throw new java.io.IOException("No output");
+                byte[] bytes=new byte[32768];int n;while((n=in.read(bytes))!=-1)out.write(bytes,0,n);
+                android.widget.Toast.makeText(this,"تم حفظ البطاقة",android.widget.Toast.LENGTH_SHORT).show();
+            }catch(Exception e){android.widget.Toast.makeText(this,"تعذر حفظ البطاقة",android.widget.Toast.LENGTH_SHORT).show();}
+        }
+        source.delete();
+    }
     private boolean hasLocation() {
         return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
             || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
@@ -196,5 +247,28 @@ public class MainActivity extends Activity {
         MainActivity a = current.get();
         if (a == null || a.web == null) return;
         a.runOnUiThread(() -> a.web.evaluateJavascript("window.__nativeCmd&&window.__nativeCmd(" + Bridge.quote(cmd) + ")", null));
+    }
+
+    /** Syncs Android status/navigation bar colors with the active web theme. */
+    static void setSystemBarColor(String hex, boolean lightBar) {
+        MainActivity a = current.get();
+        if (a == null) return;
+        a.runOnUiThread(() -> {
+            try {
+                if(!"#0b0e10".equalsIgnoreCase(hex)&&!"#082423".equalsIgnoreCase(hex)&&!"#efe5cf".equalsIgnoreCase(hex))return;
+                int c = Color.parseColor(hex);
+                a.getWindow().setStatusBarColor(c);
+                a.getWindow().setNavigationBarColor(c);
+                if (a.root != null) a.root.setBackgroundColor(c);
+                if (a.web != null) a.web.setBackgroundColor(c);
+                int vis = a.getWindow().getDecorView().getSystemUiVisibility();
+                if (Build.VERSION.SDK_INT >= 23) {
+                    if (lightBar) vis |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    else vis &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+                    if(Build.VERSION.SDK_INT>=26){if(lightBar)vis|=View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;else vis&=~View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;}
+                    a.getWindow().getDecorView().setSystemUiVisibility(vis);
+                }
+            } catch (Exception ignored) { }
+        });
     }
 }

@@ -49,7 +49,9 @@ public class Bridge {
     /** Each prayer includes its time, label, adhan URL and whether audio is enabled. */
     @JavascriptInterface
     public void schedulePrayers(String json) {
-        ctx.getSharedPreferences(AdhanScheduler.PREFS, Context.MODE_PRIVATE).edit().putString(AdhanScheduler.KEY, json).apply();
+        android.content.SharedPreferences prefs=ctx.getSharedPreferences(AdhanScheduler.PREFS, Context.MODE_PRIVATE);
+        if(json.equals(prefs.getString(AdhanScheduler.KEY,null)))return;
+        prefs.edit().putString(AdhanScheduler.KEY,json).apply();
         AdhanScheduler.reschedule(ctx);
         ReminderScheduler.refreshPrayer(ctx);
         AdhanCache.prefetch(ctx, json);
@@ -57,7 +59,9 @@ public class Bridge {
 
     @JavascriptInterface
     public void clearPrayers() {
-        ctx.getSharedPreferences(AdhanScheduler.PREFS, Context.MODE_PRIVATE).edit().remove(AdhanScheduler.KEY).apply();
+        android.content.SharedPreferences prefs=ctx.getSharedPreferences(AdhanScheduler.PREFS,Context.MODE_PRIVATE);
+        if(!prefs.contains(AdhanScheduler.KEY))return;
+        prefs.edit().remove(AdhanScheduler.KEY).apply();
         AdhanScheduler.reschedule(ctx);
         ReminderScheduler.refreshPrayer(ctx);
     }
@@ -123,5 +127,13 @@ public class Bridge {
         Intent i = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, ctx.getPackageName());
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         ctx.startActivity(i);
+    }
+
+    @JavascriptInterface
+    public boolean royalCardSupported() { return true; }
+
+    @JavascriptInterface
+    public void setThemeColor(String hex, boolean lightBar) {
+        MainActivity.setSystemBarColor(hex, lightBar);
     }
 }

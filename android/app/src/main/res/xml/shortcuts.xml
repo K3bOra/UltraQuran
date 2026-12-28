@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="mushaf"
+        android:enabled="true"
+        android:icon="@drawable/ic_stat"
+        android:shortcutShortLabel="@string/sc_mushaf"
+        android:shortcutLongLabel="@string/sc_mushaf">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.k3bora.ultraquran"
+            android:targetClass="com.k3bora.ultraquran.MainActivity"
+            android:data="https://k3bora.github.io/UltraQuran/#/mushaf" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="prayer"
+        android:enabled="true"
+        android:icon="@drawable/ic_stat"
+        android:shortcutShortLabel="@string/sc_prayer"
+        android:shortcutLongLabel="@string/sc_prayer">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.k3bora.ultraquran"
+            android:targetClass="com.k3bora.ultraquran.MainActivity"
+            android:data="https://k3bora.github.io/UltraQuran/#/prayer" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="radio"
+        android:enabled="true"
+        android:icon="@drawable/ic_stat"
+        android:shortcutShortLabel="@string/sc_radio"
+        android:shortcutLongLabel="@string/sc_radio">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.k3bora.ultraquran"
+            android:targetClass="com.k3bora.ultraquran.MainActivity"
+            android:data="https://k3bora.github.io/UltraQuran/#/radio" />
+    </shortcut>
+    <shortcut
+        android:shortcutId="adhkar"
+        android:enabled="true"
+        android:icon="@drawable/ic_stat"
+        android:shortcutShortLabel="@string/sc_adhkar"
+        android:shortcutLongLabel="@string/sc_adhkar">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.k3bora.ultraquran"
+            android:targetClass="com.k3bora.ultraquran.MainActivity"
+            android:data="https://k3bora.github.io/UltraQuran/#/lib/8" />
+    </shortcut>
+</shortcuts>
