@@ -2980,3 +2980,15 @@ html[data-theme="light"] .mini .mx {background:#eadcbe;}
 html[data-theme="light"] .sheet {background:#f8efdd!important;}
 html[data-theme="light"] .sheet .extras,html[data-theme="light"] .sheet .vol {background:#fffaf0!important;}
 html[data-theme="light"] .view-enter,html[data-theme="light"] .modal-card {animation:none!important;}
+/* V90 — finish the compact status labels and player controls in daylight. */
+html[data-theme="light"] .toast {background:#fffaf0;color:#221c12;border:1px solid #b2956180;box-shadow:0 8px 24px #3b2a1030;}
+html[data-theme="light"] .pill,html[data-theme="light"] .scard-dur,
+html[data-theme="light"] .promo-feats li,html[data-theme="light"] .sheet .vol span,
+html[data-theme="light"] .poster-ic,html[data-theme="light"] .pstrip-ic {
+  background:#f3e5ca;color:#704c17;border-color:#b2956166;
+}
+html[data-theme="light"] .fmeta,html[data-theme="light"] .fmeta i {color:#705225;}
+html[data-theme="light"] .pp-cell {background:#fffaf0;border-color:#b2956166;color:#221c12;}
+html[data-theme="light"] .cairo-txt b {background:none;color:#221c12;-webkit-text-fill-color:#221c12;}
+html[data-theme="light"] .cairo-txt small {color:#805719;}
+html[data-theme="light"] .cairo-txt .live-badge {color:#9c2c1e;background:#fbe0d7;}
