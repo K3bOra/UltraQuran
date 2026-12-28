@@ -3064,3 +3064,8 @@ body.immersive .uq-dedication-footer {display:none!important;}
 /* Explicit day surfaces prevent stale translucent dark backgrounds on WebKit. */
 html[data-theme="light"] .uq-dedication-card,html[data-theme="light"] .uq-dedication-page {background:#fffaf0;color:#302416;}
 html[data-theme="light"] .uq-tribute-dua,html[data-theme="light"] .uq-tribute-home {background:#f7ebd4;color:#805719;}
+
+/* V92 — allow the Arabic calligraphic descenders to breathe. */
+.uq-dedication-copy>b {line-height:1.55;}
+.uq-dedication-copy>.uq-dedication-blessing {margin-top:5px;}
+.uq-tribute-text h2 {line-height:1.55;margin-bottom:8px;}

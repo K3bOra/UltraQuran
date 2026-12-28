@@ -1184,6 +1184,7 @@ async function home() {
   const zm = zinaMode();
   if (zm) after(drawZina);
   return `<div class="home">
+  ${dedicationCard()}
   <div class="home-top royal-home">
     <section class="hero royal-hero ${zm ? `has-zina z-${zm}` : ""}">
       ${zm ? `<div class="zina" id="zina" aria-hidden="true"></div><div class="zina-t">${zm === "in" ? "رمضان كريم" : zm === "eid" ? "عيد مبارك" : "أهلاً رمضان"}</div>` : ""}
@@ -1212,7 +1213,6 @@ async function home() {
     <cite>سورة ${esc(ayah[1])} · الآية ${n2a(ayah[2])}</cite>
     <div class="royal-ayah-bar"><button type="button" class="chip royal-ayah-share" data-act="shareHomeAyah" data-text="${esc(ayah[0])}" data-cite="سورة ${esc(ayah[1])} · الآية ${n2a(ayah[2])}">${icSm("share", 14)} شارك كبطاقة</button></div>
   </section>
-  ${dedicationCard()}
   <div class="sec-h"><h2>الأقسام</h2></div>
   <div class="tiles">
     <a class="tile feature" href="#/quran">
@@ -1225,7 +1225,7 @@ async function home() {
 
 /* ---------------- A charitable dedication ---------------- */
 function dedicationPortrait(extra = "") {
-  return `<span class="uq-dedication-portrait ${extra}"><img src="adel-elhadary.webp" alt="المرحوم عادل الحضري" width="720" height="1755" loading="lazy" decoding="async" onerror="this.hidden=true;this.parentElement.classList.add('no-photo')"></span>`;
+  return `<span class="uq-dedication-portrait ${extra}"><img src="adel-elhadary.webp" alt="المرحوم عادل الحضري" width="720" height="1755" loading="eager" fetchpriority="high" decoding="async" onerror="this.hidden=true;this.parentElement.classList.add('no-photo')"></span>`;
 }
 function dedicationCard() {
   return `<a class="uq-dedication-card" href="#/dedication" aria-label="صدقة جارية عن روح المرحوم عادل الحضري، اقرأ الإهداء وادعُ له">
