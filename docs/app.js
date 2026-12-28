@@ -59,6 +59,7 @@ function save(now) {
 
 /* ---------------- offline audio ---------------- */
 const AUDIO_CACHE = "uq-audio";
+const AUDIO_INDEX = "uq-audio-index";
 const TRACK_HEADER = "X-UQ-Track";
 const offlineTracks = new Map();
 const offlineJobs = new Map();
@@ -136,41 +137,66 @@ function refreshOfflineTracks() {
   return offlineScan;
 }
 
+function storeOfflineDetails(index, key, track) {
+  return index.put(key, new Response(JSON.stringify(track), {
+    headers: { "Content-Type": "application/json" },
+  }));
+}
+
+async function recoverOfflineDetails(cache, index, request, key, remembered) {
+  const url = new URL(key);
+  const filename = url.pathname.split("/").pop();
+  let title = filename;
+  try { title = decodeURIComponent(filename); } catch {}
+  const fallback = { t: title || "مقطع محفوظ", s: url.hostname, at: 0, size: 0, ...remembered, u: key };
+  if (!index) return fallback;
+  try {
+    const details = await index.match(key);
+    if (details) {
+      try { return { ...fallback, ...await details.json(), u: key }; } catch {}
+    }
+    // Save a usable entry first so a browser restart cannot keep retrying a problematic file.
+    await storeOfflineDetails(index, key, fallback);
+    const audio = await cache.match(request);
+    if (!audio) return fallback;
+    const header = audio.headers.get(TRACK_HEADER);
+    const size = Number(audio.headers.get("Content-Length")) || 0;
+    // Only the headers are needed. Release any media data before looking at the next file.
+    if (audio.body) await audio.body.cancel().catch(() => {});
+    let track;
+    if (header) {
+      try { track = JSON.parse(decodeURIComponent(header)); } catch {}
+    }
+    const recovered = { ...fallback, ...track, u: key, size: size || track?.size || fallback.size };
+    await storeOfflineDetails(index, key, recovered).catch(() => {});
+    return recovered;
+  } catch {
+    return fallback;
+  }
+}
+
 async function scanOfflineTracks() {
   if (!("caches" in window)) return;
   const revision = offlineRevision;
   try {
     const cache = await caches.open(AUDIO_CACHE);
-    // Older downloads stored their details separately. The bytes can still be present if that index was lost.
+    const index = await caches.open(AUDIO_INDEX).catch(() => null);
     const legacy = new Map();
     for (const track of [...(S.last?.q || []), ...S.fav, ...Object.values(S.saved || {})]) {
-      if (track?.u) legacy.set(offlineKey(track.u), track);
+      const key = audioKey(track);
+      if (key) legacy.set(key, track);
     }
-    const entries = await Promise.all((await cache.keys()).map(async (request) => {
-      const audio = await cache.match(request);
-      if (!audio) return null;
+    // Older audio responses carry their own details. Migrate one response at a time.
+    const entries = new Map();
+    for (const request of await cache.keys()) {
+      if (revision !== offlineRevision) return scanOfflineTracks();
       const key = offlineKey(request.url);
-      const header = audio.headers.get(TRACK_HEADER);
-      let track = legacy.get(key);
-      if (header) {
-        try { track = JSON.parse(decodeURIComponent(header)) || track; } catch {}
-      }
-      const url = new URL(key);
-      const filename = url.pathname.split("/").pop();
-      let title = filename;
-      try { title = decodeURIComponent(filename); } catch {}
-      return [key, {
-        t: title || "مقطع محفوظ",
-        s: url.hostname,
-        at: 0,
-        ...track,
-        u: track?.u || key,
-        size: +(audio.headers.get("Content-Length") || track?.size || 0),
-      }];
-    }));
+      if (offlineJobs.get(key)?.state === "active") continue;
+      entries.set(key, await recoverOfflineDetails(cache, index, request, key, legacy.get(key)));
+    }
     if (revision !== offlineRevision) return scanOfflineTracks();
     offlineTracks.clear();
-    for (const entry of entries) if (entry) offlineTracks.set(...entry);
+    for (const [key, track] of entries) offlineTracks.set(key, track);
     for (const [key, track] of nativeTracks) offlineTracks.set(key, track);
     for (const [key, job] of offlineJobs) {
       if (job.state === "failed" && offlineTracks.has(key)) {
@@ -783,6 +809,7 @@ async function writeWebDownload(key, job) {
         },
       }));
     }
+    await caches.open(AUDIO_INDEX).then((index) => storeOfflineDetails(index, key, track)).catch(() => {});
     await (await caches.open(AUDIO_CACHE)).put(key, new Response(body, { headers }));
     offlineTracks.set(key, track);
     offlineRevision++;
@@ -799,6 +826,7 @@ async function writeWebDownload(key, job) {
 
 async function removeOffline(keys) {
   const cache = "caches" in window ? await caches.open(AUDIO_CACHE).catch(() => null) : null;
+  const index = cache ? await caches.open(AUDIO_INDEX).catch(() => null) : null;
   let deleted = 0;
   for (const key of new Set(keys)) {
     if (!offlineTracks.has(key)) continue;
@@ -811,6 +839,7 @@ async function removeOffline(keys) {
       offlineTracks.delete(key);
       selectedOffline.delete(key);
       offlineRevision++;
+      await index?.delete(key).catch(() => {});
       deleted++;
     } catch {}
   }
@@ -4763,7 +4792,6 @@ function showStartupError() {
 }
 
 (async function boot() {
-  refreshOfflineTracks().then(updateDownloadUI);
   try {
     const [meta, reciters, content] = await Promise.all([
       getJSON("data/meta.json", 12000), getJSON("data/reciters.json", 12000),
@@ -4812,6 +4840,7 @@ function showStartupError() {
     setInterval(refresh, 1800);
     document.addEventListener("visibilitychange", refresh);
   }
+  refreshOfflineTracks().then(updateDownloadUI);
   route();
   visitors();
 })().catch((error) => {
@@ -4830,6 +4859,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   const safeReload = () => {
     if (reloaded || !window.__uqUpdate) return;
     if (!A.paused || webDownloads || document.hidden || $("#sheet")?.classList.contains("open")) return;
+    if (offlineScan) { offlineScan.then(safeReload); return; }
     reloaded = true;
     if (cur() && S.last) { S.last.time = A.currentTime; save(true); }
     location.reload();

@@ -1,9 +1,9 @@
 /* Ultra Quran service worker: app shell offline, data refreshed in the background,
    Mushaf pages and fonts cached after first view. Audio is not intercepted
    (offline audio is read from the "uq-audio" cache by the page itself). */
-const VERSION = "uq-shell-82";
+const VERSION = "uq-shell-83";
 const SHELL = [
-  "index.html", "style.css?v=82", "app.js?v=82", "prayer-calc.js?v=74", "manifest.webmanifest",
+  "index.html", "style.css?v=82", "app.js?v=83", "prayer-calc.js?v=74", "manifest.webmanifest",
   "data/meta.json", "data/reciters.json",
 ];
 const OPTIONAL_SHELL = [
