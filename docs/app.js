@@ -115,7 +115,7 @@ function collectNativeDownloads(rows) {
   const changed = previous.size !== nativeTracks.size || [...nativeTracks.keys()].some((key) => !previous.has(key));
   if (changed) offlineRevision++;
   updateDownloadUI();
-  if (changed && /^#\/saved(?:\?|$)/.test(location.hash) && $("#saved-audio")) redrawSavedAudio();
+  if (changed && $("#saved-audio")) redrawSavedAudio();
 }
 
 for (const t of Object.values(S.downloadPending || {})) {
@@ -4149,7 +4149,7 @@ function historyItems() {
 
 function libraryRow(t, play, actions = "") {
   return `<li><div class="row" data-u="${esc(t.u)}">
-    <button class="grow personal-track" ${play}><span class="t">${esc(t.t)}</span><span class="s">${esc(t.s || "")}${t.d ? " · " + esc(t.d) : ""}</span></button>
+    <button class="grow personal-track" ${play}><span class="t">${esc(t.t)}</span><span class="s">${esc([t.s, t.d].filter(Boolean).join(" · "))}</span></button>
     <span class="end personal-row-actions">${actions}</span>
   </div></li>`;
 }
@@ -4159,34 +4159,97 @@ function sizeText(bytes) {
 }
 
 const offlineListId = "saved-offline";
+let savedSelectionScope = "";
+
+function savedReaderGroups(tracks) {
+  const groups = new Map();
+  for (const track of tracks) {
+    const name = track.s || "تسجيلات أخرى";
+    const key = norm(name) || name;
+    if (!groups.has(key)) groups.set(key, { key, name, tracks: [], image: "" });
+    const group = groups.get(key);
+    group.tracks.push(track);
+    group.image ||= portrait(track.rid) || (/^img\/p\/\d+\.webp$/.test(track.img || "") ? track.img : "");
+  }
+  for (const group of groups.values()) {
+    if (group.image) continue;
+    const reader = RECITERS?.find((row) => norm(row[1]) === group.key);
+    if (reader) group.image = portrait(reader[0]);
+  }
+  return groups;
+}
+
+function savedReaderCount(tracks) {
+  const surahs = new Set();
+  let other = 0;
+  for (const track of tracks) {
+    if (isSurahTrack(track) || /^سورة\s/.test(track.t || "")) {
+      surahs.add(norm(track.t?.replace(/^سورة\s+/, "")) || track.ch);
+    } else other++;
+  }
+  const count = surahs.size;
+  const label = count === 1 ? "سورة واحدة محفوظة"
+    : count === 2 ? "سورتان محفوظتان"
+    : count ? `${n2a(count)} ${count <= 10 ? "سور محفوظة" : "سورة محفوظة"}` : "";
+  const otherLabel = other === 1 ? "مقطع محفوظ"
+    : other === 2 ? "مقطعان محفوظان"
+    : other ? `${n2a(other)} ${other <= 10 ? "مقاطع محفوظة" : "مقطع محفوظ"}` : "";
+  return [label, otherLabel].filter(Boolean).join(" · ");
+}
+
+function savedReaderAvatar(group) {
+  return `<span class="avatar" aria-hidden="true">${esc(initial(group.name))}${group.image
+    ? `<img src="${esc(group.image)}" alt="" loading="lazy" decoding="async">` : ""}</span>`;
+}
+
 function redrawSavedAudio() {
   const target = $("#saved-audio");
   if (!target) return;
+  const layout = target.dataset.layout;
   const all = [...offlineTracks.values()].sort((a, b) => b.at - a.at);
+  const groups = savedReaderGroups(all);
   const term = norm(savedTerm);
-  const tracks = all.filter((t) => !term || norm(`${t.t} ${t.s} ${t.d || ""}`).includes(term));
+  const matches = (t) => !term || norm(`${t.t} ${t.s || ""} ${t.d || ""}`).includes(term);
+  const reader = layout === "reader" ? groups.get(target.dataset.reader) : null;
+  const entries = layout === "reader" ? reader?.tracks || [] : all;
+  const tracks = entries.filter(matches);
   LISTS[offlineListId] = tracks;
-  const group = new Map();
-  for (const t of tracks) {
-    const reader = t.s || "تسجيلات أخرى";
-    if (!group.has(reader)) group.set(reader, []);
-    group.get(reader).push(t);
-  }
-  const indices = new Map(tracks.map((t, i) => [t, i]));
-  const size = all.reduce((total, t) => total + (t.size || 0), 0);
-  $("#saved-size").textContent = `${n2a(all.length)} ملف · ${sizeText(size)}`;
-  target.innerHTML = tracks.length ? [...group].map(([name, rows]) => `<section class="personal-group">
-    <div class="sec-h"><h2>${esc(name)}</h2><span class="count">${n2a(rows.length)}</span></div>
-    <ul class="list">${rows.map((t) => {
+  const size = entries.reduce((total, t) => total + (t.size || 0), 0);
+  $("#saved-size").textContent = entries.length ? `${n2a(entries.length)} ملف · ${sizeText(size)}` : "";
+  const empty = `<p class="note">${term ? "مفيش نتائج للبحث ده."
+    : layout === "reader" ? "مفيش سور أو مقاطع محفوظة للقارئ ده."
+    : "حمّل السور من صفحة القارئ، أو من زر «تحميل بدون نت» في المشغّل."}</p>`;
+
+  if (layout === "gallery") {
+    const cards = [...groups.values()].filter((group) => group.tracks.some(matches));
+    target.innerHTML = cards.length ? `<div class="gallery saved-reader-gallery">${cards.map((group) =>
+      `<a class="person saved-reader-card" href="#/saved/reader/${encodeURIComponent(group.key)}">
+        ${savedReaderAvatar(group)}<b>${esc(group.name)}</b><small>${savedReaderCount(group.tracks)}</small>
+      </a>`).join("")}</div>` : empty;
+  } else {
+    const header = $("#saved-reader-heading");
+    if (header) {
+      header.innerHTML = reader ? `<div class="saved-reader-profile">${savedReaderAvatar(reader)}
+        <div><h2>${esc(reader.name)}</h2><small>${savedReaderCount(reader.tracks)}</small></div>
+      </div>` : "";
+    }
+    target.innerHTML = tracks.length ? `<ul class="list">${tracks.map((t, i) => {
       const key = offlineKey(t.u);
       const actions = `<small class="personal-size">${t.size ? sizeText(t.size) : ""}</small>
         <label class="personal-check"><input type="checkbox" data-offline-select="${esc(key)}" aria-label="تحديد ${esc(t.t)}"${selectedOffline.has(key) ? " checked" : ""}></label>
         ${deleteBtn(`data-unsave="${esc(t.u)}"`, `حذف ${t.t}`)}`;
-      return libraryRow(t, `data-play="${offlineListId}:${indices.get(t)}"`, actions);
-    }).join("")}</ul></section>`).join("") : `<p class="note">${term ? "مفيش نتائج للاسم ده." : "حمّل السور من صفحة القارئ، أو من زر «تحميل بدون نت» في المشغّل."}</p>`;
-  $("#play-offline-all").hidden = tracks.length < 2;
-  $("#select-offline-all").disabled = tracks.length === 0;
-  updateSavedSelection();
+      return libraryRow(reader ? { ...t, s: "" } : t, `data-play="${offlineListId}:${i}"`, actions);
+    }).join("")}</ul>` : empty;
+    $("#play-offline-all").hidden = tracks.length < 2;
+    $("#select-offline-all").disabled = tracks.length === 0;
+    updateSavedSelection();
+  }
+
+  $("#manage-saved")?.toggleAttribute("hidden", all.length === 0);
+  $$("#saved-audio .avatar img, #saved-reader-heading .avatar img").forEach((img) => {
+    if (img.complete && !img.naturalWidth) img.remove();
+    else img.addEventListener("error", () => img.remove(), { once: true });
+  });
 }
 
 function updateSavedSelection() {
@@ -4232,6 +4295,14 @@ async function saved(parts) {
     after(updateDownloadUI);
     return nav + `<ol id="download-status" class="list personal-jobs"></ol><p id="download-empty" class="note">مفيش تحميلات جارية أو محتاجة إعادة محاولة.</p><div class="btn-row"><a class="btn ghost" href="#/saved">افتح الملفات المحفوظة</a></div>`;
   }
+  const reader = parts[0] === "reader" ? parts[1] : "";
+  const layout = reader ? "reader" : parts[0] === "files" ? "files" : "gallery";
+  const managing = layout !== "gallery";
+  const scope = reader ? `reader:${reader}` : layout;
+  if (savedSelectionScope !== scope) {
+    selectedOffline.clear();
+    savedSelectionScope = scope;
+  }
   after(() => {
     const target = $("#saved-audio");
     if (offlineTracks.size) redrawSavedAudio();
@@ -4242,6 +4313,7 @@ async function saved(parts) {
       redrawSavedAudio();
     });
     $("#saved-search").oninput = (e) => { savedTerm = e.target.value; redrawSavedAudio(); };
+    if (!managing) return;
     $("#saved-audio").onchange = (e) => {
       const key = e.target.dataset.offlineSelect;
       if (!key) return;
@@ -4261,11 +4333,16 @@ async function saved(parts) {
       if (selectedOffline.size && confirm(`تمسح ${n2a(selectedOffline.size)} ملف من الحفظ بدون نت؟`)) removeOffline([...selectedOffline]);
     };
   });
-  return nav + `<div class="sec-h"><h2>محفوظ بدون نت</h2><span id="saved-size" class="count"></span></div>
-    <label class="search">${ic("search")}<input id="saved-search" type="search" placeholder="ابحث باسم السورة أو القارئ" value="${esc(savedTerm)}"></label>
-    <div class="btn-row"><button class="btn" id="play-offline-all" data-play="${offlineListId}:0" hidden>تشغيل الكل</button>
-    <button class="chip" id="select-offline-all">حدد الظاهر</button><button class="chip" id="delete-offline-selected" disabled>احذف المحدد</button></div>
-    <div id="saved-audio" aria-busy="true"><p class="note" role="status">جاري فتح المحفوظات…</p></div>`;
+  return nav + `<div class="sec-h saved-reader-tools">
+    ${managing ? '<a href="#/saved">كل القرّاء</a>' : '<h2>محفوظ بدون نت</h2>'}
+    <span id="saved-size" class="count"></span>
+    ${managing ? "" : '<a href="#/saved/files" id="manage-saved" hidden>إدارة الملفات</a>'}
+    </div>
+    ${reader ? '<div id="saved-reader-heading"></div>' : ""}
+    <label class="search">${ic("search")}<input id="saved-search" type="search" placeholder="${reader ? "ابحث في سور القارئ" : "ابحث باسم السورة أو القارئ"}" value="${esc(savedTerm)}"></label>
+    ${managing ? `<div class="btn-row"><button class="btn" id="play-offline-all" data-play="${offlineListId}:0" hidden>تشغيل الكل</button>
+    <button class="chip" id="select-offline-all" disabled>حدد الظاهر</button><button class="chip" id="delete-offline-selected" disabled>احذف المحدد</button></div>` : ""}
+    <div id="saved-audio" data-layout="${layout}" data-reader="${esc(reader || "")}" aria-busy="true"><p class="note" role="status">جاري فتح المحفوظات…</p></div>`;
 }
 
 /* ---------------- SEARCH ---------------- */

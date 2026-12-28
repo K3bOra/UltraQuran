@@ -2285,3 +2285,21 @@ body.immersive .imm-exit { box-shadow: 0 4px 14px #0004; }
 .shared-verse-word { background: var(--gold-soft); border-radius: 4px; }
 .personal-form [hidden], .personal-actions[hidden], .download-pick[hidden], .download-badge[hidden],
 .personal-range[hidden], #hayah[hidden], #hreveal[hidden], #play-offline-all[hidden] { display: none; }
+
+/* Saved reciters use the same portraits as the reciter gallery. */
+.saved-reader-gallery { grid-template-columns: repeat(auto-fill, minmax(min(140px, 100%), 1fr)); gap: 12px; }
+.saved-reader-card {
+  padding: 16px 10px; min-width: 0; border: 1px solid var(--line); border-radius: 20px;
+  background: linear-gradient(155deg, #ffffff0c, #ffffff03); color: var(--parchment);
+}
+.saved-reader-card:hover { border-color: var(--gold); }
+.saved-reader-card:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+.saved-reader-card .avatar { width: 76px; max-width: 100%; font-size: 27px; }
+.saved-reader-card b { font-size: 16px; }
+.saved-reader-card small { margin-top: auto; padding-top: 2px; font-size: 13px; color: var(--gold); }
+.saved-reader-tools { flex-wrap: wrap; gap: 6px 12px; }
+.saved-reader-tools #saved-size:empty { display: none; }
+.saved-reader-profile { display: flex; align-items: center; gap: 12px; margin-block: 12px; }
+.saved-reader-profile .avatar { width: 56px; flex: none; font-size: 22px; }
+.saved-reader-profile h2 { margin: 0; font: 600 20px/1.4 var(--kufi); }
+.saved-reader-profile small { color: var(--mist); }
