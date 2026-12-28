@@ -1069,6 +1069,8 @@ async function route() {
   const tok = ++renderToken;
   LISTS = {}; listN = 0;
   setTab(parts[0] || "");
+  document.body.dataset.screen = parts[0] || "home";
+  document.body.dataset.screenDetail = parts[1] || "";
   const R = {
     "": home, quran: quranGallery, r: reciter, mushaf, index: mushafIndex, radio, lib, quiz, saved, search, prayer, tv: dawla, watch,
     hifz, khatma, listen: sharedListening,
@@ -1105,6 +1107,7 @@ async function home() {
   const ayah = META.ayat[day % META.ayat.length];
   // compact "pick up where you left off" cards
   const cont = [];
+  let featured = "";
   const card = (o) => `<${o.href ? `a href="${o.href}"` : "button"} class="cont k-${o.k}" ${o.act ? `data-act="${o.act}"` : ""}>
       <span class="cont-top"><span class="cont-art">${o.art}</span><span class="cont-btn">${icSm(o.btn || "play", 16)}</span></span>
       <span class="cont-cap">${esc(o.cap)}</span><b class="cont-t">${esc(o.t)}</b><span class="cont-s">${esc(o.s || "")}</span>
@@ -1114,16 +1117,18 @@ async function home() {
     const t = S.last.q[S.last.i];
     if (t && !t.adhan) {
       const dur = typeof t.dur === "number" ? t.dur : 0;
-      cont.push(card({ k: t.live ? "radio" : "listen", act: "resume", cap: t.live ? "ارجع للإذاعة" : "كمّل الاستماع",
+      featured = card({ k: t.live ? "radio" : "listen", act: "resume", cap: t.live ? "ارجع للإذاعة" : "تابع الاستماع",
         t: t.t, s: t.live ? "بث مباشر" : `${t.s || ""}${S.last.time > 5 ? ` · ${fmtTime(S.last.time)}` : ""}`,
         art: t.img ? `<img src="${esc(t.img)}" alt="">` : icSm(t.live ? "radio" : "mic", 22),
-        pct: !t.live && dur ? (S.last.time / dur) * 100 : null }));
+        pct: !t.live && dur ? (S.last.time / dur) * 100 : null });
     }
   }
-  if (S.readAt) {
-    cont.push(card({ k: "read", href: `#/mushaf/${S.page}`, btn: "book", cap: "تابع القراءة",
-      t: `سورة ${META.chapters[surahOfPage(S.page)]}`, s: `صفحة ${n2a(S.page)} · الجزء ${n2a(juzOfPage(S.page))}`,
-      art: `<span class="cont-num">${n2a(S.page)}</span>`, pct: (S.page / 604) * 100 }));
+  const page = Math.max(1, Math.min(604, Number(S.page) || 1));
+  const chapter = META.chapters[surahOfPage(page)];
+  const readingHref = `#/mushaf/${page}?riwaya=${S.riwaya === "warsh" ? "warsh" : "hafs"}`;
+  if (!featured) {
+    featured = card({ k: "listen", href: "#/quran", btn: "play", cap: "استمع إلى القرآن",
+      t: "أصوات كبار القراء", s: "اختر قارئك المفضل", art: icSm("mic", 32) });
   }
   const marks = bookmarks();
   const lastMark = marks[marks.length - 1];
@@ -1137,24 +1142,40 @@ async function home() {
   }
   if (!NATIVE && !IS_ANDROID && !isStandalone() && !S.installHidden) {
     cont.push(card({ k: "install", act: "install", btn: "dl", cap: "على موبايلك", t: "ثبّت التطبيق", s: "أيقونة على الشاشة الرئيسية",
-      art: `<img src="icons/icon-192.png?v=2" alt="">`, extra: `<span class="cont-x" data-act="installHide" role="button" aria-label="إخفاء">${icSm("x", 13)}</span>` }));
+      art: `<img src="icons/royal-icon-192.png?v=3" alt="">`, extra: `<span class="cont-x" data-act="installHide" role="button" aria-label="إخفاء">${icSm("x", 13)}</span>` }));
   }
   const tile = (x) => { const bg = (x.p && portrait(x.p)) || lpImg(x.lp); return `<a class="tile ${bg ? "has-p" : ""} ${x.cls || ""}" href="${x.go}">${x.cls === "dawla" ? DAWLA_ART : ""}${bg ? `<span class="tile-bg" style="background-image:url('${bg}')"></span>` : ""}<span class="ic">${ic(x.ic)}</span><b>${esc(x.t)}</b><small>${esc(x.m)}</small></a>`; };
   const faces = RECITERS.filter((r) => r[5] && (r[2] === "q" || r[2] === "k")).slice(0, 72).map((r) => r[0]);
   const zm = zinaMode();
   if (zm) after(drawZina);
   return `<div class="home">
-  <div class="home-top">
-    <section class="hero ${zm ? `has-zina z-${zm}` : ""}">
+  <div class="home-top royal-home">
+    <section class="hero royal-hero ${zm ? `has-zina z-${zm}` : ""}">
       ${zm ? `<div class="zina" id="zina" aria-hidden="true"></div><div class="zina-t">${zm === "in" ? "رمضان كريم" : zm === "eid" ? "عيد مبارك" : "أهلاً رمضان"}</div>` : ""}
-      <div class="date">${esc(greg)}${hijri ? ` · <b>${esc(hijri)}</b>` : ""}</div>
-      <blockquote>﴿${esc(ayah[0])}﴾</blockquote>
-      <cite>سورة ${esc(ayah[1])} · الآية ${n2a(ayah[2])}</cite>
+      <div class="royal-hero-copy">
+        <span class="royal-kicker">${S.readAt ? "تابع القراءة" : "اقرأ القرآن الكريم"}</span>
+        <h2>سورة ${esc(chapter || META.chapters[0])}</h2>
+        <p>صفحة ${n2a(page)}<span class="royal-sep"> · </span>الجزء ${n2a(juzOfPage(page))}</p>
+        <span class="royal-reading-progress" role="progressbar" aria-label="موضع القراءة" aria-valuenow="${page}" aria-valuemin="1" aria-valuemax="604"><i style="width:${Math.max(2, page / 604 * 100)}%"></i></span>
+        <a class="royal-cta" href="${readingHref}">${ic("book")}<span>افتح المصحف</span></a>
+      </div>
     </section>
-    ${appPromo()}
     ${homePrayerPanel()}
+    <div class="royal-listen">${featured}</div>
+  </div>
+  ${appPromo()}
+  <div class="royal-quick">
+    <a href="#/quran">${ic("people")}<span>القراء</span></a>
+    <a href="#/radio">${ic("radio")}<span>الإذاعات</span></a>
+    <a href="#/lib/8">${ic("beads")}<span>الأذكار</span></a>
+    <a href="#/saved">${ic("heart")}<span>محفوظاتي</span></a>
   </div>
   ${cont.length ? `<div class="cont-row">${cont.join("")}</div>` : ""}
+  <section class="royal-ayah">
+    <div class="date">${esc(greg)}${hijri ? ` · <b>${esc(hijri)}</b>` : ""}</div>
+    <blockquote>﴿${esc(ayah[0])}﴾</blockquote>
+    <cite>سورة ${esc(ayah[1])} · الآية ${n2a(ayah[2])}</cite>
+  </section>
   <div class="sec-h"><h2>الأقسام</h2></div>
   <div class="tiles">
     <a class="tile feature" href="#/quran">
@@ -1175,7 +1196,7 @@ function appPromo() {
   if (NATIVE || S.promoOff || S.appInstalled || !IS_PHONE) return "";
   return `<div class="promo-pill">
     <a class="pp-main" href="${APK_URL}" download="UltraQuran.apk" type="application/vnd.android.package-archive" data-act="promoGot">
-      <span class="pp-ic"><img src="icons/icon-192.png?v=2" alt=""></span>
+      <span class="pp-ic"><img src="icons/royal-icon-192.png?v=3" alt=""></span>
       <span class="pp-t">تطبيق أندرويد<small>الأذان حتى والتطبيق مقفول · مجاناً</small></span>
       <span class="pp-dl">${icSm("dl", 17)}</span>
     </a>
@@ -3241,8 +3262,8 @@ async function notifyPrayer(k, at) {
   const body = `حان الآن موعد أذان ${PNAME[k]} · ${fmtClock(at)}`;
   try {
     const reg = await navigator.serviceWorker?.getRegistration();
-    if (reg) reg.showNotification(`صلاة ${PNAME[k]}`, { body, icon: "icons/icon-192.png?v=2", badge: "icons/icon-192.png?v=2", tag: "adhan", renotify: true, vibrate: [300, 120, 300] });
-    else new Notification(`صلاة ${PNAME[k]}`, { body, icon: "icons/icon-192.png?v=2" });
+    if (reg) reg.showNotification(`صلاة ${PNAME[k]}`, { body, icon: "icons/royal-icon-192.png?v=3", badge: "icons/royal-icon-192.png?v=3", tag: "adhan", renotify: true, vibrate: [300, 120, 300] });
+    else new Notification(`صلاة ${PNAME[k]}`, { body, icon: "icons/royal-icon-192.png?v=3" });
   } catch {}
 }
 setInterval(adhanTick, 1000);
@@ -3300,7 +3321,7 @@ function webReadingSlot(cfg, now) {
 
 async function deliverWebReminder(title, body, routeHash, tag, silent = false) {
   if (typeof Notification !== "undefined" && Notification.permission === "granted") {
-    const options = { body, icon: "icons/icon-192.png?v=2", tag, silent, data: { route: routeHash } };
+    const options = { body, icon: "icons/royal-icon-192.png?v=3", tag, silent, data: { route: routeHash } };
     try {
       const registration = await navigator.serviceWorker?.getRegistration();
       if (registration?.active) await registration.showNotification(title, options);
@@ -3906,14 +3927,14 @@ window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); inst
 window.addEventListener("appinstalled", () => { installEvt = null; toast("اتثبت ✓ هتلاقي ألترا قرآن على الشاشة الرئيسية"); $$(".install-card").forEach((x) => x.remove()); });
 function installCard(force) {
   if (NATIVE) return "";
-  if (IS_ANDROID) return `<div class="install-card"><span class="install-ic"><img src="icons/icon-192.png?v=2" alt=""></span>
+  if (IS_ANDROID) return `<div class="install-card"><span class="install-ic"><img src="icons/royal-icon-192.png?v=3" alt=""></span>
     <span class="grow"><b>تطبيق ألترا قرآن لأندرويد</b><small>كل محتوى الموقع، والأذان بصوت الشيخ في ميعاده حتى والتطبيق مقفول</small></span>
     <span class="install-btns"><a class="btn" style="height:38px;padding:0 16px" href="${APK_URL}" download>تحميل</a></span></div>`;
-  if (IS_WINDOWS) return `<div class="install-card"><span class="install-ic"><img src="icons/icon-192.png?v=2" alt=""></span>
+  if (IS_WINDOWS) return `<div class="install-card"><span class="install-ic"><img src="icons/royal-icon-192.png?v=3" alt=""></span>
     <span class="grow"><b>برنامج ألترا قرآن للكمبيوتر</b><small>كل محتوى الموقع، والأذان بكارت فخم في ميعاده حتى والبرنامج مقفول جنب الساعة</small></span>
     <span class="install-btns"><a class="btn" style="height:38px;padding:0 16px" href="${WIN_URL}">تحميل للويندوز</a></span></div>`;
   if (isStandalone() || (!force && S.installHidden)) return "";
-  return `<div class="install-card"><span class="install-ic"><img src="icons/icon-192.png?v=2" alt=""></span>
+  return `<div class="install-card"><span class="install-ic"><img src="icons/royal-icon-192.png?v=3" alt=""></span>
     <span class="grow"><b>ثبّت ألترا قرآن كتطبيق</b><small>أيقونة على الشاشة الرئيسية، يفتح ملء الشاشة، والأذان والإشعارات يشتغلوا أحسن</small></span>
     <span class="install-btns"><button class="btn" style="height:38px;padding:0 16px" data-act="install">تثبيت</button>
     ${force ? "" : `<button class="xbtn" data-act="installHide" aria-label="إخفاء">${icSm("x", 16)}</button>`}</span></div>`;

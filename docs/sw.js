@@ -1,15 +1,15 @@
 /* Ultra Quran service worker: app shell offline, data refreshed in the background,
    Mushaf pages and fonts cached after first view. Audio is not intercepted
    (offline audio is read from the "uq-audio" cache by the page itself). */
-const VERSION = "uq-shell-83";
+const VERSION = "uq-shell-84";
 const SHELL = [
-  "index.html", "style.css?v=82", "app.js?v=83", "prayer-calc.js?v=74", "manifest.webmanifest",
+  "index.html", "style.css?v=84", "app.js?v=84", "prayer-calc.js?v=74", "manifest.webmanifest",
   "data/meta.json", "data/reciters.json",
 ];
 const OPTIONAL_SHELL = [
   "prayer-reminders.json", "adhan/banna.mp3", "adhan/abdelbaset.mp3", "adhan/minshawi.mp3", "adhan/mustafa.mp3",
-  "img/lattice.svg", "img/bg.webp", "img/bg-m.webp", "fonts/Cairo-SemiBold.ttf", "img/star.svg",
-  "icons/icon-192.png?v=2", "icons/icon-512.png?v=2", "data/radios.json", "data/adhan.json", "data/enigma2-v1.json",
+  "img/lattice.svg", "img/royal-quran.webp", "img/royal-mosque.webp", "img/royal-radio.webp", "img/royal-beads.webp", "fonts/Cairo-SemiBold.ttf", "img/star.svg",
+  "icons/royal-icon-192.png?v=3", "icons/royal-icon-512.png?v=3", "icons/royal-apple-touch-icon.png?v=3", "icons/royal-maskable-512.png?v=3", "data/radios.json", "data/adhan.json", "data/enigma2-v1.json",
 ];
 
 function within(promise, ms) {
