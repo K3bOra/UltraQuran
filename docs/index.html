@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="87">
+<html lang="ar" dir="rtl" data-build="88">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="fonts/Cairo-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
-<script>(function(){try{var t=localStorage.getItem("uq-theme");if(t==="emerald"||t==="light"){document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="emerald"?"#082423":"#efe5cf";}}catch(e){}})();</script>
+<script>(function(){try{if(navigator.standalone===true||matchMedia("(display-mode: standalone)").matches)document.documentElement.setAttribute("data-standalone","yes");}catch(e){}try{var t=localStorage.getItem("uq-theme");if(t==="emerald"||t==="light"){document.documentElement.setAttribute("data-theme",t);var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=t==="emerald"?"#082423":"#efe5cf";}}catch(e){}})();</script>
 <!-- UQ-INLINE-STYLE:START -->
 <style>
 @font-face {
@@ -2864,6 +2864,47 @@ html[data-theme="light"] .pl-at,html[data-theme="light"] .pq-t,html[data-theme="
 #uq-startup-retry[hidden]{display:none;}
 html[data-theme="light"] .home .royal-hero {background:linear-gradient(90deg,#f5ecda 0%,#f5ecdae8 48%,#f5ecda66 76%),url("img/royal-quran.webp") center right/cover no-repeat,#f5ecda;}
 html[data-theme="light"] .home .tile[href="#/mushaf"],html[data-theme="light"] .home .tile[href="#/radio"],html[data-theme="light"] .home .tile[href="#/lib/29"],html[data-theme="light"] .home .tile[href="#/lib/8"] {background-blend-mode:normal;}
+
+/* Final contrast pass for prayer arches, Ramadan countdown and desktop rail. */
+html .royal-home .pl-info b {
+  background:none!important;color:var(--accent-ink)!important;-webkit-text-fill-color:var(--accent-ink)!important;
+}
+html .pl-ring-ic {stroke:var(--accent-ink);}
+html .pl-ring .trk,html .parc .track {stroke:var(--line);}
+html .royal-home .pl-info .pl-at,html .royal-home .pl-foot a {color:var(--theme-gold);}
+html .royal-home .pq:not(.next) {background:var(--surface-strong);box-shadow:inset 0 0 0 1px var(--line);}
+html .royal-home .pq:not(.next) .pq-n,html .royal-home .pq:not(.next) .pq-t {color:var(--theme-ink)!important;}
+html .royal-home .pq:not(.next) .pq-t i {color:var(--theme-muted)!important;}
+html .royal-home .pq:not(.next) .pq-ic {stroke:var(--accent-ink)!important;}
+html .royal-home .pq.past {opacity:.86;}
+html .royal-home .pq.past::after {background:var(--theme-gold);opacity:.65;}
+html .rmd {background:var(--folder-bg);color:var(--theme-ink);border:var(--royal-border);box-shadow:var(--royal-shadow);}
+html .rmd-t,html .rmd-big b {background:none!important;color:var(--accent-ink)!important;-webkit-text-fill-color:var(--accent-ink)!important;filter:none;}
+html .rmd-k,html .rmd-lbl,html .rmd-date,html .rmd-clock {color:var(--theme-gold);}
+html .rmd-big i,html .rmd-segs b {color:var(--theme-ink);}
+html .rmd-segs span {background:var(--surface-strong);}
+html .rmd-segs i {color:var(--theme-muted);}
+html .rmd-bar {background:var(--line);}
+html .ploc {background:var(--surface-strong);color:var(--theme-ink);}
+html .prow.past .pname,html .prow.past .ptime {color:var(--theme-muted);opacity:.85;}
+html .prow.next .pname,html .prow.next .ptime {color:var(--selected-ink);}
+html .prow-ic,html .prow.next .prow-ic {stroke:var(--theme-gold);}
+html .pbell {background:var(--surface-strong);color:var(--theme-muted);}
+html .pbell.on {color:var(--theme-gold);}
+html .tabs a.rail-live {background:var(--folder-bg)!important;border-color:var(--line)!important;}
+html .tabs a.rail-live .rl-t {color:var(--theme-ink);}
+html .tabs a.rail-live .rl-t small {color:var(--theme-muted);}
+html .tabs a.rail-app small {color:var(--theme-muted);}
+html .tabs a.rail-app .icon {color:var(--theme-gold);}
+html[data-theme="light"] .rail-credit small,html[data-theme="light"] .top .credit small {color:var(--theme-muted);}
+html[data-theme="light"] .royal-home .ppanel.lux,html[data-theme="light"] .royal-home .ppanel.setup,html[data-theme="light"] .pnext {
+  background:linear-gradient(270deg,#f5ecdafc 18%,#f5ecdaed 65%,#f5ecda99 100%),url("img/royal-mosque.webp") left center/cover no-repeat,#f5ecda;
+}
+/* Installed WebKit apps should not repaint a blurred screen on every scroll. */
+html[data-standalone="yes"] .top,html[data-standalone="yes"] .tabs,html[data-standalone="yes"] .mini {
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+}
+html[data-standalone="yes"] .view-enter {animation:none!important;}
 
 </style>
 <!-- UQ-INLINE-STYLE:END -->
