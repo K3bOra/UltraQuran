@@ -44,7 +44,7 @@ final class AdhanScheduler {
         return "banna";
     }
 
-    static void reschedule(Context ctx) {
+    static synchronized void reschedule(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
         SharedPreferences p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
@@ -68,6 +68,7 @@ final class AdhanScheduler {
             }
         } catch (Exception ignored) { }
         p.edit().putInt(COUNT, n).apply();
+        PrayerWidgetProvider.refreshAll(ctx);
     }
 
     static void scheduleTest(Context ctx, String name, String url, int seconds) {
