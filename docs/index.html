@@ -33,7 +33,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="preload" href="fonts/Cairo-SemiBold.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Aref+Ruqaa:wght@700&family=Cairo:wght@400;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri+Quran&family=Aref+Ruqaa:wght@700&family=Cairo:wght@400;700&display=swap" media="print" onload="this.media='all'">
 <link rel="stylesheet" href="style.css?v=80">
 </head>
 <body>
@@ -101,7 +101,12 @@
 </svg>
 
 <header class="top" id="top"></header>
-<main id="view"></main>
+<main id="view">
+  <section class="empty" id="uq-startup" role="status">
+    <b id="uq-startup-message">جاري فتح ألترا قرآن…</b>
+    <a class="btn ghost" id="uq-startup-retry" href="./">جرّب تاني</a>
+  </section>
+</main>
 
 <div class="mini" id="mini" role="region" aria-label="المشغّل">
   <button class="art" id="miniArt" aria-label="فتح المشغّل"></button>
@@ -144,7 +149,37 @@
 </nav>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+(function () {
+  var panel = document.getElementById("uq-startup");
+  var retry = document.getElementById("uq-startup-retry");
+  var url = new URL(location.href);
+  url.searchParams.set("retry", Date.now());
+  retry.href = url.href;
+  function showDelay() {
+    if (panel.isConnected) document.getElementById("uq-startup-message").textContent = "ألترا قرآن اتأخر في الفتح";
+  }
+  setTimeout(showDelay, 10000);
+  window.addEventListener("error", function (event) {
+    if (event.target && event.target.id === "uq-app") showDelay();
+  }, true);
+  if (!window.isSecureContext || !("serviceWorker" in navigator)) return;
+  var worker = navigator.serviceWorker;
+  var alreadyInstalled = !!worker.controller;
+  worker.addEventListener("controllerchange", function () {
+    if (!alreadyInstalled) return;
+    if (panel.isConnected) location.reload();
+    else {
+      window.__uqUpdate = true;
+      window.dispatchEvent(new Event("uq-worker-updated"));
+    }
+  });
+  worker.register("sw.js", { updateViaCache: "none" }).then(function (registration) {
+    return registration.update();
+  }).catch(function () {});
+})();
+</script>
 <script src="prayer-calc.js?v=74" defer></script>
-<script src="app.js?v=80" defer></script>
+<script src="app.js?v=81" id="uq-app" defer></script>
 </body>
 </html>

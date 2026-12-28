@@ -130,7 +130,13 @@ function offlineKey(url) {
   return key.href;
 }
 
-async function refreshOfflineTracks() {
+let offlineScan;
+function refreshOfflineTracks() {
+  offlineScan ||= scanOfflineTracks().finally(() => { offlineScan = null; });
+  return offlineScan;
+}
+
+async function scanOfflineTracks() {
   if (!("caches" in window)) return;
   const revision = offlineRevision;
   try {
@@ -162,7 +168,7 @@ async function refreshOfflineTracks() {
         size: +(audio.headers.get("Content-Length") || track?.size || 0),
       }];
     }));
-    if (revision !== offlineRevision) return refreshOfflineTracks();
+    if (revision !== offlineRevision) return scanOfflineTracks();
     offlineTracks.clear();
     for (const entry of entries) if (entry) offlineTracks.set(...entry);
     for (const [key, track] of nativeTracks) offlineTracks.set(key, track);
@@ -202,7 +208,7 @@ function mergePublishedAudio(path, value) {
   return value;
 }
 
-function getJSON(path) {
+function getJSON(path, timeout = 0) {
   const reciterFile = /^data\/r\/(\d+)\.json$/.exec(path);
   if (reciterFile && addedReciters.has(+reciterFile[1])) return Promise.resolve(addedReciters.get(+reciterFile[1]));
   if (path === "data/yt/dawla.json" || path === "data/lib/16.json") {
@@ -212,12 +218,25 @@ function getJSON(path) {
     });
   }
   if (!memo.has(path)) {
-    memo.set(path, fetch(path).then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+    const request = fetchJSON(path, timeout)
       .then((value) => mergePublishedAudio(path, value))
-      .catch((e) => { memo.delete(path); throw e; }));
+      .catch((e) => { if (memo.get(path) === request) memo.delete(path); throw e; });
+    memo.set(path, request);
   }
   return memo.get(path);
 }
+async function fetchJSON(path, timeout) {
+  const controller = timeout ? new AbortController() : null;
+  const timer = controller && setTimeout(() => controller.abort(), timeout);
+  try {
+    const response = await fetch(path, { signal: controller?.signal });
+    if (!response.ok) throw new Error(`${path}: ${response.status}`);
+    return await response.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 let META, RECITERS, RIDX = {};
 const portrait = (id) => (META && META.portraits.includes(+id) ? `img/p/${id}.webp` : null);
 const initial = (name) => (String(name || "").replace(/^(الشيخ|الشيخة|القارئ)\s+/, "").trim()[0] || "ق");
@@ -1000,7 +1019,8 @@ function setTab(root) {
 
 let renderToken = 0;
 async function route() {
-  if (history.state?.sheet || history.state?.video) return;
+  if ((history.state?.sheet && $("#sheet").classList.contains("open")) ||
+      (history.state?.video && $("#video").classList.contains("open"))) return;
   closeSheet(true); closeVideo(true); stopCompass();
   if (!location.hash.startsWith("#/hifz")) hifzStop();
   if (LESSON_VOICE) LESSON_VOICE.pause();
@@ -1011,6 +1031,11 @@ async function route() {
     try { return decodeURIComponent(part); } catch { return part; }
   });
   const view = $("#view");
+  if (!META && parts[0] !== "saved") {
+    ++renderToken;
+    if (!$("#uq-startup")) showStartupError();
+    return;
+  }
   view.__after = null;
   const tok = ++renderToken;
   LISTS = {}; listN = 0;
@@ -1071,7 +1096,8 @@ async function home() {
       t: `سورة ${META.chapters[surahOfPage(S.page)]}`, s: `صفحة ${n2a(S.page)} · الجزء ${n2a(juzOfPage(S.page))}`,
       art: `<span class="cont-num">${n2a(S.page)}</span>`, pct: (S.page / 604) * 100 }));
   }
-  const lastMark = bookmarks().at(-1);
+  const marks = bookmarks();
+  const lastMark = marks[marks.length - 1];
   if (lastMark && lastMark.page !== S.page) {
     cont.push(card({ k: "mark", href: `#/mushaf/${lastMark.page}?riwaya=${lastMark.riwaya}`, btn: "bookmark", cap: "العلامة",
       t: lastMark.name, s: `صفحة ${n2a(lastMark.page)} · الجزء ${n2a(juzOfPage(lastMark.page))}`, art: icSm("bookmark", 22) }));
@@ -4206,10 +4232,15 @@ async function saved(parts) {
     after(updateDownloadUI);
     return nav + `<ol id="download-status" class="list personal-jobs"></ol><p id="download-empty" class="note">مفيش تحميلات جارية أو محتاجة إعادة محاولة.</p><div class="btn-row"><a class="btn ghost" href="#/saved">افتح الملفات المحفوظة</a></div>`;
   }
-  await refreshOfflineTracks();
-  for (const key of selectedOffline) if (!offlineTracks.has(key)) selectedOffline.delete(key);
   after(() => {
-    redrawSavedAudio();
+    const target = $("#saved-audio");
+    if (offlineTracks.size) redrawSavedAudio();
+    refreshOfflineTracks().then(() => {
+      if ($("#saved-audio") !== target) return;
+      for (const key of selectedOffline) if (!offlineTracks.has(key)) selectedOffline.delete(key);
+      target.removeAttribute("aria-busy");
+      redrawSavedAudio();
+    });
     $("#saved-search").oninput = (e) => { savedTerm = e.target.value; redrawSavedAudio(); };
     $("#saved-audio").onchange = (e) => {
       const key = e.target.dataset.offlineSelect;
@@ -4234,7 +4265,7 @@ async function saved(parts) {
     <label class="search">${ic("search")}<input id="saved-search" type="search" placeholder="ابحث باسم السورة أو القارئ" value="${esc(savedTerm)}"></label>
     <div class="btn-row"><button class="btn" id="play-offline-all" data-play="${offlineListId}:0" hidden>تشغيل الكل</button>
     <button class="chip" id="select-offline-all">حدد الظاهر</button><button class="chip" id="delete-offline-selected" disabled>احذف المحدد</button></div>
-    <div id="saved-audio"></div>`;
+    <div id="saved-audio" aria-busy="true"><p class="note" role="status">جاري فتح المحفوظات…</p></div>`;
 }
 
 /* ---------------- SEARCH ---------------- */
@@ -4442,7 +4473,7 @@ document.addEventListener("click", async (e) => {
       if (!mark) break;
       if (act === "editMark") { bookmarkEditor(mark.page, mark); break; }
       S.bookmarks = bookmarks().filter((item) => item !== mark);
-      S.bookmark = S.bookmarks.at(-1)?.page || null;
+      S.bookmark = S.bookmarks[S.bookmarks.length - 1]?.page || null;
       save(true); route(); break;
     }
     case "playHistory": {
@@ -4648,12 +4679,18 @@ const visitsHTML = () => `<span class="visits" ${window.__visitors ? "" : "hidde
 /* ======================================================================
    BOOT
    ====================================================================== */
+function showStartupError() {
+  setTop("", { home: true });
+  $("#view").innerHTML = `<div class="empty"><b>تعذّر فتح بيانات ألترا قرآن</b>جرّب تحديث الصفحة لما الاتصال يستقر.
+    <div class="btn-row" style="justify-content:center"><button class="btn" onclick="location.reload()">جرّب تاني</button><a class="btn ghost" href="#/saved">محفوظاتي</a></div></div>`;
+}
+
 (async function boot() {
+  refreshOfflineTracks().then(updateDownloadUI);
   try {
     const [meta, reciters, content] = await Promise.all([
-      getJSON("data/meta.json"), getJSON("data/reciters.json"),
-      getJSON("data/enigma2-v1.json").catch(() => null),
-      refreshOfflineTracks(),
+      getJSON("data/meta.json", 12000), getJSON("data/reciters.json", 12000),
+      getJSON("data/enigma2-v1.json", 3500).catch(() => null),
     ]);
     META = meta;
     RECITERS = reciters;
@@ -4680,13 +4717,17 @@ const visitsHTML = () => `<span class="visits" ${window.__visitors ? "" : "hidde
         recs.forEach((rec) => { META.edmap[rec.id] = person.id; });
       }
     }
-  } catch {
-    $("#view").innerHTML = `<div class="empty"><b>محتاج نت أول مرة</b>افتح الموقع وانت متصل بالإنترنت مرة واحدة، وبعدها أجزاء كتير منه هتشتغل من غير نت.<div class="btn-row" style="justify-content:center"><button class="btn" onclick="location.reload()">جرّب تاني</button></div></div>`;
+  } catch (error) {
+    console.error(error);
+    if (/^#\/saved(?:[/?]|$)/.test(location.hash)) route();
+    else showStartupError();
     return;
   }
   RECITERS.forEach((r) => { RIDX[r[0]] = r; });
   // a reload keeps history.state: if the player sheet was open the router would skip drawing the page
-  if (history.state?.sheet || history.state?.video) history.replaceState(null, "");
+  if (history.state?.sheet || history.state?.video) {
+    try { history.replaceState(null, ""); } catch {}
+  }
   migrateShortAdhan();
   if (NATIVE_OFFLINE) {
     const refresh = () => { if (!document.hidden) collectNativeDownloads(nativeOffline("list")); };
@@ -4696,31 +4737,29 @@ const visitsHTML = () => `<span class="visits" ${window.__visitors ? "" : "hidde
   }
   route();
   visitors();
-  if ("serviceWorker" in navigator && window.isSecureContext) {
-    navigator.serviceWorker.addEventListener("message", (event) => {
-      const destination = event.data?.reminderRoute;
-      if (typeof destination === "string" && /^#\/prayer(?:\/|$)/.test(destination)) location.hash = destination;
-    });
-    navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then((r) => r.update()).catch(() => {});
-    // a new version took over: reload once so the page shows it
-    let reloaded = false;
-    const hadController = !!navigator.serviceWorker.controller;
-    // never interrupt listening: wait until playback is paused and the page is in front
-    const safeReload = () => {
-      if (reloaded || !window.__uqUpdate) return;
-      if (!A.paused || webDownloads || document.hidden || $("#sheet")?.classList.contains("open")) return;
-      reloaded = true;
-      if (cur() && S.last) { S.last.time = A.currentTime; save(true); }
-      location.reload();
-    };
-    navigator.serviceWorker.addEventListener("controllerchange", () => {
-      if (!hadController) return;
-      window.__uqUpdate = true;
-      safeReload();
-    });
-    A.addEventListener("pause", () => setTimeout(safeReload, 800));
-    window.addEventListener("hashchange", safeReload);
-    document.addEventListener("visibilitychange", () => setTimeout(safeReload, 1500));
-  }
-})();
+})().catch((error) => {
+  console.error(error);
+  if ($("#uq-startup")) showStartupError();
+});
+
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    const destination = event.data?.reminderRoute;
+    if (typeof destination === "string" && /^#\/prayer(?:\/|$)/.test(destination)) location.hash = destination;
+  });
+  // index.html checks for updates even when this script cannot start.
+  let reloaded = false;
+  // never interrupt listening: wait until playback is paused and the page is in front
+  const safeReload = () => {
+    if (reloaded || !window.__uqUpdate) return;
+    if (!A.paused || webDownloads || document.hidden || $("#sheet")?.classList.contains("open")) return;
+    reloaded = true;
+    if (cur() && S.last) { S.last.time = A.currentTime; save(true); }
+    location.reload();
+  };
+  window.addEventListener("uq-worker-updated", safeReload);
+  A.addEventListener("pause", () => setTimeout(safeReload, 800));
+  window.addEventListener("hashchange", safeReload);
+  document.addEventListener("visibilitychange", () => setTimeout(safeReload, 1500));
+}
 })();

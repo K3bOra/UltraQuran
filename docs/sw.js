@@ -1,25 +1,38 @@
 /* Ultra Quran service worker: app shell offline, data refreshed in the background,
    Mushaf pages and fonts cached after first view. Audio is not intercepted
    (offline audio is read from the "uq-audio" cache by the page itself). */
-const VERSION = "uq-shell-80";
+const VERSION = "uq-shell-81";
 const SHELL = [
-  "./", "index.html", "style.css?v=80", "app.js?v=80", "prayer-calc.js?v=74", "style.css", "app.js", "manifest.webmanifest", "prayer-reminders.json",
-  "adhan/banna.mp3", "adhan/abdelbaset.mp3", "adhan/minshawi.mp3", "adhan/mustafa.mp3",
-  "img/lattice.svg", "img/bg.webp", "img/bg-m.webp", "fonts/Cairo-SemiBold.ttf", "img/star.svg", "icons/icon-192.png?v=2", "icons/icon-512.png?v=2",
-  "prayer-calc.js", "data/meta.json", "data/reciters.json", "data/radios.json", "data/adhan.json", "data/enigma2-v1.json",
+  "index.html", "style.css?v=80", "app.js?v=81", "prayer-calc.js?v=74", "manifest.webmanifest",
+  "data/meta.json", "data/reciters.json",
 ];
-const KEEP = [VERSION, "uq-data", "uq-pages", "uq-fonts", "uq-audio", "uq-img"];
+const OPTIONAL_SHELL = [
+  "prayer-reminders.json", "adhan/banna.mp3", "adhan/abdelbaset.mp3", "adhan/minshawi.mp3", "adhan/mustafa.mp3",
+  "img/lattice.svg", "img/bg.webp", "img/bg-m.webp", "fonts/Cairo-SemiBold.ttf", "img/star.svg",
+  "icons/icon-192.png?v=2", "icons/icon-512.png?v=2", "data/radios.json", "data/adhan.json", "data/enigma2-v1.json",
+];
+
+function within(promise, ms) {
+  let timer;
+  return Promise.race([promise, new Promise((resolve) => { timer = setTimeout(resolve, ms); })])
+    .finally(() => clearTimeout(timer));
+}
 
 self.addEventListener("install", (e) => {
-  // cache: "reload" skips the browser's HTTP cache so a new version never stores old files
-  e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting()));
+  e.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    await cache.addAll(SHELL.map((url) => new Request(url, { cache: "reload" })));
+    const optional = new AbortController();
+    await within(Promise.allSettled(OPTIONAL_SHELL.map((url) =>
+      cache.add(new Request(url, { cache: "reload", signal: optional.signal })))), 4000);
+    optional.abort();
+    await self.skipWaiting();
+  })());
 });
 self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    // a new version may bring new library data: drop the saved copies so nothing old is shown again
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => !KEEP.includes(k) || k === "uq-data").map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil(caches.keys().then((keys) =>
+    Promise.all(keys.filter((key) => key.startsWith("uq-shell-") && key !== VERSION).map((key) => caches.delete(key))))
+    .then(() => self.clients.claim()));
 });
 
 const PAGE_HOSTS = ["cdn.jsdelivr.net", "raw.githubusercontent.com", "files.quran.app", "api.alquran.cloud"];
@@ -32,24 +45,34 @@ async function cacheFirst(req, name) {
   if (res.ok || res.type === "opaque") c.put(req, res.clone());
   return res;
 }
-async function networkFirst(req, name) {
-  const c = await caches.open(name);
-  try {
-    const res = await fetch(req, { cache: "no-cache" });
-    if (res.ok) c.put(req, res.clone());
+// Give a slow network a short head start before serving the cached copy.
+async function networkFirst(req, name, key = req) {
+  const cacheKey = typeof key === "string" ? new URL(key, self.registration.scope).href : key;
+  const controller = new AbortController();
+  const network = fetch(req, { cache: "no-cache", signal: controller.signal }).then((res) => {
+    if (res.ok) {
+      const copy = res.clone();
+      caches.open(name).then((c) => c.put(cacheKey, copy)).catch(() => {});
+    }
     return res;
-  } catch {
-    return (await c.match(req)) || (await caches.match(req)) || Response.error();
+  }).catch(() => null);
+  const cached = caches.open(name).then((c) => c.match(cacheKey)).then((hit) =>
+    hit || (name !== VERSION ? caches.open(VERSION).then((c) => c.match(cacheKey)) : undefined)).catch(() => undefined);
+  const fresh = await within(network, 3800);
+  if (fresh?.ok) return fresh;
+  const fallback = await within(cached, 1000);
+  if (fallback) {
+    if (!fresh) controller.abort();
+    return fallback;
   }
+  const result = fresh || await within(network, 4000);
+  if (!result) controller.abort();
+  return result || Response.error();
 }
-// the newest copy when the network answers within a few seconds, the saved copy otherwise (offline / slow)
-async function freshFirst(req, name, wait = 4000) {
-  const c = await caches.open(name);
-  const net = fetch(req, { cache: "no-cache" }).then((res) => { if (res.ok) c.put(req, res.clone()); return res; });
-  const hit = (await c.match(req)) || (await caches.match(req, { cacheName: VERSION }));
-  if (!hit) return net.catch(() => Response.error());
-  const timer = new Promise((ok) => setTimeout(() => ok(null), wait));
-  return (await Promise.race([net.catch(() => null), timer])) || hit;
+
+async function versionedAsset(req) {
+  const cached = await within(caches.match(req, { cacheName: VERSION }).catch(() => undefined), 600);
+  return cached || networkFirst(req, VERSION);
 }
 async function staleWhileRevalidate(req, name) {
   const c = await caches.open(name);
@@ -64,19 +87,14 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if (url.pathname.includes("/__offline_audio/")) return;
   if (url.origin === location.origin) {
-    // دولة التلاوة: new episodes should show up right away when online
-    if (url.pathname.includes("/data/yt/")) return e.respondWith(networkFirst(req, "uq-data"));
-    // library data: always the newest when online (it used to show the old copy once after every update)
-    if (url.pathname.includes("/data/")) return e.respondWith(freshFirst(req, "uq-data"));
+    if (url.pathname.includes("/data/")) return e.respondWith(networkFirst(req, "uq-data"));
     if (url.pathname.includes("/img/p/")) return e.respondWith(cacheFirst(req, "uq-img"));
     if (req.mode === "navigate") {
-      return e.respondWith(fetch(req, { cache: "no-cache" }).then((res) => {
-        const copy = res.clone();
-        caches.open(VERSION).then((c) => c.put("index.html", copy));
-        return res;
-      }).catch(() => caches.match("index.html")));
+      return e.respondWith(networkFirst(req, VERSION, "index.html"));
     }
-    // the app's own code and styles: always the newest when online, the saved copy when offline
+    if (/\.(js|css)$/.test(url.pathname) && url.searchParams.has("v")) {
+      return e.respondWith(versionedAsset(req));
+    }
     if (/\.(js|css|html|webmanifest)$/.test(url.pathname)) return e.respondWith(networkFirst(req, VERSION));
     return e.respondWith(staleWhileRevalidate(req, VERSION));
   }
