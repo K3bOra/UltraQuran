@@ -56,7 +56,10 @@ public class PrayerWidgetProvider extends AppWidgetProvider {
                 long t=items.getJSONObject(i).optLong("t",0);if(t>now&&t<next)next=t;
             }
         } catch(Exception ignored){}
-        scheduleNext(ctx,next==Long.MAX_VALUE?0:next+1100);
+        long wardUntil=ctx.getSharedPreferences("uq_widget_ward",Context.MODE_PRIVATE).getLong("until",0);
+        long scheduled=next==Long.MAX_VALUE?Long.MAX_VALUE:next+1100;
+        if(wardUntil>now)scheduled=Math.min(scheduled,wardUntil+500);
+        scheduleNext(ctx,scheduled==Long.MAX_VALUE?0:scheduled);
     }
     private static void scheduleNext(Context ctx,long when) {
         AlarmManager am=ctx.getSystemService(AlarmManager.class);if(am==null)return;
@@ -119,6 +122,13 @@ public class PrayerWidgetProvider extends AppWidgetProvider {
         views.setTextViewText(R.id.w_next_time, nextTime);
         if (row.length() > 0) views.setTextViewText(R.id.w_row, row.toString());
 
+        SharedPreferences ward=ctx.getSharedPreferences("uq_widget_ward",Context.MODE_PRIVATE);
+        String label=ward.getLong("until",0)>System.currentTimeMillis()?ward.getString("label","افتح وردك اليومي"):"افتح وردك اليومي";
+        views.setTextViewText(R.id.w_ward,label);
+        Intent openWard = new Intent(ctx, MainActivity.class).putExtra("route","#/khatma/daily")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        views.setOnClickPendingIntent(R.id.w_ward,PendingIntent.getActivity(ctx,42,openWard,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE));
         mgr.updateAppWidget(id, views);
     }
 }
+
