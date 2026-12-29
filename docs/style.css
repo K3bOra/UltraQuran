@@ -4842,3 +4842,111 @@ html[data-theme="light"] .uq-lg-page .vcard {
 .uq-lg-page .vcard:hover {
   border-color: rgba(230, 198, 124, 0.45);
 }
+
+/* === Royal Sanctuary V102 — Ultra-Royal Obsidian & 24K Gold Refinement === */
+/* 1. Pure Velvet Obsidian + 24K Gold base for Royal Charcoal (ZERO green, ZERO color-shifting bands!) */
+html:not([data-theme="emerald"]):not([data-theme="light"]),
+html:not([data-theme="emerald"]):not([data-theme="light"]) body {
+  background: #050507 !important;
+}
+
+html:not([data-theme="emerald"]):not([data-theme="light"]) body::before {
+  background:
+    radial-gradient(ellipse 80% 42% at 50% -4%, rgba(230, 198, 124, 0.14) 0%, rgba(230, 198, 124, 0.03) 45%, transparent 72%),
+    linear-gradient(180deg, #07070a 0%, #050507 55%, #040406 100%) !important;
+}
+
+/* Smoked Obsidian Liquid Glass Top Bar & Bottom Nav Dock in Royal Charcoal */
+html:not([data-theme="emerald"]):not([data-theme="light"]) .top {
+  background: linear-gradient(135deg, rgba(18, 16, 13, 0.82), rgba(8, 8, 11, 0.88)) !important;
+  backdrop-filter: blur(28px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+  border-color: rgba(230, 198, 124, 0.24) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(248, 226, 166, 0.26) !important;
+}
+
+html:not([data-theme="emerald"]):not([data-theme="light"]) .tabs {
+  background: linear-gradient(145deg, rgba(16, 14, 11, 0.86), rgba(7, 7, 10, 0.92)) !important;
+  backdrop-filter: blur(28px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+  border-color: rgba(230, 198, 124, 0.24) !important;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(248, 226, 166, 0.22) !important;
+}
+
+/* 2. Fix Scroll Color-Shifting Orbs on Sheikh & Dedication Pages in Royal Charcoal */
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-echo {
+  opacity: 0.14;
+  filter: blur(80px) saturate(65%) sepia(24%);
+}
+
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-porb.o1 {
+  width: 460px; height: 460px; top: -120px; right: -100px;
+  background: radial-gradient(circle, rgba(230, 198, 124, 0.15) 0%, rgba(230, 198, 124, 0) 70%);
+}
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-porb.o2 {
+  width: 420px; height: 420px; top: 38%; left: -120px;
+  background: radial-gradient(circle, rgba(212, 175, 98, 0.08) 0%, rgba(212, 175, 98, 0) 70%);
+}
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-porb.o3 {
+  width: 420px; height: 420px; bottom: -100px; right: 8%;
+  background: radial-gradient(circle, rgba(230, 198, 124, 0.1) 0%, rgba(230, 198, 124, 0) 70%);
+}
+
+/* Also eliminate green orb on Dedication page when in Royal Charcoal */
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-orb-2 {
+  background: radial-gradient(circle, rgba(214, 176, 98, 0.16) 0%, rgba(214, 176, 98, 0) 70%) !important;
+}
+
+/* 3. Ultra-Royal Smoked Obsidian & 24K Gold Glass Panes */
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-pane,
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-seg-wrap,
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-page .fcard,
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-page .poster,
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-page .ytfolder,
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-page .vcard {
+  background: linear-gradient(155deg, rgba(24, 21, 16, 0.72) 0%, rgba(10, 10, 13, 0.84) 58%, rgba(26, 21, 13, 0.7) 100%) !important;
+  backdrop-filter: blur(30px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(165%) !important;
+  border: 1px solid rgba(230, 198, 124, 0.22) !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(248, 226, 166, 0.32) !important;
+}
+
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-pane::after {
+  background: linear-gradient(90deg, transparent, rgba(248, 226, 166, 0.52), transparent);
+}
+
+/* Unified Bespoke Obsidian & 24K Gold Row Icons in Royal Charcoal (Zero distracting rainbow colors) */
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-row-ic {
+  background: linear-gradient(145deg, rgba(230, 198, 124, 0.16), rgba(182, 140, 58, 0.06)) !important;
+  color: #f3d792 !important;
+  border: 1px solid rgba(230, 198, 124, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 214, 0.22);
+}
+
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-row {
+  border-bottom-color: rgba(230, 198, 124, 0.1);
+}
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-row:hover {
+  background: rgba(230, 198, 124, 0.09);
+}
+
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-hero-name {
+  background: linear-gradient(180deg, #fffdf6 0%, #f3dfae 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-stat,
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-fchip,
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-search {
+  background: rgba(18, 16, 13, 0.72);
+  border-color: rgba(230, 198, 124, 0.22);
+}
+
+html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-seg-tab.active {
+  background: linear-gradient(135deg, rgba(230, 198, 124, 0.26), rgba(182, 140, 58, 0.12));
+  border-color: rgba(248, 226, 166, 0.48);
+  color: #fae6b0;
+  box-shadow: 0 4px 16px rgba(230, 198, 124, 0.16), inset 0 1px 0 rgba(255, 246, 214, 0.34);
+}
