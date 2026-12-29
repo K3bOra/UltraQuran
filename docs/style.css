@@ -3069,3 +3069,32 @@ html[data-theme="light"] .uq-tribute-dua,html[data-theme="light"] .uq-tribute-ho
 .uq-dedication-copy>b {line-height:1.55;}
 .uq-dedication-copy>.uq-dedication-blessing {margin-top:5px;}
 .uq-tribute-text h2 {line-height:1.55;margin-bottom:8px;}
+
+/* V93 — dedicated recitation, part of the memorial without overlapping its link. */
+.uq-dedication-card {display:flex;flex-direction:column;align-items:stretch;gap:13px;}
+.uq-dedication-main {display:flex;align-items:center;gap:16px;width:100%;min-width:0;}
+.uq-dedication-player {display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid var(--tribute-line);border-radius:15px;background:var(--tribute-inset);color:var(--tribute-ink);min-width:0;text-align:start;}
+.uq-dedication-play {width:43px;height:43px;flex:none;display:grid;place-items:center;border-radius:50%;background:linear-gradient(145deg,#ffedc6,#d1a45f);color:#281d11;box-shadow:0 2px 7px #0002;}
+.uq-dedication-play svg {width:23px;height:23px;fill:currentColor;stroke-width:0.75;}
+.uq-dedication-audio-copy {flex:1;min-width:0;display:flex;flex-direction:column;gap:3px;}
+.uq-dedication-audio-copy b {font-size:13px;line-height:1.8;color:var(--tribute-ink);font-weight:600;}
+.uq-dedication-audio-copy small {font-size:11px;line-height:1.5;color:var(--tribute-muted);}
+.uq-dedication-progress {width:100%;height:2.5px;border-radius:5px;background:var(--line);overflow:hidden;margin-top:3px;}
+.uq-dedication-progress i {display:block;height:100%;width:0;background:var(--tribute-gold);border-radius:5px;}
+.uq-dedication-meter {display:flex;flex:none;flex-direction:column;align-items:center;gap:6px;color:var(--tribute-gold);}
+.uq-dedication-wave {display:flex;align-items:center;gap:3px;height:22px;}
+.uq-dedication-wave i {width:3px;height:10px;border-radius:3px;background:currentColor;}
+.uq-dedication-wave i:nth-child(2),.uq-dedication-wave i:nth-child(4) {height:15px;}
+.uq-dedication-wave i:nth-child(3) {height:22px;}
+.uq-dedication-player[data-playing="yes"] .uq-dedication-wave i {animation:uq-dedication-wave .8s ease-in-out infinite alternate;}
+.uq-dedication-wave i:nth-child(2) {animation-delay:-.25s!important;}
+.uq-dedication-wave i:nth-child(3) {animation-delay:-.5s!important;}
+.uq-dedication-wave i:nth-child(4) {animation-delay:-.15s!important;}
+.uq-dedication-wave i:nth-child(5) {animation-delay:-.4s!important;}
+@keyframes uq-dedication-wave {to {transform:scaleY(.35);}}
+.uq-dedication-time {font-size:10px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.uq-tribute-text>.uq-dedication-player {max-width:520px;margin:15px auto 0;}
+@media(min-width:760px) {.uq-dedication-main{gap:23px;}.uq-dedication-card .uq-dedication-player {margin-inline-start:135px;}}
+@media(max-width:360px){.uq-dedication-main{gap:11px;}.uq-dedication-player{gap:7px;padding:9px;}.uq-dedication-play{width:38px;height:38px;}.uq-dedication-audio-copy b{font-size:11.5px;}.uq-dedication-meter{gap:3px;}.uq-dedication-time{font-size:9px;}}
+@media(prefers-reduced-motion:reduce){.uq-dedication-player .uq-dedication-wave i{animation:none!important;}}
+html[data-theme="light"] .uq-dedication-player {background:#f7ebd4;color:#302416;}

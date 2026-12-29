@@ -316,6 +316,81 @@ function audioUrl(rec, ch) {
    PLAYER
    ====================================================================== */
 const A = new Audio();
+// The memorial clip is separate from listening history and offline downloads.
+let dedicationAudio = null, dedicationRequested = false, dedicationPlaying = false;
+let dedicationAttempt = 0, dedicationLaunchSeen = false;
+const DEDICATION_DURATION = 24.009433;
+function syncDedicationPlayer() {
+  const a = dedicationAudio;
+  const active = dedicationRequested && !!a && !a.paused;
+  const duration = a && Number.isFinite(a.duration) ? a.duration : DEDICATION_DURATION;
+  const elapsed = Math.min(duration, a?.currentTime || 0);
+  $$(".uq-dedication-player").forEach(el => {
+    el.dataset.playing = dedicationPlaying && active ? "yes" : "no";
+    const b = $(".uq-dedication-play",el);
+    b.setAttribute("aria-pressed",String(dedicationRequested));
+    b.setAttribute("aria-label",dedicationRequested ? "إيقاف تلاوة الإهداء" : "تشغيل تلاوة الإهداء");
+    b.innerHTML = ic(dedicationRequested ? "pause" : "play");
+    $(".uq-dedication-progress i",el).style.width = (100 * elapsed / duration) + "%";
+    $(".uq-dedication-time",el).textContent = fmtTime(elapsed) + " / " + fmtTime(duration);
+  });
+}
+function stopDedication(reset = false) {
+  ++dedicationAttempt;
+  dedicationRequested = false; dedicationPlaying = false;
+  if (dedicationAudio) {
+    dedicationAudio.pause();
+    if (reset) try { dedicationAudio.currentTime = 0; } catch {}
+  }
+  syncDedicationPlayer();
+}
+function getDedicationAudio() {
+  if (dedicationAudio) return dedicationAudio;
+  const a = new Audio();
+  a.preload = "none";
+  a.src = "dedication-recitation.m4a";
+  a.loop = false;
+  a.addEventListener("playing", () => {
+    if (!dedicationRequested) { a.pause(); return; }
+    dedicationPlaying = true; syncDedicationPlayer();
+  });
+  a.addEventListener("waiting", () => { dedicationPlaying=false; syncDedicationPlayer(); });
+  a.addEventListener("pause", () => {
+    if (a.paused) { dedicationRequested=false; dedicationPlaying=false; syncDedicationPlayer(); }
+  });
+  a.addEventListener("ended", () => stopDedication());
+  a.addEventListener("timeupdate", syncDedicationPlayer);
+  a.addEventListener("loadedmetadata", syncDedicationPlayer);
+  dedicationAudio = a;
+  return a;
+}
+function startDedication(manual = false) {
+  if (!manual && (document.hidden || navigator.onLine === false || !A.paused || HIFZ?.on || (LESSON_VOICE && !LESSON_VOICE.paused) || $("#video")?.classList.contains("open"))) return;
+  if (manual) {
+    if (!A.paused) A.pause();
+    if (HIFZ?.on) hifzStop();
+    LESSON_VOICE?.pause();
+  }
+  const a = getDedicationAudio();
+  if (a.error) a.load();
+  if (a.ended || a.currentTime >= DEDICATION_DURATION - .05) try { a.currentTime=0; } catch {}
+  const id = ++dedicationAttempt;
+  dedicationRequested=true; dedicationPlaying=false; syncDedicationPlayer();
+  // If autoplay is blocked, the visible play button remains available.
+  a.play().catch(err => {
+    if (id !== dedicationAttempt) return;
+    stopDedication();
+    if (manual && err?.name !== "AbortError") toast("التلاوة مشتغلتش، جرّب تاني");
+  });
+}
+function dedicationAfterRender() {
+  syncDedicationPlayer();
+  if (dedicationLaunchSeen) return;
+  dedicationLaunchSeen = true;
+  if ($(".uq-dedication-player")) startDedication();
+}
+window.addEventListener("pagehide", () => stopDedication(true));
+
 function volIcon() { return A.muted || A.volume === 0 ? "mute" : A.volume < 0.5 ? "vol-low" : "vol"; }
 function setVolume(v, quiet) {
   v = Math.max(0, Math.min(1, v));
@@ -338,6 +413,7 @@ function cur() { return P.q[P.i]; }
 async function playList(tracks, i = 0, startAt = 0) {
   const t = tracks[i];
   if (!t) return;
+  stopDedication();
   if (t.v) return openVideo(t, tracks, i);
   rememberPosition();
   P.q = tracks; P.i = i;
@@ -345,6 +421,7 @@ async function playList(tracks, i = 0, startAt = 0) {
 }
 
 async function loadCur(autoplay, startAt = 0, switching = false) {
+  if (autoplay) stopDedication();
   const t = cur();
   if (!t) return;
   const load = ++P.load;
@@ -467,7 +544,7 @@ A.addEventListener("timeupdate", () => {
   const now = Date.now();
   if (now - lastPersist > 3000) { lastPersist = now; rememberPosition(); }
 });
-A.addEventListener("play", () => updatePlayerUI());
+A.addEventListener("play", () => { stopDedication(); updatePlayerUI(); });
 A.addEventListener("pause", () => { updatePlayerUI(); rememberPosition(); });
 A.addEventListener("seeked", rememberPosition);
 A.addEventListener("ended", () => {
@@ -960,6 +1037,7 @@ function ytSrc(id) {
   return `https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&hl=ar&cc_lang_pref=ar&color=white&origin=${o}`;
 }
 function openVideo(t, list, i) {
+  stopDedication();
   A.pause();
   const vids = list ? list.filter((x) => x.v) : [t];
   V.list = vids; V.i = Math.max(0, vids.indexOf(t));
@@ -1099,6 +1177,7 @@ async function route() {
   const parts = path.split("/").filter(Boolean).map((part) => {
     try { return decodeURIComponent(part); } catch { return part; }
   });
+  if (parts[0] && parts[0] !== "dedication") stopDedication(true);
   const view = $("#view");
   if (!META && parts[0] !== "saved") {
     ++renderToken;
@@ -1126,6 +1205,7 @@ async function route() {
     if (after) after();
     try { if (!sessionStorage.getItem("keep-scroll")) window.scrollTo(0, 0); sessionStorage.removeItem("keep-scroll"); } catch { window.scrollTo(0,0); }
     updatePlayerUI(false);
+    dedicationAfterRender();
     setTimeout(()=>{if(tok===renderToken)syncNative();},150);
   } catch (e) {
     if (tok !== renderToken) return;
@@ -1227,8 +1307,19 @@ async function home() {
 function dedicationPortrait(extra = "") {
   return `<span class="uq-dedication-portrait ${extra}"><img src="adel-elhadary.webp" alt="المرحوم عادل الحضري" width="720" height="1755" loading="eager" fetchpriority="high" decoding="async" onerror="this.hidden=true;this.parentElement.classList.add('no-photo')"></span>`;
 }
+function dedicationPlayer() {
+  return `<div class="uq-dedication-player" data-playing="no" role="group" aria-label="تلاوة الإهداء">
+    <button type="button" class="uq-dedication-play" data-act="playDedication" aria-label="تشغيل تلاوة الإهداء" aria-pressed="false">${ic("play")}</button>
+    <div class="uq-dedication-audio-copy">
+      <b>إِنَّا لِلَّهِ وَإِنَّا إِلَيْهِ رَاجِعُونَ</b>
+      <small>الشيخ محمد صديق المنشاوي</small>
+      <span class="uq-dedication-progress" aria-hidden="true"><i></i></span>
+    </div>
+    <span class="uq-dedication-meter" aria-hidden="true"><span class="uq-dedication-wave"><i></i><i></i><i></i><i></i><i></i></span><span class="uq-dedication-time" dir="ltr">0:00 / 0:24</span></span>
+  </div>`;
+}
 function dedicationCard() {
-  return `<a class="uq-dedication-card" href="#/dedication" aria-label="صدقة جارية عن روح المرحوم عادل الحضري، اقرأ الإهداء وادعُ له">
+  return `<section class="uq-dedication-card"><a class="uq-dedication-main" href="#/dedication" aria-label="صدقة جارية عن روح المرحوم عادل الحضري، اقرأ الإهداء وادعُ له">
     ${dedicationPortrait()}
     <span class="uq-dedication-copy">
       <span class="uq-dedication-kicker">صدقة جارية عن روح المرحوم</span>
@@ -1236,7 +1327,7 @@ function dedicationCard() {
       <span class="uq-dedication-blessing">رحمه الله وأسكنه فسيح جناته</span>
       <span class="uq-dedication-link">ادعُ له بالرحمة ${icSm("chev",15)}</span>
     </span>
-  </a>`;
+  </a>${dedicationPlayer()}</section>`;
 }
 function dedicationPage() {
   setTop("أثرٌ لا ينقطع");
@@ -1253,6 +1344,7 @@ function dedicationPage() {
           <span>دعاء بالرحمة والمغفرة</span>
           <p>اللهم اغفر له وارحمه، وعافه واعفُ عنه، وأكرم نُزُله، ووسّع مُدخله، ونوّر قبره، واجعله من أهل الفردوس الأعلى.</p>
         </div>
+        ${dedicationPlayer()}
         <div class="uq-tribute-actions">
           <button type="button" class="uq-tribute-share" data-act="shareDedication">${icSm("share",18)} شارك ألترا قرآن</button>
           <a class="uq-tribute-home" href="#/">${icSm("book",18)} تصفح ألترا قرآن</a>
@@ -2273,6 +2365,7 @@ function hifzBounds(c) {
 }
 
 function hifzPlay(review = false) {
+  stopDedication();
   if (HIFZ?.on) { hifzStop(); if (!review) return; }
   if (!A.paused) A.pause();
   if (review) {
@@ -2513,6 +2606,7 @@ function lessonView(node, root) {
   const steps = node.steps || [], qs = node.questions || [];
   after(() => {
     $$("[data-voice]").forEach((b) => b.onclick = () => {
+      stopDedication();
       LESSON_VOICE ||= new Audio();
       if (!A.paused) A.pause();
       LESSON_VOICE.src = `data/study-voices/${b.dataset.voice}.mp3`;
@@ -4723,6 +4817,7 @@ document.addEventListener("click", async (e) => {
     case "sleepSet": setSleep(+el.dataset.m); break;
     case "share": if (t) shareTrack(t); break;
     case "shareAyah": openAyahShare(); break;
+    case "playDedication": dedicationRequested ? stopDedication() : startDedication(true); break;
     case "shareDedication": shareLink("#/dedication", "ألترا قرآن · صدقة جارية عن روح المرحوم عادل الحضري"); break;
     case "cycleTheme": {
       if (window.UQ_ROYAL) openModal(`<h2>اختار مظهر ألترا قرآن</h2><div class="uq-theme-options">${window.UQ_ROYAL.themeOptions()}</div>`);

@@ -2,13 +2,13 @@
    Mushaf pages and fonts cached after first view. Audio is not intercepted
    (offline audio is read from the "uq-audio" cache by the page itself). */
 importScripts("offline-audio.js?v=86");
-const VERSION = "uq-shell-92";
+const VERSION = "uq-shell-93";
 // V87 carries CSS, boot catalogue and application code inside index.html.
 const SHELL = ["index.html"];
 const OPTIONAL_SHELL = [
   "manifest.webmanifest", "data/meta.json", "data/reciters.json", "prayer-reminders.json", "adhan/banna.mp3", "adhan/abdelbaset.mp3", "adhan/minshawi.mp3", "adhan/mustafa.mp3",
   "adel-elhadary.webp", "img/lattice.svg", "img/royal-quran.webp", "img/royal-mosque.webp", "img/royal-radio.webp", "img/royal-beads.webp", "fonts/Cairo-SemiBold.ttf", "img/star.svg",
-  "icons/royal-icon-192.png?v=3", "icons/royal-icon-512.png?v=3", "icons/royal-apple-touch-icon.png?v=3", "icons/royal-maskable-512.png?v=3", "data/radios.json", "data/adhan.json", "data/enigma2-v1.json",
+  "icons/royal-icon-192.png?v=3", "icons/royal-icon-512.png?v=3", "icons/royal-apple-touch-icon.png?v=3", "icons/royal-maskable-512.png?v=3", "data/radios.json", "data/adhan.json", "data/enigma2-v1.json", "dedication-recitation.m4a",
 ];
 
 function within(promise, ms) {
@@ -86,6 +86,26 @@ self.addEventListener("fetch", (e) => {
   const url = new URL(req.url);
   if(req.method==="GET"&&url.origin===location.origin&&url.pathname.endsWith("/__uq_audio_v86__/")){
     e.respondWith(UQAudio.serve(req).catch(()=>new Response(null,{status:503})));return;
+  }
+  // One small local tribute clip: handle its cached byte ranges without touching the download engine.
+  if (req.method === "GET" && url.href === new URL("dedication-recitation.m4a",self.registration.scope).href) {
+    e.respondWith((async()=>{
+      const cache = await caches.open(VERSION);
+      const full = await cache.match(url.href);
+      if (!full) {
+        const res = await fetch(req);
+        if (res.ok && res.status === 200 && !req.headers.has("range")) cache.put(url.href,res.clone()).catch(()=>{});
+        return res;
+      }
+      if (!req.headers.has("range")) return full;
+      const m = /^bytes=(\d*)-(\d*)$/.exec(req.headers.get("range"));
+      if (!m || (!m[1] && !m[2])) return fetch(req);
+      const bytes = await full.arrayBuffer(), total=bytes.byteLength;
+      const start = m[1] ? Number(m[1]) : Math.max(0,total-Number(m[2]));
+      const end = m[1] && m[2] ? Math.min(total-1,Number(m[2])) : total-1;
+      if (!Number.isFinite(start) || start>=total || end<start) return new Response(null,{status:416,headers:{"Content-Range":"bytes */"+total}});
+      return new Response(bytes.slice(start,end+1),{status:206,headers:{"Content-Type":"audio/mp4","Accept-Ranges":"bytes","Content-Length":String(end-start+1),"Content-Range":`bytes ${start}-${end}/${total}`}});
+    })().catch(()=>fetch(req)));return;
   }
   if (req.method !== "GET" || req.headers.has("range")) return;
   if (url.pathname.endsWith(".apk") || url.pathname.endsWith(".exe")) return;
