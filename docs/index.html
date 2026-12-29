@@ -4990,6 +4990,11 @@ html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-seg-tab.active {
   box-shadow: 0 4px 16px rgba(230, 198, 124, 0.16), inset 0 1px 0 rgba(255, 246, 214, 0.34);
 }
 
+/* V103: Interactive Touch Swipe on Dedication Duas */
+#uq-dua-plaque { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+#uq-dua-plaque:active { cursor: grabbing; }
+#uq-dua-text, #uq-dua-label { will-change: transform, opacity; }
+
 </style>
 <!-- UQ-INLINE-STYLE:END -->
 </head>
@@ -7390,6 +7395,62 @@ function dedicationPage() {
   const dots = DEDICATION_DUAS.map((_, i) =>
     `<button type="button" class="uq-dua-dot${i === dedicationDuaIdx ? " active" : ""}" data-act="pickDedicationDua" data-idx="${i}" aria-label="دعاء ${i + 1}" aria-selected="${i === dedicationDuaIdx}"></button>`
   ).join("");
+  after(() => {
+    const box = $("#uq-dua-plaque");
+    if (!box || box.dataset.swipeReady) return;
+    box.dataset.swipeReady = "1";
+    let sx = 0, sy = 0, dx = 0, active = false, horiz = false;
+    const textEl = () => $("#uq-dua-text");
+    const lblEl = () => $("#uq-dua-label");
+    const setDrag = (px, instant) => {
+      const t = textEl(), l = lblEl();
+      const tr = instant ? "none" : "transform .24s cubic-bezier(.22,1,.36,1), opacity .24s ease";
+      const op = px ? String(Math.max(0.45, 1 - Math.abs(px) / 220)) : "";
+      const tf = px ? `translateX(${px}px)` : "";
+      if (t) { t.style.transition = tr; t.style.transform = tf; t.style.opacity = op; }
+      if (l) { l.style.transition = tr; l.style.transform = tf; l.style.opacity = op; }
+    };
+    box.addEventListener("touchstart", (e) => {
+      if (e.target.closest("button, a")) return;
+      const t = e.touches[0];
+      if (!t) return;
+      sx = t.clientX; sy = t.clientY; dx = 0; active = true; horiz = false;
+    }, { passive: true });
+    box.addEventListener("touchmove", (e) => {
+      if (!active) return;
+      const t = e.touches[0];
+      if (!t) return;
+      const mx = t.clientX - sx, my = t.clientY - sy;
+      if (!horiz && Math.abs(mx) > 10 && Math.abs(mx) > Math.abs(my) * 1.15) horiz = true;
+      if (horiz) {
+        dx = mx;
+        setDrag(Math.max(-75, Math.min(75, dx * 0.34)), true);
+      }
+    }, { passive: true });
+    const finish = () => {
+      if (!active) return;
+      active = false;
+      const moved = dx; dx = 0;
+      setDrag(0, false);
+      if (horiz && Math.abs(moved) >= 34) {
+        dedicationShiftDua(moved > 0 ? 1 : -1);
+      }
+      horiz = false;
+    };
+    box.addEventListener("touchend", finish, { passive: true });
+    box.addEventListener("touchcancel", () => { active = false; horiz = false; dx = 0; setDrag(0, false); }, { passive: true });
+    let mx0 = 0, mdown = false;
+    box.addEventListener("mousedown", (e) => {
+      if (e.target.closest("button, a")) return;
+      mx0 = e.clientX; mdown = true;
+    });
+    box.addEventListener("mouseup", (e) => {
+      if (!mdown) return;
+      mdown = false;
+      const diff = e.clientX - mx0;
+      if (Math.abs(diff) >= 42) dedicationShiftDua(diff > 0 ? 1 : -1);
+    });
+  });
   return `<section class="uq-dedication-page uq-sanctuary-v4" aria-labelledby="uq-tribute-title">
     <div class="uq-lg-ambient" aria-hidden="true">
       <div class="uq-lg-photo"></div>
