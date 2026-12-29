@@ -10639,58 +10639,6 @@ function pollNativeDownloads(){
   clearTimeout(nativePollT);
   nativePollT=setTimeout(pollNativeDownloads,[...offlineJobs.values()].some(j=>j.native&&["active","queued","paused"].includes(j.state))?2200:15000);
 }
-(async function boot(){
-  // Saved files do not depend on any network catalogue.
-  if(history.state?.sheet||history.state?.video){try{history.replaceState(null,"");}catch{}}
-  if(NATIVE_OFFLINE){setTimeout(pollNativeDownloads,location.hash.startsWith("#/saved")?0:450);document.addEventListener("visibilitychange",pollNativeDownloads);}
-  const offlineTask=new Promise(resolve=>setTimeout(resolve,150)).then(()=>refreshOfflineTracks(true)).then(()=>{updateDownloadUI();if($("#saved-audio"))redrawSavedAudio();prepareOfflineWorker().finally(runWebDownloads);}).catch(console.warn);
-  if(/^#\/saved(?:[/?]|$)/.test(location.hash))route();
-  try{
-    function embedded(id) {
-      try { return JSON.parse(document.getElementById(id)?.textContent || "null"); } catch { return null; }
-    }
-    const meta=embedded("uq-meta"), reciters=embedded("uq-reciters"), extra=embedded("uq-extra");
-    if (meta?.chapters?.length===114 && Array.isArray(reciters)) {
-      META=meta;RECITERS=reciters;
-    } else {
-      [META,RECITERS]=await Promise.all([getJSON("data/meta.json",8000),getJSON("data/reciters.json",8000)]);
-    }
-    RECITERS.forEach(r=>{RIDX[r[0]]=r;});
-    migrateShortAdhan();
-    let initialExtra=extra;
-    if (!initialExtra) { try { initialExtra=JSON.parse(localStorage.getItem("uq-catalog-extra")||"null"); } catch {} }
-    if(initialExtra?.schema===1)mergeWebsiteContent(initialExtra);
-    else {
-      const refresh=()=>getJSON("data/enigma2-v1.json",5000).then(content=>{
-        if(content?.schema!==1)return;
-        try{localStorage.setItem("uq-catalog-extra",JSON.stringify(content));}catch{}
-        mergeWebsiteContent(content);
-      }).catch(()=>{});
-      const directReader=/^#\/r\/(\d+)/.exec(location.hash);
-      if(directReader&&!RIDX[+directReader[1]])await refresh();
-      else setTimeout(refresh,750);
-    }
-    await route();
-    setTimeout(()=>{if(navigator.onLine!==false)visitors();},1800);
-  }catch(error){
-    console.error(error);
-    if(/^#\/saved(?:[/?]|$)/.test(location.hash)){if(!$("#saved-audio"))route();}
-    else showStartupError();
-  }
-  await offlineTask;
-})().catch(error=>{console.error(error);if($("#uq-startup"))showStartupError();});
-
-if ("serviceWorker" in navigator && window.isSecureContext) {
-  navigator.serviceWorker.addEventListener("message", (event) => {
-    const destination = event.data?.reminderRoute;
-    if (typeof destination === "string" && /^#\/prayer(?:\/|$)/.test(destination)) location.hash = destination;
-  });
-  // Updates take effect on the next launch, not during browsing/listening/downloading.
-  navigator.serviceWorker.addEventListener("controllerchange",prepareOfflineWorker);
-}
-})();
-
-
 /* ---------------- ROYAL V95: WAKE LOCK, NIGHT DIMMER, MOODS, RECITER SWITCHER, NOTES, HIFZ REVIEW, ZAKAT ---------------- */
 let UQ_WAKE_LOCK = null;
 async function setWakeLock(on) {
@@ -10907,6 +10855,57 @@ function zakatPage() {
       <div class="btn-row" style="justify-content:center;margin-top:10px"><a class="chip" href="#/lib/33">فتاوى وأحكام الزكاة</a></div>
     </section>`;
 }
+
+(async function boot(){
+  // Saved files do not depend on any network catalogue.
+  if(history.state?.sheet||history.state?.video){try{history.replaceState(null,"");}catch{}}
+  if(NATIVE_OFFLINE){setTimeout(pollNativeDownloads,location.hash.startsWith("#/saved")?0:450);document.addEventListener("visibilitychange",pollNativeDownloads);}
+  const offlineTask=new Promise(resolve=>setTimeout(resolve,150)).then(()=>refreshOfflineTracks(true)).then(()=>{updateDownloadUI();if($("#saved-audio"))redrawSavedAudio();prepareOfflineWorker().finally(runWebDownloads);}).catch(console.warn);
+  if(/^#\/saved(?:[/?]|$)/.test(location.hash))route();
+  try{
+    function embedded(id) {
+      try { return JSON.parse(document.getElementById(id)?.textContent || "null"); } catch { return null; }
+    }
+    const meta=embedded("uq-meta"), reciters=embedded("uq-reciters"), extra=embedded("uq-extra");
+    if (meta?.chapters?.length===114 && Array.isArray(reciters)) {
+      META=meta;RECITERS=reciters;
+    } else {
+      [META,RECITERS]=await Promise.all([getJSON("data/meta.json",8000),getJSON("data/reciters.json",8000)]);
+    }
+    RECITERS.forEach(r=>{RIDX[r[0]]=r;});
+    migrateShortAdhan();
+    let initialExtra=extra;
+    if (!initialExtra) { try { initialExtra=JSON.parse(localStorage.getItem("uq-catalog-extra")||"null"); } catch {} }
+    if(initialExtra?.schema===1)mergeWebsiteContent(initialExtra);
+    else {
+      const refresh=()=>getJSON("data/enigma2-v1.json",5000).then(content=>{
+        if(content?.schema!==1)return;
+        try{localStorage.setItem("uq-catalog-extra",JSON.stringify(content));}catch{}
+        mergeWebsiteContent(content);
+      }).catch(()=>{});
+      const directReader=/^#\/r\/(\d+)/.exec(location.hash);
+      if(directReader&&!RIDX[+directReader[1]])await refresh();
+      else setTimeout(refresh,750);
+    }
+    await route();
+    setTimeout(()=>{if(navigator.onLine!==false)visitors();},1800);
+  }catch(error){
+    console.error(error);
+    if(/^#\/saved(?:[/?]|$)/.test(location.hash)){if(!$("#saved-audio"))route();}
+    else showStartupError();
+  }
+  await offlineTask;
+})().catch(error=>{console.error(error);if($("#uq-startup"))showStartupError();});
+
+if ("serviceWorker" in navigator && window.isSecureContext) {
+  navigator.serviceWorker.addEventListener("message", (event) => {
+    const destination = event.data?.reminderRoute;
+    if (typeof destination === "string" && /^#\/prayer(?:\/|$)/.test(destination)) location.hash = destination;
+  });
+  // Updates take effect on the next launch, not during browsing/listening/downloading.
+  navigator.serviceWorker.addEventListener("controllerchange",prepareOfflineWorker);
+}
+})();
 
 </script>
 <!-- UQ-INLINE-JS:END -->
