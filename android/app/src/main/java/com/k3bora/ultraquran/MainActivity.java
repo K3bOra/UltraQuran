@@ -328,6 +328,18 @@ public class MainActivity extends Activity {
         a.runOnUiThread(() -> a.web.evaluateJavascript("window.__nativeCmd&&window.__nativeCmd(" + Bridge.quote(cmd) + ")", null));
     }
 
+    /** Keeps the screen awake while reading the Mushaf. */
+    static void setKeepScreenOn(boolean on) {
+        MainActivity a = current.get();
+        if (a == null) return;
+        a.runOnUiThread(() -> {
+            try {
+                if (on) a.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else if (a.fullView == null) a.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            } catch (Exception ignored) { }
+        });
+    }
+
     /** Syncs Android status/navigation bar colors with the active web theme. */
     static void setSystemBarColor(String hex, boolean lightBar) {
         MainActivity a = current.get();
