@@ -1,0 +1,60 @@
+"""Run against the built shell (python -m http.server in docs) with local synthetic audio bytes.
+Does not use real recordings, hit external services, or remove existing downloads."""
+from playwright.sync_api import sync_playwright
+import os
+with sync_playwright() as p:
+ b=p.chromium.launch(executable_path=os.environ.get("CHROMIUM"),args=["--no-sandbox","--autoplay-policy=no-user-gesture-required","--use-fake-device-for-media-stream","--use-fake-ui-for-media-stream"],headless=True)
+ ctx=b.new_context(permissions=["microphone"], viewport={"width":390,"height":844})
+ page=ctx.new_page(); errors=[]
+ page.on("pageerror",lambda e:errors.append(str(e)))
+ page.route("**/*",lambda r:r.continue_() if "127.0.0.1:8765" in r.request.url else r.abort())
+ page.goto("http://127.0.0.1:8765/#/",wait_until="domcontentloaded")
+ page.wait_for_selector(".home",timeout=15000)
+ assert "عادل الحضري" in page.locator("#view").inner_text()
+ page.wait_for_function("navigator.serviceWorker.controller !== null",timeout=15000)
+ # 15 independent chunks plus legacy recording; simulated corruption is detected.
+ data=page.evaluate("""async ()=>{
+ const base=location.origin+"/test-audio-";let tracks=[];
+ for(let i=0;i<15;i++){
+   const u=base+i+".mp3";
+   const buf=new Uint8Array(i===0?UQAudio.CHUNK_SIZE+300:1000+i);
+   buf.fill(i+12);
+   const t=await UQAudio.write(u,{u,t:"سورة اختبار "+i,s:"قارئ اختبار "+(i%3)},new Response(buf,{headers:{"Content-Type":"audio/mpeg","Content-Length":String(buf.length)}}));
+   tracks.push(t);
+ }
+ const old=base+"old.mp3"; await (await caches.open("uq-audio")).put(old,new Response(new Uint8Array(75),{headers:{"Content-Type":"audio/mpeg","Content-Length":"75"}}));
+ const t=tracks[0],ok=await UQAudio.verify(t);
+ const r=await UQAudio.serve(new Request(UQAudio.mediaURL(t.u),{headers:{Range:"bytes=2097148-2097156"}}));
+ const bytes=new Uint8Array(await r.arrayBuffer());
+ const cache=await caches.open(UQAudio.CHUNKS);
+ const key=UQAudio.chunkURL(t.chunkId,1);const res=await cache.match(key);const snapshot=await res.arrayBuffer();
+ await cache.put(key,new Response(new Uint8Array(300)));
+ const rejected=!(await UQAudio.verify(t));await cache.put(key,new Response(snapshot));
+ return {ok,rejected,range:r.status,length:bytes.length,correct:bytes.every(x=>x===12),count:(await (await caches.open(UQAudio.INDEX)).keys()).length};
+ }""")
+ assert data==dict(ok=True,rejected=True,range=206,length=9,correct=True,count=15),data
+ page.reload(wait_until="domcontentloaded");page.wait_for_selector(".home")
+ for route,title in [("tools","صحة التطبيق"),("saved/downloads","خيارات التحميل الذكي"),("health","فحص المحفوظات"),("packs","حفظ الحزمة"),("topics/0","الصبر"),("stats","دقيقة استماع"),("practice","ابدأ التسجيل"),("myradio","استماع متتابع")]:
+  page.evaluate("(h)=>location.hash='#/'+h",route)
+  page.wait_for_function("(value)=>document.querySelector('#view')?.innerText.includes(value)",arg=title,timeout=10000)
+  print("PASS",route)
+ page.evaluate("location.hash='#/saved'")
+ page.wait_for_selector(".saved-reader-card",timeout=15000)
+ assert page.locator(".saved-reader-card").count()==4,page.locator(".saved-reader-card").count()
+ ctx.set_offline(True)
+ page.reload(wait_until="domcontentloaded");page.wait_for_selector(".saved-reader-card",timeout=15000)
+ assert page.locator(".saved-reader-card").count()==4
+ assert not errors, errors
+ print("PASS offline reopen: 15 new recordings + 1 legacy; checksum & cross-chunk range; primary routes")
+ ctx.set_offline(False)
+ page.evaluate("location.hash='#/health'");page.wait_for_selector("#uq105-check")
+ page.click("#uq105-check");page.wait_for_function("document.querySelector('#uq105-health-result').innerText.includes('لم يُحذف')")
+ print("PASS",page.locator("#uq105-health-result").inner_text())
+ page.evaluate("location.hash='#/practice'");page.wait_for_selector("#uq105-record")
+ page.click("#uq105-record");page.wait_for_function("!document.querySelector('#uq105-stop-record').disabled",timeout=10000)
+ page.wait_for_timeout(1200);page.click("#uq105-stop-record");page.wait_for_function("!document.querySelector('#uq105-record-player').hidden",timeout=10000)
+ page.click("#uq105-record-delete")
+ assert page.locator("#uq105-record-player").is_hidden()
+ print("PASS local microphone record/stop/delete")
+ assert not errors,errors
+ b.close()
