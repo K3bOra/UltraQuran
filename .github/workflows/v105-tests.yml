@@ -1,0 +1,41 @@
+name: UltraQuran offline regressions
+on:
+  push:
+    paths:
+      - 'docs/**'
+      - 'tools/**'
+      - '.github/workflows/v105-tests.yml'
+  pull_request:
+    paths:
+      - 'docs/**'
+      - 'tools/**'
+      - '.github/workflows/v105-tests.yml'
+permissions:
+  contents: read
+jobs:
+  browser-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Check syntax and offline storage
+        run: |
+          node --check docs/app.js
+          node --check docs/sw.js
+          node --check docs/offline-audio.js
+          node tools/offline-v105.cjs
+      - name: Install test browser
+        run: |
+          pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Run offline browser tests
+        run: |
+          python -m http.server 8765 --directory docs > /tmp/uq-server.log 2>&1 &
+          for i in {1..30}; do curl --fail -s http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          python tools/browser-v105.py
