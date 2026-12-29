@@ -1475,7 +1475,8 @@ const DEDICATION_DUAS = [
   { label: "دعاء بالقرآن والأثر الباقي", text: "اللهم اجعل القرآن العظيم رفيقًا له في قبره، وشفيعًا له يوم يلقاك، واكتب له أجر كل حرفٍ يُتلى في هذا العمل إلى يوم الدين." },
   { label: "دعاء بالجمع في الفردوس الأعلى", text: "اللهم أبدله دارًا خيرًا من داره، وأهلًا خيرًا من أهله، واجمعنا به في مستقرّ رحمتك بغير حسابٍ ولا سابقة عذاب." }
 ];
-const DEDICATION_COUNTER_BASE = "https://api.counterapi.dev/v1/ultraquran-adel-elhadary/dua";
+const DEDICATION_ABACUS_GET = "https://abacus.jasoncameron.dev/get/ultraquran-k3bora/adel-dua";
+const DEDICATION_ABACUS_HIT = "https://abacus.jasoncameron.dev/hit/ultraquran-k3bora/adel-dua";
 let dedicationDuaIdx = 0;
 let dedicationLastPray = 0;
 
@@ -1484,32 +1485,38 @@ function dedicationToAr(n) {
 }
 function dedicationGetCachedCount() {
   try {
-    const v = parseInt(localStorage.getItem("uq_dedication_global_count_v1") || "0", 10);
+    const v = parseInt(localStorage.getItem("uq_dedication_abacus_v1") || "0", 10);
     return Number.isFinite(v) && v >= 0 ? v : 0;
   } catch { return 0; }
 }
-function dedicationSetCountUI(val) {
+function dedicationSetCountUI(val, pop = false) {
   const num = Math.max(0, Number(val) || 0);
-  try { localStorage.setItem("uq_dedication_global_count_v1", String(num)); } catch {}
+  try { localStorage.setItem("uq_dedication_abacus_v1", String(num)); } catch {}
   const el = $("#uq-dua-global-count");
-  if (el) el.textContent = dedicationToAr(num);
+  if (el) {
+    el.textContent = dedicationToAr(num);
+    if (pop) {
+      el.classList.remove("is-pop");
+      void el.offsetWidth;
+      el.classList.add("is-pop");
+      setTimeout(() => el.classList.remove("is-pop"), 280);
+    }
+  }
 }
 async function dedicationLoadCount() {
   const cached = dedicationGetCachedCount();
   if (cached > 0) dedicationSetCountUI(cached);
   try {
-    const res = await fetch(DEDICATION_COUNTER_BASE, { cache: "no-store" });
+    const res = await fetch(DEDICATION_ABACUS_GET, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      if (data && typeof data.count === "number" && data.count >= 0) {
-        dedicationSetCountUI(Math.max(data.count, cached));
+      if (data && typeof data.value === "number" && data.value >= 0) {
+        dedicationSetCountUI(data.value);
+        return;
       }
-    } else if (cached === 0) {
-      dedicationSetCountUI(0);
     }
-  } catch {
-    if (cached === 0) dedicationSetCountUI(0);
-  }
+  } catch {}
+  if (cached === 0) dedicationSetCountUI(0);
 }
 function dedicationUpdateDuaUI() {
   const item = DEDICATION_DUAS[dedicationDuaIdx] || DEDICATION_DUAS[0];
@@ -1540,10 +1547,10 @@ function dedicationPickDua(i) {
 }
 async function dedicationPray() {
   const now = Date.now();
-  if (now - dedicationLastPray < 900) return;
+  if (now - dedicationLastPray < 850) return;
   dedicationLastPray = now;
   const optimistic = dedicationGetCachedCount() + 1;
-  dedicationSetCountUI(optimistic);
+  dedicationSetCountUI(optimistic, true);
   const plaque = $("#uq-dua-plaque");
   if (plaque) {
     plaque.classList.remove("is-blessed");
@@ -1551,13 +1558,13 @@ async function dedicationPray() {
     plaque.classList.add("is-blessed");
     setTimeout(() => plaque.classList.remove("is-blessed"), 1100);
   }
-  toast("تقبّل الله دعاءك وجعله نورًا له");
+  toast("تقبّل الله دعاءك، وجعله نورًا له في قبره");
   try {
-    const res = await fetch(DEDICATION_COUNTER_BASE + "/up", { cache: "no-store" });
+    const res = await fetch(DEDICATION_ABACUS_HIT, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      if (data && typeof data.count === "number" && data.count >= 0) {
-        dedicationSetCountUI(Math.max(data.count, optimistic));
+      if (data && typeof data.value === "number" && data.value >= 0) {
+        dedicationSetCountUI(data.value, false);
       }
     }
   } catch {}
@@ -1602,39 +1609,52 @@ function dedicationPage() {
   const dots = DEDICATION_DUAS.map((_, i) =>
     `<button type="button" class="uq-dua-dot${i === dedicationDuaIdx ? " active" : ""}" data-act="pickDedicationDua" data-idx="${i}" aria-label="دعاء ${i + 1}" aria-selected="${i === dedicationDuaIdx}"></button>`
   ).join("");
-  return `<section class="uq-dedication-page uq-sanctuary-v2" aria-labelledby="uq-tribute-title">
-    <div class="uq-sanctuary-light" aria-hidden="true"></div>
-    <div class="uq-sanctuary-header">
-      <span class="uq-sanctuary-eyebrow">ألترا قرآن · إهداء وصدقة جارية</span>
-      <div class="uq-dedication-heading"><span>أثرٌ لا ينقطع</span></div>
-      <div class="uq-sanctuary-rule" aria-hidden="true"></div>
+  return `<section class="uq-dedication-page uq-sanctuary-v4" aria-labelledby="uq-tribute-title">
+    <div class="uq-lg-ambient" aria-hidden="true">
+      <div class="uq-lg-photo"></div>
+      <div class="uq-lg-orb uq-lg-orb-1"></div>
+      <div class="uq-lg-orb uq-lg-orb-2"></div>
+      <div class="uq-lg-orb uq-lg-orb-3"></div>
     </div>
-    <div class="uq-tribute-content">
-      <div class="uq-mihrab-mat">
-        ${dedicationPortrait("uq-dedication-large")}
-      </div>
-      <div class="uq-tribute-text">
-        <span class="uq-dedication-kicker">صدقة جارية عن روح المرحوم</span>
-        <h2 id="uq-tribute-title">عادل الحضري</h2>
-        <p class="uq-dedication-blessing">رحمه الله وأسكنه فسيح جناته</p>
-        <p class="uq-tribute-message">أُهدي هذا العمل إلى روحه، رجاءً أن يكون كل حرف يُتلى، وكل علم يُنتفع به، نورًا له وأجرًا لا ينقطع.</p>
-        <div class="uq-verse-plaque">
-          <p class="uq-verse-arabic">﴿ إِنَّا نَحْنُ نُحْيِي الْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا وَآثَارَهُمْ ﴾</p>
-          <span class="uq-verse-ref">سورة يس · الآية ١٢</span>
-        </div>
-        <div class="uq-tribute-dua uq-dua-plaque" id="uq-dua-plaque">
-          <div class="uq-dua-top">
-            <span id="uq-dua-label">${cur.label}</span>
-            <div class="uq-dua-arrows">
-              <button type="button" class="uq-dua-arrow" data-act="prevDedicationDua" aria-label="الدعاء السابق">${icSm("chev",14)}</button>
-              <button type="button" class="uq-dua-arrow uq-dua-arrow-next" data-act="nextDedicationDua" aria-label="الدعاء التالي">${icSm("chev",14)}</button>
-            </div>
+    <div class="uq-lg-stack">
+      <div class="uq-lg-card uq-lg-hero">
+        <div class="uq-lg-crown"><span class="uq-lg-crown-dot" aria-hidden="true"></span><span>أثرٌ لا ينقطع · صدقة جارية</span></div>
+        <div class="uq-lg-mihrab-ring">
+          <div class="uq-lg-mihrab-bezel">
+            ${dedicationPortrait("uq-dedication-large")}
           </div>
-          <p id="uq-dua-text">${cur.text}</p>
-          <div class="uq-dua-dots" role="tablist" aria-label="أدعية مأثورة">${dots}</div>
-          <button type="button" class="uq-tribute-ameen" data-act="prayDedication">آمين · دعوتُ له بالرحمة</button>
-          <p class="uq-dua-global-meta">إجمالي من دعوا له عبر الموقع: <strong id="uq-dua-global-count">${dedicationToAr(cachedCount)}</strong> دعوة</p>
         </div>
+        <span class="uq-dedication-kicker">عن روح المرحوم</span>
+        <h2 id="uq-tribute-title">عادل الحضري</h2>
+        <div class="uq-lg-blessing-row"><i aria-hidden="true"></i><p class="uq-dedication-blessing">رحمه الله وأسكنه فسيح جناته</p><i aria-hidden="true"></i></div>
+        <p class="uq-tribute-message">أُهدي هذا العمل إلى روحه، رجاءً أن يكون كل حرف يُتلى، وكل علم يُنتفع به، نورًا له وأجرًا لا ينقطع.</p>
+      </div>
+
+      <div class="uq-lg-card uq-verse-plaque">
+        <p class="uq-verse-arabic">﴿ إِنَّا نَحْنُ نُحْيِي الْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا وَآثَارَهُمْ ﴾</p>
+        <span class="uq-verse-ref">سورة يس · الآية ١٢</span>
+      </div>
+
+      <div class="uq-lg-card uq-tribute-dua uq-dua-plaque" id="uq-dua-plaque">
+        <div class="uq-live-counter-pill">
+          <span class="uq-pulse-dot" aria-hidden="true"></span>
+          <span>دعا له بالرحمة عبر الموقع</span>
+          <strong id="uq-dua-global-count">${dedicationToAr(cachedCount)}</strong>
+          <span>دعوة</span>
+        </div>
+        <div class="uq-dua-top">
+          <span id="uq-dua-label">${cur.label}</span>
+          <div class="uq-dua-arrows">
+            <button type="button" class="uq-dua-arrow" data-act="prevDedicationDua" aria-label="الدعاء السابق">${icSm("chev",14)}</button>
+            <button type="button" class="uq-dua-arrow uq-dua-arrow-next" data-act="nextDedicationDua" aria-label="الدعاء التالي">${icSm("chev",14)}</button>
+          </div>
+        </div>
+        <p id="uq-dua-text">${cur.text}</p>
+        <div class="uq-dua-dots" role="tablist" aria-label="أدعية مأثورة">${dots}</div>
+        <button type="button" class="uq-tribute-ameen" data-act="prayDedication">آمين · دعوتُ له بالرحمة</button>
+      </div>
+
+      <div class="uq-lg-card uq-lg-audio-card">
         ${dedicationPlayer()}
         <div class="uq-tribute-actions">
           <button type="button" class="uq-tribute-share" data-act="openDedicationCard">${icSm("share",17)} مشاركة بطاقة الدعاء</button>

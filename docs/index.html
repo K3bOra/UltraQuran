@@ -3738,175 +3738,326 @@ html[data-theme] .top {
   margin-bottom: 12px;
 }
 
-
 /* ==========================================================================
-   Royal Sanctuary V97 — Museum-Grade Dedication Page (#/dedication)
-   Scoped strictly to .uq-dedication-page.uq-sanctuary-v2 & share modal card
+   Royal Sanctuary V99 — True Liquid Glass Dedication Page (#/dedication)
    ========================================================================== */
-.uq-dedication-page.uq-sanctuary-v2 {
-  max-width: 560px;
-  margin: 12px auto 28px;
-  padding: 28px 20px 24px;
-  border-radius: 30px;
-  background: linear-gradient(180deg, rgba(22, 21, 19, 0.95) 0%, rgba(13, 13, 15, 0.98) 58%, rgba(10, 10, 12, 1) 100%);
-  border: 1px solid rgba(222, 190, 126, 0.18);
-  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 248, 232, 0.12);
+.uq-dedication-page.uq-sanctuary-v4 {
+  position: relative;
+  max-width: 520px;
+  margin: 8px auto 34px;
+  padding: 0;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  overflow: visible;
 }
-.uq-dedication-page.uq-sanctuary-v2::before {
-  display: none;
+.uq-dedication-page.uq-sanctuary-v4::before,
+.uq-dedication-page.uq-sanctuary-v4::after {
+  display: none !important;
 }
-.uq-dedication-page.uq-sanctuary-v2::after {
-  display: none;
+
+/* Luminous Refractive Ambient Backdrop (active only on #/dedication) */
+.uq-lg-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #0c0906;
 }
-.uq-sanctuary-light {
+.uq-lg-photo {
   position: absolute;
-  top: -48px;
+  inset: -12%;
+  background-image: url("adel-elhadary.webp");
+  background-size: cover;
+  background-position: center 22%;
+  filter: blur(58px) saturate(1.45) brightness(0.66);
+  opacity: 0.34;
+  transform: scale(1.12);
+}
+.uq-lg-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(68px);
+  animation: uqLgDrift 16s ease-in-out infinite alternate;
+}
+.uq-lg-orb-1 {
+  width: 340px;
+  height: 340px;
+  top: -70px;
   left: 50%;
   transform: translateX(-50%);
-  width: 340px;
-  height: 250px;
-  background: radial-gradient(ellipse at center, rgba(226, 195, 130, 0.16) 0%, rgba(226, 195, 130, 0.04) 48%, transparent 74%);
-  pointer-events: none;
-  z-index: 0;
+  background: rgba(236, 184, 86, 0.52);
 }
-.uq-sanctuary-header,
-.uq-sanctuary-v2 .uq-tribute-content {
+.uq-lg-orb-2 {
+  width: 300px;
+  height: 300px;
+  top: 38%;
+  right: -90px;
+  background: rgba(168, 108, 34, 0.44);
+  animation-delay: -5s;
+  animation-duration: 19s;
+}
+.uq-lg-orb-3 {
+  width: 320px;
+  height: 320px;
+  bottom: -60px;
+  left: -80px;
+  background: rgba(94, 62, 24, 0.48);
+  animation-delay: -9s;
+  animation-duration: 21s;
+}
+@keyframes uqLgDrift {
+  0% { transform: translate(0, 0) scale(1); }
+  100% { transform: translate(20px, 26px) scale(1.08); }
+}
+
+.uq-lg-stack {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+
+/* True Floating Liquid Glass Card */
+.uq-lg-card {
+  position: relative;
+  border-radius: 28px;
+  background: linear-gradient(145deg, rgba(255, 248, 232, 0.13) 0%, rgba(255, 244, 218, 0.055) 45%, rgba(20, 15, 10, 0.28) 100%);
+  border: 1px solid rgba(255, 236, 192, 0.28);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.52), inset 0 1.5px 1px rgba(255, 252, 242, 0.38), inset 0 -1px 1px rgba(0, 0, 0, 0.28);
+  backdrop-filter: blur(28px) saturate(185%);
+  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  overflow: hidden;
+  text-align: center;
+}
+.uq-lg-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(130deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.03) 34%, transparent 56%, rgba(242, 213, 143, 0.07) 100%);
+  pointer-events: none;
+}
+.uq-lg-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 10%;
+  right: 10%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 214, 0.56), transparent);
+  pointer-events: none;
+}
+.uq-lg-card > * {
   position: relative;
   z-index: 1;
 }
-.uq-sanctuary-header {
+
+/* Card 1: Hero Glass Sanctuary */
+.uq-lg-hero {
+  border-radius: 34px;
+  padding: 26px 22px 26px;
+  background: linear-gradient(145deg, rgba(255, 250, 238, 0.17) 0%, rgba(255, 242, 212, 0.07) 48%, rgba(18, 13, 8, 0.34) 100%);
   display: flex;
   flex-direction: column;
   align-items: center;
-  text-align: center;
 }
-.uq-sanctuary-eyebrow {
-  font-size: 11.5px;
+.uq-lg-crown {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(255, 248, 232, 0.11);
+  border: 1px solid rgba(255, 236, 192, 0.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34);
+  font-size: 12px;
   font-weight: 700;
-  color: #d3b068;
-  letter-spacing: 0.4px;
-  margin-bottom: 4px;
+  color: #fff5d6;
+  margin-bottom: 22px;
 }
-.uq-sanctuary-v2 .uq-dedication-heading {
-  margin-bottom: 8px;
-  gap: 0;
-  color: #f2dca6;
-  font: 700 30px/1.6 var(--quran);
+.uq-lg-crown-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f2d58f;
+  box-shadow: 0 0 10px #f2d58f;
 }
-.uq-sanctuary-rule {
-  width: 72px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #d3b068, transparent);
-  opacity: 0.75;
-  margin-bottom: 20px;
+.uq-lg-mihrab-ring {
+  padding: 8px;
+  border-radius: 136px 136px 28px 28px;
+  background: linear-gradient(145deg, rgba(255, 252, 242, 0.24), rgba(255, 244, 214, 0.06));
+  border: 1px solid rgba(255, 244, 214, 0.54);
+  box-shadow: 0 26px 60px rgba(0, 0, 0, 0.48), 0 0 50px rgba(236, 184, 86, 0.28), inset 0 1.5px 1px rgba(255, 255, 255, 0.5);
+  margin-bottom: 22px;
 }
-.uq-sanctuary-v2 .uq-tribute-content {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 18px;
-  text-align: center;
+.uq-lg-mihrab-bezel {
+  position: relative;
+  width: 204px;
+  height: 246px;
+  padding: 3.5px;
+  border-radius: 128px 128px 22px 22px;
+  background: linear-gradient(145deg, #fff6da 0%, #dfb867 28%, #8f6722 54%, #f5da96 80%, #a57a2e 100%);
+  overflow: hidden;
 }
-.uq-mihrab-mat {
-  width: 202px;
-  height: 242px;
-  padding: 7px;
-  border-radius: 120px 120px 22px 22px;
-  background: #0d0c0b;
-  border: 1px solid rgba(222, 190, 126, 0.38);
-  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.52), 0 0 0 5px rgba(211, 176, 104, 0.05), inset 0 1px 0 rgba(255, 248, 232, 0.16);
+.uq-lg-mihrab-bezel::after {
+  content: "";
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 42%, rgba(255, 253, 240, 0.5) 50%, transparent 58%);
+  transform: translateX(-120%);
+  animation: uqGoldSweep 7s ease-in-out infinite;
+  pointer-events: none;
 }
-.uq-sanctuary-v2 .uq-dedication-large {
+@keyframes uqGoldSweep {
+  0%, 70% { transform: translateX(-120%); }
+  100% { transform: translateX(120%); }
+}
+.uq-sanctuary-v4 .uq-dedication-large {
+  position: relative;
+  z-index: 1;
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
-  border-radius: 113px 113px 16px 16px;
+  border-radius: 124px 124px 19px 19px;
   border: none;
-  box-shadow: inset 0 -20px 28px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 -22px 30px rgba(0, 0, 0, 0.28), inset 0 0 0 1px rgba(255, 250, 232, 0.26);
 }
-.uq-sanctuary-v2 .uq-dedication-large img {
+.uq-sanctuary-v4 .uq-dedication-large img {
   object-position: 50% 20%;
 }
-.uq-sanctuary-v2 .uq-tribute-text .uq-dedication-kicker {
+.uq-sanctuary-v4 .uq-dedication-kicker {
   font-size: 13px;
-  font-weight: 600;
-  color: #d3b068;
+  font-weight: 700;
+  color: #f2d58f;
+  margin-bottom: 6px;
 }
-.uq-sanctuary-v2 .uq-tribute-text h2 {
-  font: 700 clamp(34px, 8vw, 44px)/1.35 var(--quran);
-  margin: 4px 0 6px;
+.uq-sanctuary-v4 h2#uq-tribute-title {
+  font: 700 clamp(38px, 9.5vw, 48px)/1.85 var(--quran);
   color: #ffffff;
+  text-shadow: 0 4px 28px rgba(0, 0, 0, 0.36);
+  margin: 0 0 10px;
 }
-.uq-sanctuary-v2 .uq-tribute-text .uq-dedication-blessing {
-  font-size: 14px;
-  color: #b3a896;
-  margin-bottom: 14px;
+.uq-lg-blessing-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
 }
-.uq-sanctuary-v2 .uq-tribute-message {
-  font-size: 14.5px;
-  color: #e7e2d9;
-  line-height: 1.95;
-  margin: 0 auto 18px;
-  max-width: 36ch;
+.uq-lg-blessing-row i {
+  width: 26px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #f2d58f);
+  opacity: 0.85;
 }
-.uq-verse-plaque {
-  width: 100%;
-  padding: 15px 16px 13px;
-  border-radius: 18px;
-  background: rgba(255, 255, 255, 0.032);
-  border: 1px solid rgba(222, 190, 126, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.1);
-  margin-bottom: 14px;
+.uq-lg-blessing-row i:last-child {
+  background: linear-gradient(270deg, transparent, #f2d58f);
 }
-.uq-verse-arabic {
-  font: 700 clamp(18px, 4.6vw, 21px)/1.85 var(--quran);
-  color: #f2dca6;
+.uq-sanctuary-v4 .uq-dedication-blessing {
+  font-size: 15px;
+  font-weight: 700;
+  color: #fff5d6;
   margin: 0;
 }
-.uq-verse-ref {
-  display: block;
-  font-size: 11.5px;
-  color: #8c8272;
-  margin-top: 5px;
-  font-weight: 600;
+.uq-sanctuary-v4 .uq-tribute-message {
+  font-size: 15px;
+  line-height: 2.0;
+  color: #f6efe2;
+  max-width: 34ch;
+  margin: 0 auto;
 }
-.uq-sanctuary-v2 .uq-dua-plaque {
-  width: 100%;
+
+/* Card 2: Floating Quranic Verse Glass Card */
+.uq-sanctuary-v4 .uq-verse-plaque {
+  padding: 20px 18px 18px;
+}
+.uq-sanctuary-v4 .uq-verse-arabic {
+  font: 700 clamp(19px, 5vw, 22px)/1.95 var(--quran);
+  color: #fff5d6;
+  margin: 0;
+}
+.uq-sanctuary-v4 .uq-verse-ref {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #d9cbb2;
+  background: rgba(255, 248, 232, 0.08);
+  border: 1px solid rgba(255, 236, 192, 0.24);
+}
+
+/* Card 3: Floating Live Global Dua Sanctuary */
+.uq-sanctuary-v4 .uq-dua-plaque {
   max-width: none;
-  padding: 17px 16px 15px;
-  border-radius: 22px;
-  background: rgba(255, 255, 255, 0.032);
-  border: 1px solid rgba(222, 190, 126, 0.16);
-  box-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.1);
-  margin: 0 0 16px;
+  margin: 0;
+  padding: 22px 18px 20px;
   transition: border-color 0.35s ease, box-shadow 0.35s ease;
 }
-.uq-sanctuary-v2 .uq-dua-plaque.is-blessed {
-  border-color: #d3b068;
-  box-shadow: 0 0 32px rgba(211, 176, 104, 0.24), inset 0 1px 0 rgba(255, 248, 232, 0.14);
+.uq-sanctuary-v4 .uq-dua-plaque.is-blessed {
+  border-color: rgba(255, 244, 214, 0.65);
+  box-shadow: 0 0 46px rgba(236, 192, 98, 0.42), 0 26px 60px rgba(0, 0, 0, 0.52), inset 0 1.5px 1px rgba(255, 252, 242, 0.45);
+}
+.uq-live-counter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(255, 248, 232, 0.11);
+  border: 1px solid rgba(255, 244, 214, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.36);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #f6efe2;
+  margin-bottom: 16px;
+}
+.uq-pulse-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #f2d58f;
+  animation: uqPulseRing 2.1s infinite;
+}
+@keyframes uqPulseRing {
+  0% { box-shadow: 0 0 0 0 rgba(242, 213, 143, 0.78); }
+  70% { box-shadow: 0 0 0 9px rgba(242, 213, 143, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(242, 213, 143, 0); }
+}
+.uq-live-counter-pill strong {
+  color: #fff5d6;
+  font-size: 16px;
+  font-weight: 800;
+  display: inline-block;
+  transition: transform 0.24s ease;
+}
+.uq-live-counter-pill strong.is-pop {
+  transform: scale(1.28);
 }
 .uq-dua-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 .uq-dua-top > span {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 700;
-  color: #d3b068;
+  color: #f2d58f;
 }
 .uq-dua-arrows {
   display: inline-flex;
   gap: 6px;
 }
 .uq-dua-arrow {
-  width: 28px;
-  height: 28px;
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  border: 1px solid rgba(222, 190, 126, 0.2);
-  background: transparent;
-  color: #b3a896;
+  border: 1px solid rgba(255, 236, 192, 0.28);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f6efe2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -3915,24 +4066,24 @@ html[data-theme] .top {
 .uq-dua-arrow-next svg {
   transform: rotate(180deg);
 }
-.uq-sanctuary-v2 .uq-dua-plaque p#uq-dua-text {
-  font: 400 clamp(19px, 4.8vw, 22px)/1.95 var(--quran);
+.uq-sanctuary-v4 .uq-dua-plaque p#uq-dua-text {
+  font: 400 clamp(20px, 5vw, 23px)/2.0 var(--quran);
   color: #ffffff;
   margin: 0;
-  min-height: 86px;
+  min-height: 96px;
   display: flex;
   align-items: center;
   justify-content: center;
   transition: opacity 0.18s ease;
 }
-.uq-sanctuary-v2 .uq-dua-plaque p#uq-dua-text.is-fading {
+.uq-sanctuary-v4 .uq-dua-plaque p#uq-dua-text.is-fading {
   opacity: 0;
 }
 .uq-dua-dots {
   display: flex;
   justify-content: center;
-  gap: 6px;
-  margin: 12px 0 14px;
+  gap: 7px;
+  margin: 12px 0 16px;
 }
 .uq-dua-dot {
   width: 6px;
@@ -3940,180 +4091,161 @@ html[data-theme] .top {
   padding: 0;
   border: none;
   border-radius: 99px;
-  background: rgba(222, 190, 126, 0.34);
+  background: rgba(255, 244, 214, 0.35);
   cursor: pointer;
   transition: all 0.25s ease;
 }
 .uq-dua-dot.active {
-  width: 22px;
-  background: #d3b068;
+  width: 24px;
+  background: #f2d58f;
 }
 .uq-tribute-ameen {
   width: 100%;
-  border: 1px solid rgba(255, 246, 224, 0.28);
-  background: linear-gradient(180deg, #e7c985 0%, #c8a256 100%);
-  color: #141007;
-  font-size: 14.5px;
+  border: 1px solid rgba(255, 252, 240, 0.58);
+  background: linear-gradient(135deg, #fae8ba 0%, #dcb25d 52%, #b58730 100%);
+  color: #1a1205;
+  font-size: 15px;
   font-weight: 800;
-  padding: 12px 16px;
-  border-radius: 14px;
+  padding: 13px 18px;
+  border-radius: 16px;
   cursor: pointer;
-  box-shadow: 0 10px 24px rgba(156, 121, 56, 0.24), inset 0 1px 0 rgba(255, 252, 242, 0.45);
+  box-shadow: 0 14px 34px rgba(186, 138, 48, 0.38), inset 0 1.5px 1px rgba(255, 255, 255, 0.68);
 }
-.uq-dua-global-meta {
-  font-size: 12px;
-  color: #9e9382;
-  margin: 10px 0 0 !important;
-  font-weight: 600;
+
+/* Card 4: Floating Liquid-Glass Audio + Actions */
+.uq-lg-audio-card {
+  padding: 18px;
 }
-.uq-dua-global-meta strong {
-  color: #f2dca6;
-  font-size: 14.5px;
-  font-weight: 800;
-  margin: 0 3px;
-}
-.uq-sanctuary-v2 .uq-dedication-player {
+.uq-sanctuary-v4 .uq-dedication-player {
   width: 100%;
-  margin: 0 0 16px;
+  margin: 0 0 15px;
   border-radius: 18px;
-  background: rgba(255, 255, 255, 0.032);
-  border: 1px solid rgba(222, 190, 126, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 236, 192, 0.22);
 }
-.uq-sanctuary-v2 .uq-tribute-actions {
+.uq-sanctuary-v4 .uq-tribute-actions {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   margin: 0;
 }
-.uq-sanctuary-v2 .uq-tribute-share {
-  background: rgba(255, 255, 255, 0.04);
-  color: #f2dca6;
-  border: 1px solid rgba(222, 190, 126, 0.36);
+.uq-sanctuary-v4 .uq-tribute-share {
+  background: rgba(242, 213, 143, 0.14);
+  color: #fff5d6;
+  border: 1px solid rgba(255, 244, 214, 0.48);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
-.uq-sanctuary-v2 .uq-tribute-home {
-  background: rgba(255, 255, 255, 0.032);
-  color: #e7e2d9;
-  border: 1px solid rgba(222, 190, 126, 0.18);
-}
-
-/* Emerald Theme */
-html[data-theme="emerald"] .uq-dedication-page.uq-sanctuary-v2 {
-  background: linear-gradient(180deg, rgba(11, 34, 28, 0.96) 0%, rgba(7, 23, 19, 0.98) 58%, rgba(5, 18, 15, 1) 100%);
-  border-color: rgba(224, 193, 128, 0.22);
-}
-html[data-theme="emerald"] .uq-mihrab-mat {
-  background: #071915;
+.uq-sanctuary-v4 .uq-tribute-home {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+  border: 1px solid rgba(255, 236, 192, 0.26);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
 }
 
-/* Light (Mushaf Parchment) Theme */
-html[data-theme="light"] .uq-dedication-page.uq-sanctuary-v2 {
-  background: linear-gradient(180deg, #fffdf9 0%, #faf5eb 60%, #f5ede0 100%) !important;
-  border-color: rgba(145, 108, 38, 0.22);
-  box-shadow: 0 22px 54px rgba(72, 52, 20, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-  color: #17130d;
+/* Emerald Theme Liquid Glass */
+html[data-theme="emerald"] .uq-lg-ambient {
+  background: #041712;
 }
-html[data-theme="light"] .uq-sanctuary-light {
-  background: radial-gradient(ellipse at center, rgba(182, 140, 62, 0.11) 0%, transparent 70%);
+html[data-theme="emerald"] .uq-lg-orb-1 {
+  background: rgba(236, 192, 98, 0.46);
 }
-html[data-theme="light"] .uq-sanctuary-v2 .uq-dedication-heading,
-html[data-theme="light"] .uq-sanctuary-v2 .uq-verse-arabic,
-html[data-theme="light"] .uq-sanctuary-v2 .uq-dua-global-meta strong {
-  color: #7d5917;
+html[data-theme="emerald"] .uq-lg-orb-2 {
+  background: rgba(20, 128, 96, 0.50);
 }
-html[data-theme="light"] .uq-sanctuary-eyebrow,
-html[data-theme="light"] .uq-sanctuary-v2 .uq-tribute-text .uq-dedication-kicker,
-html[data-theme="light"] .uq-sanctuary-v2 .uq-dua-top > span {
-  color: #9a7022;
+html[data-theme="emerald"] .uq-lg-orb-3 {
+  background: rgba(12, 84, 66, 0.52);
 }
-html[data-theme="light"] .uq-mihrab-mat {
-  background: #f2e9d8;
-  border-color: rgba(145, 108, 38, 0.4);
-  box-shadow: 0 18px 40px rgba(74, 52, 18, 0.15);
+html[data-theme="emerald"] .uq-lg-card {
+  background: linear-gradient(145deg, rgba(236, 255, 246, 0.13) 0%, rgba(210, 248, 232, 0.055) 45%, rgba(6, 28, 22, 0.30) 100%);
 }
-html[data-theme="light"] .uq-sanctuary-v2 .uq-tribute-text h2,
-html[data-theme="light"] .uq-sanctuary-v2 .uq-dua-plaque p#uq-dua-text {
-  color: #17130d;
+
+/* Light (Mushaf Parchment) Liquid Glass */
+html[data-theme="light"] .uq-lg-ambient {
+  background: #eadec8;
 }
-html[data-theme="light"] .uq-sanctuary-v2 .uq-tribute-text .uq-dedication-blessing,
-html[data-theme="light"] .uq-sanctuary-v2 .uq-tribute-message {
-  color: #463a2b;
+html[data-theme="light"] .uq-lg-photo {
+  opacity: 0.16;
 }
-html[data-theme="light"] .uq-verse-plaque,
-html[data-theme="light"] .uq-sanctuary-v2 .uq-dua-plaque,
-html[data-theme="light"] .uq-sanctuary-v2 .uq-dedication-player {
-  background: rgba(138, 102, 34, 0.05) !important;
-  border-color: rgba(145, 108, 38, 0.2);
+html[data-theme="light"] .uq-lg-orb-1 {
+  background: rgba(232, 182, 88, 0.45);
+}
+html[data-theme="light"] .uq-lg-orb-2 {
+  background: rgba(255, 250, 240, 0.85);
+}
+html[data-theme="light"] .uq-lg-orb-3 {
+  background: rgba(196, 152, 74, 0.36);
+}
+html[data-theme="light"] .uq-lg-card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.76) 0%, rgba(255, 251, 244, 0.52) 50%, rgba(244, 233, 212, 0.58) 100%) !important;
+  border-color: rgba(176, 132, 46, 0.3);
+  box-shadow: 0 20px 50px rgba(84, 58, 18, 0.14), inset 0 1.5px 1px rgba(255, 255, 255, 0.96);
+  color: #1b140a;
+}
+html[data-theme="light"] .uq-sanctuary-v4 h2#uq-tribute-title,
+html[data-theme="light"] .uq-sanctuary-v4 .uq-dua-plaque p#uq-dua-text {
+  color: #1b140a;
+  text-shadow: none;
+}
+html[data-theme="light"] .uq-sanctuary-v4 .uq-tribute-message,
+html[data-theme="light"] .uq-live-counter-pill {
+  color: #2e2315;
+}
+html[data-theme="light"] .uq-lg-crown,
+html[data-theme="light"] .uq-sanctuary-v4 .uq-dedication-blessing,
+html[data-theme="light"] .uq-sanctuary-v4 .uq-verse-arabic,
+html[data-theme="light"] .uq-live-counter-pill strong {
+  color: #6e4b0e;
+}
+html[data-theme="light"] .uq-sanctuary-v4 .uq-dedication-kicker,
+html[data-theme="light"] .uq-dua-top > span {
+  color: #9a6c1a;
 }
 html[data-theme="light"] .uq-tribute-ameen {
-  background: linear-gradient(180deg, #ad8230 0%, #8c651d 100%);
-  color: #fffcf5;
+  background: linear-gradient(135deg, #c6983e 0%, #9b701e 55%, #7c5612 100%);
+  color: #fffdf8;
 }
-html[data-theme="light"] .uq-sanctuary-v2 .uq-tribute-share {
-  background: rgba(138, 102, 34, 0.08);
-  color: #7d5917;
-  border-color: rgba(145, 108, 38, 0.4);
+html[data-theme="light"] .uq-sanctuary-v4 .uq-tribute-share {
+  background: rgba(164, 120, 38, 0.14);
+  color: #6e4b0e;
+  border-color: rgba(164, 120, 38, 0.44);
 }
-html[data-theme="light"] .uq-sanctuary-v2 .uq-tribute-home {
-  background: rgba(138, 102, 34, 0.04);
-  color: #2f271d;
-  border-color: rgba(145, 108, 38, 0.22);
+html[data-theme="light"] .uq-sanctuary-v4 .uq-tribute-home {
+  background: rgba(255, 255, 255, 0.55);
+  color: #2e2315;
+  border-color: rgba(164, 120, 38, 0.26);
 }
 
-/* Shareable Dua Card Modal */
-.uq-tribute-modal-card {
-  text-align: center;
-}
+/* Foil-Stamped Share Modal Card */
+.uq-tribute-modal-card { text-align: center; }
 .uq-tribute-plate {
-  border-radius: 20px;
-  padding: 20px 16px 16px;
-  background: radial-gradient(circle at 50% 0%, rgba(214, 179, 108, 0.14) 0%, #100f0d 55%, #09090b 100%);
-  border: 1px solid rgba(222, 190, 126, 0.34);
+  border-radius: 22px;
+  padding: 22px 16px 18px;
+  background: radial-gradient(ellipse at 50% 0%, rgba(236, 192, 98, 0.28) 0%, rgba(18, 13, 8, 0.92) 55%, #090705 100%);
+  border: 1px solid rgba(255, 236, 192, 0.45);
   color: #ffffff;
   margin-bottom: 14px;
 }
 .uq-tribute-plate-arch {
-  width: 84px;
-  height: 102px;
-  margin: 0 auto 10px;
-  padding: 4px;
-  border-radius: 56px 56px 12px 12px;
-  background: #0c0b0a;
-  border: 1px solid rgba(222, 190, 126, 0.55);
+  width: 88px;
+  height: 106px;
+  margin: 0 auto 12px;
+  padding: 3px;
+  border-radius: 60px 60px 14px 14px;
+  background: linear-gradient(145deg, #fff6da 0%, #dfb867 28%, #8f6722 54%, #f5da96 80%, #a57a2e 100%);
 }
 .uq-tribute-plate-arch img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: 50% 20%;
-  border-radius: 52px 52px 9px 9px;
+  border-radius: 56px 56px 11px 11px;
   display: block;
 }
-.uq-tribute-plate-kicker {
-  display: block;
-  font-size: 11px;
-  color: #d3b068;
-  font-weight: 700;
-}
-.uq-tribute-plate h3 {
-  font: 700 26px/1.35 var(--quran);
-  color: #ffffff;
-  margin: 3px 0 8px;
-}
-.uq-tribute-plate-dua {
-  font: 400 17px/1.85 var(--quran);
-  color: #ece6db;
-  margin: 0 0 10px;
-}
-.uq-tribute-plate-brand {
-  font-size: 11px;
-  color: #a89572;
-  font-weight: 600;
-}
-.uq-tribute-modal-actions {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 8px;
-}
+.uq-tribute-plate-kicker { display: block; font-size: 11.5px; color: #dfb867; font-weight: 700; }
+.uq-tribute-plate h3 { font: 700 28px/1.7 var(--quran); color: #fff5d6; margin: 2px 0 6px; }
+.uq-tribute-plate-dua { font: 400 17.5px/1.9 var(--quran); color: #f4ecde; margin: 0 0 12px; }
+.uq-tribute-plate-brand { font-size: 11px; color: #bda372; font-weight: 600; }
+.uq-tribute-modal-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
 .uq-tribute-modal-actions .uq-tribute-home {
   padding: 0 14px;
   border-radius: 14px;
@@ -6388,7 +6520,8 @@ const DEDICATION_DUAS = [
   { label: "دعاء بالقرآن والأثر الباقي", text: "اللهم اجعل القرآن العظيم رفيقًا له في قبره، وشفيعًا له يوم يلقاك، واكتب له أجر كل حرفٍ يُتلى في هذا العمل إلى يوم الدين." },
   { label: "دعاء بالجمع في الفردوس الأعلى", text: "اللهم أبدله دارًا خيرًا من داره، وأهلًا خيرًا من أهله، واجمعنا به في مستقرّ رحمتك بغير حسابٍ ولا سابقة عذاب." }
 ];
-const DEDICATION_COUNTER_BASE = "https://api.counterapi.dev/v1/ultraquran-adel-elhadary/dua";
+const DEDICATION_ABACUS_GET = "https://abacus.jasoncameron.dev/get/ultraquran-k3bora/adel-dua";
+const DEDICATION_ABACUS_HIT = "https://abacus.jasoncameron.dev/hit/ultraquran-k3bora/adel-dua";
 let dedicationDuaIdx = 0;
 let dedicationLastPray = 0;
 
@@ -6397,32 +6530,38 @@ function dedicationToAr(n) {
 }
 function dedicationGetCachedCount() {
   try {
-    const v = parseInt(localStorage.getItem("uq_dedication_global_count_v1") || "0", 10);
+    const v = parseInt(localStorage.getItem("uq_dedication_abacus_v1") || "0", 10);
     return Number.isFinite(v) && v >= 0 ? v : 0;
   } catch { return 0; }
 }
-function dedicationSetCountUI(val) {
+function dedicationSetCountUI(val, pop = false) {
   const num = Math.max(0, Number(val) || 0);
-  try { localStorage.setItem("uq_dedication_global_count_v1", String(num)); } catch {}
+  try { localStorage.setItem("uq_dedication_abacus_v1", String(num)); } catch {}
   const el = $("#uq-dua-global-count");
-  if (el) el.textContent = dedicationToAr(num);
+  if (el) {
+    el.textContent = dedicationToAr(num);
+    if (pop) {
+      el.classList.remove("is-pop");
+      void el.offsetWidth;
+      el.classList.add("is-pop");
+      setTimeout(() => el.classList.remove("is-pop"), 280);
+    }
+  }
 }
 async function dedicationLoadCount() {
   const cached = dedicationGetCachedCount();
   if (cached > 0) dedicationSetCountUI(cached);
   try {
-    const res = await fetch(DEDICATION_COUNTER_BASE, { cache: "no-store" });
+    const res = await fetch(DEDICATION_ABACUS_GET, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      if (data && typeof data.count === "number" && data.count >= 0) {
-        dedicationSetCountUI(Math.max(data.count, cached));
+      if (data && typeof data.value === "number" && data.value >= 0) {
+        dedicationSetCountUI(data.value);
+        return;
       }
-    } else if (cached === 0) {
-      dedicationSetCountUI(0);
     }
-  } catch {
-    if (cached === 0) dedicationSetCountUI(0);
-  }
+  } catch {}
+  if (cached === 0) dedicationSetCountUI(0);
 }
 function dedicationUpdateDuaUI() {
   const item = DEDICATION_DUAS[dedicationDuaIdx] || DEDICATION_DUAS[0];
@@ -6453,10 +6592,10 @@ function dedicationPickDua(i) {
 }
 async function dedicationPray() {
   const now = Date.now();
-  if (now - dedicationLastPray < 900) return;
+  if (now - dedicationLastPray < 850) return;
   dedicationLastPray = now;
   const optimistic = dedicationGetCachedCount() + 1;
-  dedicationSetCountUI(optimistic);
+  dedicationSetCountUI(optimistic, true);
   const plaque = $("#uq-dua-plaque");
   if (plaque) {
     plaque.classList.remove("is-blessed");
@@ -6464,13 +6603,13 @@ async function dedicationPray() {
     plaque.classList.add("is-blessed");
     setTimeout(() => plaque.classList.remove("is-blessed"), 1100);
   }
-  toast("تقبّل الله دعاءك وجعله نورًا له");
+  toast("تقبّل الله دعاءك، وجعله نورًا له في قبره");
   try {
-    const res = await fetch(DEDICATION_COUNTER_BASE + "/up", { cache: "no-store" });
+    const res = await fetch(DEDICATION_ABACUS_HIT, { cache: "no-store" });
     if (res.ok) {
       const data = await res.json();
-      if (data && typeof data.count === "number" && data.count >= 0) {
-        dedicationSetCountUI(Math.max(data.count, optimistic));
+      if (data && typeof data.value === "number" && data.value >= 0) {
+        dedicationSetCountUI(data.value, false);
       }
     }
   } catch {}
@@ -6515,39 +6654,52 @@ function dedicationPage() {
   const dots = DEDICATION_DUAS.map((_, i) =>
     `<button type="button" class="uq-dua-dot${i === dedicationDuaIdx ? " active" : ""}" data-act="pickDedicationDua" data-idx="${i}" aria-label="دعاء ${i + 1}" aria-selected="${i === dedicationDuaIdx}"></button>`
   ).join("");
-  return `<section class="uq-dedication-page uq-sanctuary-v2" aria-labelledby="uq-tribute-title">
-    <div class="uq-sanctuary-light" aria-hidden="true"></div>
-    <div class="uq-sanctuary-header">
-      <span class="uq-sanctuary-eyebrow">ألترا قرآن · إهداء وصدقة جارية</span>
-      <div class="uq-dedication-heading"><span>أثرٌ لا ينقطع</span></div>
-      <div class="uq-sanctuary-rule" aria-hidden="true"></div>
+  return `<section class="uq-dedication-page uq-sanctuary-v4" aria-labelledby="uq-tribute-title">
+    <div class="uq-lg-ambient" aria-hidden="true">
+      <div class="uq-lg-photo"></div>
+      <div class="uq-lg-orb uq-lg-orb-1"></div>
+      <div class="uq-lg-orb uq-lg-orb-2"></div>
+      <div class="uq-lg-orb uq-lg-orb-3"></div>
     </div>
-    <div class="uq-tribute-content">
-      <div class="uq-mihrab-mat">
-        ${dedicationPortrait("uq-dedication-large")}
-      </div>
-      <div class="uq-tribute-text">
-        <span class="uq-dedication-kicker">صدقة جارية عن روح المرحوم</span>
-        <h2 id="uq-tribute-title">عادل الحضري</h2>
-        <p class="uq-dedication-blessing">رحمه الله وأسكنه فسيح جناته</p>
-        <p class="uq-tribute-message">أُهدي هذا العمل إلى روحه، رجاءً أن يكون كل حرف يُتلى، وكل علم يُنتفع به، نورًا له وأجرًا لا ينقطع.</p>
-        <div class="uq-verse-plaque">
-          <p class="uq-verse-arabic">﴿ إِنَّا نَحْنُ نُحْيِي الْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا وَآثَارَهُمْ ﴾</p>
-          <span class="uq-verse-ref">سورة يس · الآية ١٢</span>
-        </div>
-        <div class="uq-tribute-dua uq-dua-plaque" id="uq-dua-plaque">
-          <div class="uq-dua-top">
-            <span id="uq-dua-label">${cur.label}</span>
-            <div class="uq-dua-arrows">
-              <button type="button" class="uq-dua-arrow" data-act="prevDedicationDua" aria-label="الدعاء السابق">${icSm("chev",14)}</button>
-              <button type="button" class="uq-dua-arrow uq-dua-arrow-next" data-act="nextDedicationDua" aria-label="الدعاء التالي">${icSm("chev",14)}</button>
-            </div>
+    <div class="uq-lg-stack">
+      <div class="uq-lg-card uq-lg-hero">
+        <div class="uq-lg-crown"><span class="uq-lg-crown-dot" aria-hidden="true"></span><span>أثرٌ لا ينقطع · صدقة جارية</span></div>
+        <div class="uq-lg-mihrab-ring">
+          <div class="uq-lg-mihrab-bezel">
+            ${dedicationPortrait("uq-dedication-large")}
           </div>
-          <p id="uq-dua-text">${cur.text}</p>
-          <div class="uq-dua-dots" role="tablist" aria-label="أدعية مأثورة">${dots}</div>
-          <button type="button" class="uq-tribute-ameen" data-act="prayDedication">آمين · دعوتُ له بالرحمة</button>
-          <p class="uq-dua-global-meta">إجمالي من دعوا له عبر الموقع: <strong id="uq-dua-global-count">${dedicationToAr(cachedCount)}</strong> دعوة</p>
         </div>
+        <span class="uq-dedication-kicker">عن روح المرحوم</span>
+        <h2 id="uq-tribute-title">عادل الحضري</h2>
+        <div class="uq-lg-blessing-row"><i aria-hidden="true"></i><p class="uq-dedication-blessing">رحمه الله وأسكنه فسيح جناته</p><i aria-hidden="true"></i></div>
+        <p class="uq-tribute-message">أُهدي هذا العمل إلى روحه، رجاءً أن يكون كل حرف يُتلى، وكل علم يُنتفع به، نورًا له وأجرًا لا ينقطع.</p>
+      </div>
+
+      <div class="uq-lg-card uq-verse-plaque">
+        <p class="uq-verse-arabic">﴿ إِنَّا نَحْنُ نُحْيِي الْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا وَآثَارَهُمْ ﴾</p>
+        <span class="uq-verse-ref">سورة يس · الآية ١٢</span>
+      </div>
+
+      <div class="uq-lg-card uq-tribute-dua uq-dua-plaque" id="uq-dua-plaque">
+        <div class="uq-live-counter-pill">
+          <span class="uq-pulse-dot" aria-hidden="true"></span>
+          <span>دعا له بالرحمة عبر الموقع</span>
+          <strong id="uq-dua-global-count">${dedicationToAr(cachedCount)}</strong>
+          <span>دعوة</span>
+        </div>
+        <div class="uq-dua-top">
+          <span id="uq-dua-label">${cur.label}</span>
+          <div class="uq-dua-arrows">
+            <button type="button" class="uq-dua-arrow" data-act="prevDedicationDua" aria-label="الدعاء السابق">${icSm("chev",14)}</button>
+            <button type="button" class="uq-dua-arrow uq-dua-arrow-next" data-act="nextDedicationDua" aria-label="الدعاء التالي">${icSm("chev",14)}</button>
+          </div>
+        </div>
+        <p id="uq-dua-text">${cur.text}</p>
+        <div class="uq-dua-dots" role="tablist" aria-label="أدعية مأثورة">${dots}</div>
+        <button type="button" class="uq-tribute-ameen" data-act="prayDedication">آمين · دعوتُ له بالرحمة</button>
+      </div>
+
+      <div class="uq-lg-card uq-lg-audio-card">
         ${dedicationPlayer()}
         <div class="uq-tribute-actions">
           <button type="button" class="uq-tribute-share" data-act="openDedicationCard">${icSm("share",17)} مشاركة بطاقة الدعاء</button>
