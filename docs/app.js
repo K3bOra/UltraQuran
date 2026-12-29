@@ -411,6 +411,7 @@ function startDedication(manual = false) {
 }
 function dedicationAfterRender() {
   syncDedicationPlayer();
+  if ($(".uq-dedication-page")) dedicationLoadCount();
   if (dedicationLaunchSeen) return;
   dedicationLaunchSeen = true;
   if ($(".uq-dedication-player")) startDedication();
@@ -1245,7 +1246,7 @@ const TILES = [
   { t: "الصلاة والوضوء", m: "نتعلّم خطوة خطوة بالصور", ic: "p-noon", go: "#/lib/27" },
   { t: "الحج والعمرة", m: "دليل المناسك المصوّر", ic: "dome", go: "#/lib/28" },
   { t: "مكتبة الحديث", m: "البخاري ومسلم والأربعون · 14982 نصاً", ic: "quote", go: "#/lib/34" },
-  { t: "حاسبة الزكاة", m: "تقدير زكاة المال والذهب", ic: "heart", go: "#/zakat" },
+  { t: "حاسبة الزكاة", m: "احسب زكاة المال والذهب والأسهم بدقة", ic: "heart", go: "#/zakat" },
   { t: "الزكاة والصدقة", m: "شرح مبسّط وفتاوى من مصادرها", ic: "heart", go: "#/lib/33" },
   { t: "أدوات المسلم", m: "المواقيت والبحث والتحفيظ والحديث", ic: "star", go: "#/lib/30" },
   { t: "المسابقات", m: "120 سؤالاً بالنتيجة", ic: "q", go: "#/quiz" },
@@ -1468,25 +1469,176 @@ function dedicationCard() {
     </span>
   </a>${dedicationPlayer()}</section>`;
 }
+const DEDICATION_DUAS = [
+  { label: "دعاء بالرحمة والمغفرة", text: "اللهم اغفر له وارحمه، وعافه واعفُ عنه، وأكرم نُزُله، ووسّع مُدخله، ونوّر قبره، واجعله من أهل الفردوس الأعلى." },
+  { label: "دعاء بأن يكون قبره روضة من الجنة", text: "اللهم اجعل قبره روضةً من رياض الجنة، ولا تجعله حفرةً من حفر النار، وافسح له فيه مدّ بصره، وافرشه من فراش الجنة." },
+  { label: "دعاء بالقرآن والأثر الباقي", text: "اللهم اجعل القرآن العظيم رفيقًا له في قبره، وشفيعًا له يوم يلقاك، واكتب له أجر كل حرفٍ يُتلى في هذا العمل إلى يوم الدين." },
+  { label: "دعاء بالجمع في الفردوس الأعلى", text: "اللهم أبدله دارًا خيرًا من داره، وأهلًا خيرًا من أهله، واجمعنا به في مستقرّ رحمتك بغير حسابٍ ولا سابقة عذاب." }
+];
+const DEDICATION_COUNTER_BASE = "https://api.counterapi.dev/v1/ultraquran-adel-elhadary/dua";
+let dedicationDuaIdx = 0;
+let dedicationLastPray = 0;
+
+function dedicationToAr(n) {
+  return String(Math.max(0, Number(n) || 0)).replace(/\d/g, d => "٠١٢٣٤٥٦٧٨٩"[Number(d)]);
+}
+function dedicationGetCachedCount() {
+  try {
+    const v = parseInt(localStorage.getItem("uq_dedication_global_count_v1") || "0", 10);
+    return Number.isFinite(v) && v >= 0 ? v : 0;
+  } catch { return 0; }
+}
+function dedicationSetCountUI(val) {
+  const num = Math.max(0, Number(val) || 0);
+  try { localStorage.setItem("uq_dedication_global_count_v1", String(num)); } catch {}
+  const el = $("#uq-dua-global-count");
+  if (el) el.textContent = dedicationToAr(num);
+}
+async function dedicationLoadCount() {
+  const cached = dedicationGetCachedCount();
+  if (cached > 0) dedicationSetCountUI(cached);
+  try {
+    const res = await fetch(DEDICATION_COUNTER_BASE, { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data.count === "number" && data.count >= 0) {
+        dedicationSetCountUI(Math.max(data.count, cached));
+      }
+    } else if (cached === 0) {
+      dedicationSetCountUI(0);
+    }
+  } catch {
+    if (cached === 0) dedicationSetCountUI(0);
+  }
+}
+function dedicationUpdateDuaUI() {
+  const item = DEDICATION_DUAS[dedicationDuaIdx] || DEDICATION_DUAS[0];
+  const labelEl = $("#uq-dua-label");
+  const textEl = $("#uq-dua-text");
+  if (labelEl) labelEl.textContent = item.label;
+  if (textEl) {
+    textEl.classList.add("is-fading");
+    setTimeout(() => {
+      textEl.textContent = item.text;
+      textEl.classList.remove("is-fading");
+    }, 140);
+  }
+  $$(".uq-dua-dot").forEach((d, i) => {
+    d.classList.toggle("active", i === dedicationDuaIdx);
+    d.setAttribute("aria-selected", String(i === dedicationDuaIdx));
+  });
+}
+function dedicationShiftDua(delta) {
+  dedicationDuaIdx = (dedicationDuaIdx + delta + DEDICATION_DUAS.length) % DEDICATION_DUAS.length;
+  dedicationUpdateDuaUI();
+}
+function dedicationPickDua(i) {
+  if (i >= 0 && i < DEDICATION_DUAS.length) {
+    dedicationDuaIdx = i;
+    dedicationUpdateDuaUI();
+  }
+}
+async function dedicationPray() {
+  const now = Date.now();
+  if (now - dedicationLastPray < 900) return;
+  dedicationLastPray = now;
+  const optimistic = dedicationGetCachedCount() + 1;
+  dedicationSetCountUI(optimistic);
+  const plaque = $("#uq-dua-plaque");
+  if (plaque) {
+    plaque.classList.remove("is-blessed");
+    void plaque.offsetWidth;
+    plaque.classList.add("is-blessed");
+    setTimeout(() => plaque.classList.remove("is-blessed"), 1100);
+  }
+  toast("تقبّل الله دعاءك وجعله نورًا له");
+  try {
+    const res = await fetch(DEDICATION_COUNTER_BASE + "/up", { cache: "no-store" });
+    if (res.ok) {
+      const data = await res.json();
+      if (data && typeof data.count === "number" && data.count >= 0) {
+        dedicationSetCountUI(Math.max(data.count, optimistic));
+      }
+    }
+  } catch {}
+}
+function dedicationOpenCardModal() {
+  const item = DEDICATION_DUAS[dedicationDuaIdx] || DEDICATION_DUAS[0];
+  openModal(`<div class="uq-tribute-modal-card">
+    <div class="uq-tribute-plate">
+      <div class="uq-tribute-plate-arch">
+        <img src="adel-elhadary.webp" alt="المرحوم عادل الحضري" onerror="this.hidden=true">
+      </div>
+      <span class="uq-tribute-plate-kicker">صدقة جارية عن روح المرحوم</span>
+      <h3>عادل الحضري</h3>
+      <p class="uq-tribute-plate-dua">${esc(item.text)}</p>
+      <span class="uq-tribute-plate-brand">ألترا قرآن · أثرٌ لا ينقطع</span>
+    </div>
+    <div class="uq-tribute-modal-actions">
+      <button type="button" class="uq-tribute-ameen" data-act="copyDedicationDua">نسخ الدعاء والرابط</button>
+      <button type="button" class="uq-tribute-home" data-act="shareDedication">${icSm("share",16)} مشاركة</button>
+    </div>
+  </div>`);
+}
+async function dedicationCopyDua() {
+  const item = DEDICATION_DUAS[dedicationDuaIdx] || DEDICATION_DUAS[0];
+  const url = location.origin + location.pathname + "#/dedication";
+  const text = "صدقة جارية عن روح المرحوم عادل الحضري\n" + item.text + "\n" + url;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(text);
+      toast("تم نسخ الدعاء والرابط للمشاركة");
+      $("#modal")?.classList.remove("open");
+      return;
+    }
+  } catch {}
+  shareLink("#/dedication", "ألترا قرآن · صدقة جارية عن روح المرحوم عادل الحضري");
+}
+
 function dedicationPage() {
   setTop("أثرٌ لا ينقطع");
-  return `<section class="uq-dedication-page" aria-labelledby="uq-tribute-title">
-    <div class="uq-dedication-heading"><span>أثرٌ لا ينقطع</span><i aria-hidden="true"></i></div>
+  const cur = DEDICATION_DUAS[dedicationDuaIdx] || DEDICATION_DUAS[0];
+  const cachedCount = dedicationGetCachedCount();
+  const dots = DEDICATION_DUAS.map((_, i) =>
+    `<button type="button" class="uq-dua-dot${i === dedicationDuaIdx ? " active" : ""}" data-act="pickDedicationDua" data-idx="${i}" aria-label="دعاء ${i + 1}" aria-selected="${i === dedicationDuaIdx}"></button>`
+  ).join("");
+  return `<section class="uq-dedication-page uq-sanctuary-v2" aria-labelledby="uq-tribute-title">
+    <div class="uq-sanctuary-light" aria-hidden="true"></div>
+    <div class="uq-sanctuary-header">
+      <span class="uq-sanctuary-eyebrow">ألترا قرآن · إهداء وصدقة جارية</span>
+      <div class="uq-dedication-heading"><span>أثرٌ لا ينقطع</span></div>
+      <div class="uq-sanctuary-rule" aria-hidden="true"></div>
+    </div>
     <div class="uq-tribute-content">
-      ${dedicationPortrait("uq-dedication-large")}
+      <div class="uq-mihrab-mat">
+        ${dedicationPortrait("uq-dedication-large")}
+      </div>
       <div class="uq-tribute-text">
         <span class="uq-dedication-kicker">صدقة جارية عن روح المرحوم</span>
         <h2 id="uq-tribute-title">عادل الحضري</h2>
         <p class="uq-dedication-blessing">رحمه الله وأسكنه فسيح جناته</p>
         <p class="uq-tribute-message">أُهدي هذا العمل إلى روحه، رجاءً أن يكون كل حرف يُتلى، وكل علم يُنتفع به، نورًا له وأجرًا لا ينقطع.</p>
-        <div class="uq-tribute-dua">
-          <span>دعاء بالرحمة والمغفرة</span>
-          <p>اللهم اغفر له وارحمه، وعافه واعفُ عنه، وأكرم نُزُله، ووسّع مُدخله، ونوّر قبره، واجعله من أهل الفردوس الأعلى.</p>
+        <div class="uq-verse-plaque">
+          <p class="uq-verse-arabic">﴿ إِنَّا نَحْنُ نُحْيِي الْمَوْتَىٰ وَنَكْتُبُ مَا قَدَّمُوا وَآثَارَهُمْ ﴾</p>
+          <span class="uq-verse-ref">سورة يس · الآية ١٢</span>
+        </div>
+        <div class="uq-tribute-dua uq-dua-plaque" id="uq-dua-plaque">
+          <div class="uq-dua-top">
+            <span id="uq-dua-label">${cur.label}</span>
+            <div class="uq-dua-arrows">
+              <button type="button" class="uq-dua-arrow" data-act="prevDedicationDua" aria-label="الدعاء السابق">${icSm("chev",14)}</button>
+              <button type="button" class="uq-dua-arrow uq-dua-arrow-next" data-act="nextDedicationDua" aria-label="الدعاء التالي">${icSm("chev",14)}</button>
+            </div>
+          </div>
+          <p id="uq-dua-text">${cur.text}</p>
+          <div class="uq-dua-dots" role="tablist" aria-label="أدعية مأثورة">${dots}</div>
+          <button type="button" class="uq-tribute-ameen" data-act="prayDedication">آمين · دعوتُ له بالرحمة</button>
+          <p class="uq-dua-global-meta">إجمالي من دعوا له عبر الموقع: <strong id="uq-dua-global-count">${dedicationToAr(cachedCount)}</strong> دعوة</p>
         </div>
         ${dedicationPlayer()}
         <div class="uq-tribute-actions">
-          <button type="button" class="uq-tribute-share" data-act="shareDedication">${icSm("share",18)} شارك ألترا قرآن</button>
-          <a class="uq-tribute-home" href="#/">${icSm("book",18)} تصفح ألترا قرآن</a>
+          <button type="button" class="uq-tribute-share" data-act="openDedicationCard">${icSm("share",17)} مشاركة بطاقة الدعاء</button>
+          <a class="uq-tribute-home" href="#/">${icSm("book",17)} تصفح ألترا قرآن</a>
         </div>
       </div>
     </div>
@@ -1711,39 +1863,43 @@ async function reciter(parts) {
   if (d.videos.length) {
     const vt = d.videos.map((v) => ({ t: v[0], s: d.name, d: "فيديو", u: v[1], dur: v[2], img, v: true, th: thumbOf(v[3] || archiveId(v[1])) }));
     const VL = reg(vt);
-    body += `<section class="uq-rec-video"><div class="sec-h"><h2>الفيديوهات</h2>${vt.length > 6 ? `<a href="#/r/${id}/v">عرض الكل · ${n2a(vt.length)}</a>` : ""}</div>
+    body += `<section><div class="sec-h"><h2>الفيديوهات</h2>${vt.length > 6 ? `<a href="#/r/${id}/v">عرض الكل · ${n2a(vt.length)}</a>` : ""}</div>
       <div class="vrow">${vt.slice(0, 12).map((t, i) => videoCard(t, VL, i, { thumb: t.th })).join("")}</div></section>`;
   }
   if (ytRows.length) body = d.group === "q" ? ytSection(yk, ytRows) + body : ytFolder(yk, ytRows) + body;
   if (d.group === "q") {
-    const tabKinds=Object.keys(REC_KINDS).filter(k=>d.recs.some(r=>kindOf(r)===k));
-    const hasVideos=!!(ytRows.length||d.videos.length);
-    if(tabKinds.length+Number(hasVideos)>1)body=`<div class="chips uq-rec-tabs" role="group" aria-label="تصفية التسجيلات" id="recKindF">
-       <button class="chip" aria-pressed="true" data-kindf="">الكل</button>
-       ${tabKinds.map(k=>`<button class="chip" aria-pressed="false" data-kindf="${k}">${esc(REC_KINDS[k].label)}</button>`).join("")}
-       ${hasVideos?'<button class="chip" aria-pressed="false" data-kindf="yt">المرئيات</button>':""}
-     </div>`+body;
+    const tabKinds = Object.keys(REC_KINDS).filter((k) => d.recs.some((r) => kindOf(r) === k));
+    const hasTabs = tabKinds.length + (ytRows.length ? 1 : 0) > 1;
+    if (hasTabs) {
+      const tabsHtml = `<div class="chips sticky-chips uq-rec-tabs" role="group" aria-label="تصفية التسجيلات" id="recKindF">
+        <button class="chip" aria-pressed="true" data-kindf="">الكل</button>
+        ${tabKinds.map((k) => `<button class="chip" aria-pressed="false" data-kindf="${k}">${esc(REC_KINDS[k].label)}</button>`).join("")}
+        ${ytRows.length ? `<button class="chip" aria-pressed="false" data-kindf="yt">المرئيات</button>` : ""}
+      </div>`;
+      body = tabsHtml + body;
+    }
   }
-  after(()=>{
-    const f=$("#riwF"),kf=$("#recKindF");
-    let kind="",riw="";
-    const update=()=>{
-      $$(".rgroup").forEach(g=>{
-        const cards=$$(".rcard",g);
-        cards.forEach(c=>{c.hidden=!!(riw&&c.dataset.riw!==riw);});
-        g.hidden=!!(kind&&g.dataset.kind!==kind)||!cards.some(c=>!c.hidden);
+  after(() => {
+    const kf = $("#recKindF");
+    if (kf) {
+      kf.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-kindf]");
+        if (!b) return;
+        const val = b.dataset.kindf;
+        $$("[data-kindf]", kf).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+        $$(".rgroup").forEach((g) => { g.hidden = !!(val && g.dataset.kind !== val); });
+        $$(".ytsec").forEach((y) => { y.hidden = !!(val && val !== "yt"); });
       });
-      $$(".ytsec,.uq-rec-video").forEach(v=>{v.hidden=!!(kind&&kind!=="yt");});
-    };
-    kf?.addEventListener("click",e=>{
-      const b=e.target.closest("[data-kindf]");if(!b)return;kind=b.dataset.kindf;
-      $$("[data-kindf]",kf).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
-      update();
-    });
-    f?.addEventListener("click",e=>{
-      const b=e.target.closest("[data-riwf]");if(!b)return;riw=b.dataset.riwf;
-      $$("[data-riwf]",f).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
-      update();
+    }
+    const f = $("#riwF");
+    if (!f) return;
+    f.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-riwf]");
+      if (!b) return;
+      const r = b.dataset.riwf;
+      $$("[data-riwf]", f).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+      $$(".rcard").forEach((c) => { c.hidden = r && c.dataset.riw !== r; });
+      $$(".rgroup").forEach((g) => { g.hidden = !$$(".rcard", g).some((c) => !c.hidden); });
     });
   });
   return pageWithSide(heroHTML({ id, name: d.name, facts, stats }), d.bio, body);
@@ -1891,10 +2047,8 @@ async function ytRowsOf(key) {
   try { return await getJSON(`data/yt/s/${key}.json`); } catch { return []; }
 }
 function ytCard(t, L, i, opts = {}) {
-  const fallback=t.img&&t.img!==t.th?t.img:"";
-  const safeFallback=esc(fallback);
   return `<button class="vcard yt ${ytSeen(t.yt) ? "seen" : ""}" data-play="${L}:${i}" data-yt="${t.yt}" data-g="${esc(t.g || "")}">
-    <span class="vthumb"><img src="${esc(t.th)}" data-fb="${safeFallback}" alt="" loading="lazy" decoding="async" onload="if(this.naturalWidth&lt;=120&amp;&amp;!this.dataset.tried&amp;&amp;this.dataset.fb){this.dataset.tried='1';this.src=this.dataset.fb;this.classList.add('fb-art')}" onerror="if(!this.dataset.tried&amp;&amp;this.dataset.fb){this.dataset.tried='1';this.src=this.dataset.fb;this.classList.add('fb-art')}else this.remove()">
+    <span class="vthumb"><img src="${esc(t.th)}" data-fb="${esc(t.img || "")}" alt="" loading="lazy" decoding="async" onload="if(this.naturalWidth<=120){if(this.dataset.fb&&this.src!==this.dataset.fb){this.src=this.dataset.fb;this.classList.add('fb-art');}else this.remove();}" onerror="if(this.dataset.fb&&this.src!==this.dataset.fb){this.src=this.dataset.fb;this.classList.add('fb-art');}else this.remove();">
       <span class="vplay">${icSm("play", 20)}</span>${t.dur ? `<span class="vdur">${esc(t.dur)}</span>` : ""}${ytSeen(t.yt) ? `<span class="vseen">${icSm("check", 12)} شاهدتها</span>` : ""}</span>
     <span class="vt" dir="auto">${esc(t.t)}</span>${opts.sub && t.ch ? `<span class="vs" dir="auto">${esc(t.ch)}</span>` : ""}</button>`;
 }
@@ -2618,7 +2772,7 @@ function hifzShow() {
   $("#hreveal").setAttribute("aria-expanded", String(!t.hidden));
   $("#hreveal").textContent = "اظهر الآية";
   const peek = $("#hpeek");
-  if (peek) {peek.hidden = !c.practice;peek.disabled=false;}
+  if (peek) peek.hidden = !c.practice;
   hifzRenderReview();
   $("#hrange").hidden = !c.practice;
   $("#hfirst").max = total; $("#hfirst").value = first;
@@ -2648,12 +2802,10 @@ async function hifz() {
         text.textContent = text.dataset.full || "";
         text.dataset.wordsShown = "0";
         text.hidden = false;
-        $("#hpeek").disabled=true;
         e.currentTarget.setAttribute("aria-expanded", "true");
         e.currentTarget.textContent = "اخفي الآية";
       } else {
         text.hidden = true;
-        $("#hpeek").disabled=false;
         e.currentTarget.setAttribute("aria-expanded", "false");
         e.currentTarget.textContent = "اظهر الآية";
       }
@@ -2666,13 +2818,10 @@ async function hifz() {
       text.dataset.wordsShown = String(n);
       text.hidden = false;
       text.textContent = words.slice(0, n).join(" ") + (n < words.length ? " …" : "");
-      $("#hreveal").setAttribute("aria-expanded","true");
       if (n >= words.length) {
-        text.dataset.wordsShown = String(words.length);
+        text.dataset.wordsShown = "0";
         $("#hreveal").textContent = "اخفي الآية";
-        text.dataset.wordsShown="0";
-        $("#hpeek").disabled=true;
-      } else { $("#hreveal").textContent="اظهر الآية كاملة"; }
+      }
     };
     $("#hmaster").onclick = () => {
       const k = `${c.s}:${c.a}`;
@@ -2682,7 +2831,7 @@ async function hifz() {
     $("#hmarkrev").onclick = () => {
       const k = `${c.s}:${c.a}`;
       S.hifzReview ||= [];
-      if (!S.hifzReview.includes(k)) {if(S.hifzReview.length>=1000)return toast("قائمة المراجعة ممتلئة");S.hifzReview.push(k);}
+      if (!S.hifzReview.includes(k)) S.hifzReview.push(k);
       save(true); hifzRenderReview(); toast("أُضيفت الآية لقائمة المراجعة ↺");
     };
     $("#hpractice").onchange = (e) => { hifzStop(); c.practice = e.target.checked; hifzShow(); save(true); };
@@ -3035,7 +3184,6 @@ async function mushaf(parts, qs) {
     <button class="chip" data-act="bookmark" id="bmChip" aria-pressed="${!!bookmarkAt(page)}">${icSm("bookmark", 15)} علامة</button>
     <button class="chip" data-act="ayahNote" aria-pressed="false">${icSm("quote", 15)} تدبّر</button>
     <button class="chip" data-act="royalFrame" id="rfChip" aria-pressed="${S.royalFrame !== false}">إطار مذهّب</button>
-    <button class="chip" data-act="keepScreen" aria-pressed="${S.keepScreen !== false}">إبقاء الشاشة مضيئة</button>
     <button class="chip" data-act="nightDim" id="dimChip" aria-pressed="${(S.nightDim || 0) > 0}">تعتيم ليلي</button>
     <button class="chip" data-act="immersive" aria-pressed="false">${icSm("expand", 15)} ملء الشاشة</button>
     <button class="chip" data-act="riwaya" aria-pressed="${riw === "warsh"}">رواية ورش</button>
@@ -4697,13 +4845,11 @@ function mergeBackup(parsed, restoreTheme=false) {
   });
   incoming.notes=backupArray(d.notes,1000,n=>{
     if(!plainObject(n)||!validInteger(n.page,1,604)||typeof n.text!=="string"||!n.text.trim()) throw Error("note");
-    return {id:personalID(),page:n.page,riwaya:n.riwaya==="warsh"?"warsh":"hafs",cite:stringLimit(n.cite,120),tag:["gold","emerald","azure"].includes(n.tag)?n.tag:"gold",text:stringLimit(n.text,800),at:Number.isFinite(n.at)?n.at:Date.now()};
+    return {id:personalID(),page:n.page,cite:stringLimit(n.cite,120),tag:["gold","emerald","azure"].includes(n.tag)?n.tag:"gold",text:stringLimit(n.text,800),at:Number.isFinite(n.at)?n.at:Date.now()};
   });
   incoming.hifzReview=backupArray(d.hifzReview,1000,k=>{
     if(typeof k!=="string"||!/^\d{1,3}:\d{1,3}$/.test(k)) throw Error("hifzrev");
-    const [su,ay]=k.split(":").map(Number);
-    if(!validInteger(su,1,114)||!validInteger(ay,1,META?.verses?.[su-1]||0))throw Error("hifzrev");
-    return su+":"+ay;
+    return k;
   });
   incoming.playlists=backupArray(d.playlists,200,x=>{
     if(!plainObject(x)||typeof x.name!=="string") throw Error("list");
@@ -4725,7 +4871,7 @@ function mergeBackup(parsed, restoreTheme=false) {
   if(d.hifz!==undefined) {
     const h=d.hifz;
     if(!plainObject(h)||!validInteger(h.s,1,114)||!validInteger(h.a,1,META?.verses?.[h.s-1]||286)||!HIFZ_RECITERS.some(x=>x[1]===h.r)) throw Error("hifz");
-    incoming.hifz={s:h.s,a:h.a,r:h.r,practice:!!h.practice,first:validInteger(h.first,1,META?.verses?.[h.s-1]||286)?h.first:1,end:validInteger(h.end,1,META?.verses?.[h.s-1]||286)?h.end:(META?.verses?.[h.s-1]||286),n:validInteger(h.n,1,20)?h.n:3,g:validInteger(h.g,0,60)?h.g:4,auto:!!h.auto};
+    incoming.hifz={s:h.s,a:h.a,r:h.r,n:validInteger(h.n,1,20)?h.n:3,g:validInteger(h.g,0,60)?h.g:4,auto:!!h.auto};
   }
   if(d.tasbih!==undefined) {
     if(!plainObject(d.tasbih)||Object.keys(d.tasbih).length>5000) throw Error("tasbih");
@@ -4736,7 +4882,7 @@ function mergeBackup(parsed, restoreTheme=false) {
   const newLists=personalLists().map(x=>({...x,tracks:[...x.tracks]}));
   for(const l of incoming.playlists){const same=newLists.find(x=>x.name===l.name);if(same)same.tracks=union(same.tracks,l.tracks,t=>t.u);else newLists.push(l);}
   const hist=union([...historyItems(),...incoming.listenHistory].sort((a,b)=>b.at-a.at),[],x=>x.track.u).slice(0,60);
-  const patch={fav:newFav,bookmarks:newMarks,notes:union(S.notes||[],incoming.notes,n=>(n.riwaya||"hafs")+":"+n.page+":"+n.text),hifzReview:union(S.hifzReview||[],incoming.hifzReview,x=>x),playlists:newLists,listenHistory:hist,readDays:[...new Set([...(S.readDays||[]),...incoming.readDays])].sort((a,b)=>a-b).slice(-366)};
+  const patch={fav:newFav,bookmarks:newMarks,notes:union(S.notes||[],incoming.notes,n=>n.page+":"+n.text),hifzReview:union(S.hifzReview||[],incoming.hifzReview,x=>x),playlists:newLists,listenHistory:hist,readDays:[...new Set([...(S.readDays||[]),...incoming.readDays])].sort((a,b)=>a-b).slice(-366)};
   if(incoming.khatma){if(!S.khatma)patch.khatma=incoming.khatma;else if(S.khatma.days===incoming.khatma.days&&S.khatma.count===incoming.khatma.count)patch.khatma={...S.khatma,done:[...new Set([...S.khatma.done,...incoming.khatma.done])]};}
   if(incoming.dailyKhatma&&(!S.dailyKhatma||(S.dailyKhatma.first===incoming.dailyKhatma.first&&S.dailyKhatma.pace===incoming.dailyKhatma.pace&&incoming.dailyKhatma.next>S.dailyKhatma.next)))patch.dailyKhatma=incoming.dailyKhatma;
   if(incoming.hifz&&!S.hifz)patch.hifz=incoming.hifz;
@@ -4960,7 +5106,7 @@ async function saved(parts) {
       <article class="uq-note-card tag-${esc(n.tag || "gold")}">
         <div class="uq-note-top">
           <span class="uq-note-tag">${tagLabel[n.tag] || "تدبّر"}</span>
-          <a href="#/mushaf/${n.page}?riwaya=${n.riwaya==="warsh"?"warsh":"hafs"}">${esc(n.cite || `صفحة ${n2a(n.page)}`)}</a>
+          <a href="#/mushaf/${n.page}">${esc(n.cite || `صفحة ${n2a(n.page)}`)}</a>
         </div>
         <p>${esc(n.text)}</p>
         <div class="uq-note-actions">
@@ -5320,13 +5466,6 @@ document.addEventListener("click", async (e) => {
       toast(S.royalFrame !== false ? "الإطار المذهّب مفعّل" : "تم إخفاء الإطار المذهّب");
       break;
     }
-    case "keepScreen": {
-      S.keepScreen = S.keepScreen === false;
-      save(true); setWakeLock(S.keepScreen);
-      el.setAttribute("aria-pressed", String(S.keepScreen));
-      toast(S.keepScreen ? "إبقاء الشاشة مضيئة أثناء القراءة" : "تم إيقاف إبقاء الشاشة مضيئة");
-      break;
-    }
     case "nightDim": {
       const levels = [0, 0.25, 0.45, 0.6];
       const nextIdx = (levels.indexOf(S.nightDim || 0) + 1) % levels.length;
@@ -5344,7 +5483,7 @@ document.addEventListener("click", async (e) => {
     }
     case "jumpHifzRev": {
       const [su, ay] = (el.dataset.k || "").split(":").map(Number);
-      if (validInteger(su,1,114) && validInteger(ay,1,META.verses[su-1])) {
+      if (su && ay) {
         const c = hifzCfg(); hifzStop(); c.s = su; c.a = ay; c.first = 1; c.end = META.verses[su - 1];
         save(true); route();
       }
@@ -5353,6 +5492,12 @@ document.addEventListener("click", async (e) => {
 
     case "playDedication": dedicationRequested ? stopDedication() : startDedication(true); break;
     case "shareDedication": shareLink("#/dedication", "ألترا قرآن · صدقة جارية عن روح المرحوم عادل الحضري"); break;
+    case "prevDedicationDua": dedicationShiftDua(-1); break;
+    case "nextDedicationDua": dedicationShiftDua(1); break;
+    case "pickDedicationDua": dedicationPickDua(+el.dataset.idx || 0); break;
+    case "prayDedication": dedicationPray(); break;
+    case "openDedicationCard": dedicationOpenCardModal(); break;
+    case "copyDedicationDua": dedicationCopyDua(); break;
     case "cycleTheme": {
       if (window.UQ_ROYAL) openModal(`<h2>اختار مظهر ألترا قرآن</h2><div class="uq-theme-options">${window.UQ_ROYAL.themeOptions()}</div>`);
       break;
@@ -5581,237 +5726,6 @@ function pollNativeDownloads(){
   clearTimeout(nativePollT);
   nativePollT=setTimeout(pollNativeDownloads,[...offlineJobs.values()].some(j=>j.native&&["active","queued","paused"].includes(j.state))?2200:15000);
 }
-/* ---------------- ROYAL V95: WAKE LOCK, NIGHT DIMMER, MOODS, RECITER SWITCHER, NOTES, HIFZ REVIEW, ZAKAT ---------------- */
-let UQ_WAKE_LOCK = null, UQ_WAKE_PENDING = false, UQ_WAKE_WANTED = false;
-function readingVisible() {
-  return /^#\/mushaf(?:[/?]|$)/.test(location.hash) && document.visibilityState === "visible" && S.keepScreen !== false && !!$("#book");
-}
-async function setWakeLock(on) {
-  UQ_WAKE_WANTED = !!on && readingVisible();
-  try { NATIVE?.setKeepScreenOn?.(UQ_WAKE_WANTED); } catch {}
-  if (!UQ_WAKE_WANTED) {
-    const old = UQ_WAKE_LOCK; UQ_WAKE_LOCK = null;
-    try { await old?.release(); } catch {}
-    return;
-  }
-  if (!navigator.wakeLock || UQ_WAKE_PENDING || UQ_WAKE_LOCK) return;
-  UQ_WAKE_PENDING = true;
-  try {
-    const lock = await navigator.wakeLock.request("screen");
-    if (!UQ_WAKE_WANTED || !readingVisible()) { await lock.release(); return; }
-    UQ_WAKE_LOCK = lock;
-    lock.addEventListener("release", () => { if (UQ_WAKE_LOCK === lock) UQ_WAKE_LOCK = null; }, {once:true});
-  } catch {} finally { UQ_WAKE_PENDING = false; }
-}
-document.addEventListener("visibilitychange", () => setWakeLock(readingVisible()));
-window.addEventListener("pagehide", () => setWakeLock(false));
-window.addEventListener("pageshow", () => setWakeLock(readingVisible()));
-
-function setNightDim(level, announce = false) {
-  let ov = $("#uq-dimmer");
-  level = [0.25,0.45,0.6].includes(level) ? level : 0;
-  if (!level) {
-    if (ov) ov.remove();
-    if (announce) toast("التعتيم الليلي مغلق");
-    return;
-  }
-  if (!ov) {
-    ov = document.createElement("div");
-    ov.id = "uq-dimmer";
-    ov.setAttribute("aria-hidden", "true");
-    document.body.append(ov);
-  }
-  ov.style.background = `rgba(0,0,0,${level})`;
-  if (announce) toast(`تعتيم ليلي ${n2a(Math.round(level * 100))}%`);
-}
-
-const UQ_MOODS = {
-  sakina: {
-    title: "سكينة وطمأنينة",
-    ayah: "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ",
-    cite: "سورة الرعد · من الآية ٢٨",
-    dua: "اللهم إني أسألك نفساً بك مطمئنة، تؤمن بلقائك، وترضى بقضائك، وتقنع بعطائك.",
-    ch: 13, chName: "سورة الرعد"
-  },
-  faraj: {
-    title: "تفريج هم",
-    ayah: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا",
-    cite: "سورة الشرح · الآية ٥–٦",
-    dua: "اللهم رحمتك أرجو فلا تكلني إلى نفسي طرفة عين، وأصلح لي شأني كله، لا إله إلا أنت.",
-    ch: 94, chName: "سورة الشرح"
-  },
-  shukr: {
-    title: "شكر وامتنان",
-    ayah: "لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ",
-    cite: "سورة إبراهيم · من الآية ٧",
-    dua: "اللهم أعنّي على ذكرك وشكرك وحسن عبادتك، وبارك لي فيما رزقتني.",
-    ch: 14, chName: "سورة إبراهيم"
-  },
-  sleep: {
-    title: "قبل النوم",
-    ayah: "تَبَارَكَ الَّذِي بِيَدِهِ الْمُلْكُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ",
-    cite: "سورة الملك · الآية ١",
-    dua: "باسمك ربي وضعت جنبي وبك أرفعه، إن أمسكت نفسي فارحمها وإن أرسلتها فاحفظها بما تحفظ به عبادك الصالحين.",
-    ch: 67, chName: "سورة الملك"
-  },
-  morning: {
-    title: "بداية اليوم",
-    ayah: "وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ",
-    cite: "سورة الضحى · الآية ٥",
-    dua: "اللهم بك أصبحنا وبك أمسينا، وبك نحيا وبك نموت وإليك النشور، اللهم افتح لنا أبواب رحمتك ورزقك.",
-    ch: 93, chName: "سورة الضحى"
-  }
-};
-
-function openMoodModal(id) {
-  const m = UQ_MOODS[id] || UQ_MOODS.sakina;
-  openModal(`
-    <div class="uq-mood-modal">
-      <span class="uq-mood-kicker">سكينة الآن · ${esc(m.title)}</span>
-      <blockquote class="uq-mood-ayah">﴿ ${esc(m.ayah)} ﴾</blockquote>
-      <div class="uq-mood-cite">${esc(m.cite)}</div>
-      <p class="uq-mood-dua">${esc(m.dua)}</p>
-      <div class="btn-row" style="justify-content:center;margin-top:14px">
-        <button type="button" class="btn" data-act="playMoodSurah" data-ch="${m.ch}">${ic("play")} استمع إلى ${esc(m.chName)}</button>
-        <button type="button" class="btn ghost" data-act="shareHomeAyah" data-text="${esc(m.ayah)}" data-cite="${esc(m.cite)}">${icSm("share", 15)} بطاقة فخمة</button>
-      </div>
-    </div>`);
-}
-
-async function playMoodSurah(ch) {
-  $("#modal")?.classList.remove("open");
-  await playSwitchedReciter(112, ch);
-}
-
-const SWITCH_RECITERS = [
-  [112, "محمد صديق المنشاوي"], [118, "محمود خليل الحصري"], [51, "عبد الباسط عبد الصمد"],
-  [121, "محمود علي البنا"], [125, "مصطفى إسماعيل"], [106, "محمد محمود الطبلاوي"],
-  [123, "مشاري راشد العفاسي"], [54, "عبد الرحمن السديس"], [31, "سعود الشريم"],
-  [102, "ماهر المعيقلي"], [92, "ياسر الدوسري"], [4, "أبو بكر الشاطري"],
-];
-
-function openReciterSwitcher() {
-  const t = cur();
-  if (!t || !isSurahTrack(t)) return;
-  const ch = t.ch;
-  const sName = META?.chapters?.[ch - 1] || t.t;
-  openModal(`
-    <h2>اسمع سورة ${esc(sName)} بصوت شيخ آخر</h2>
-    <div class="uq-sw-grid">${SWITCH_RECITERS.map(([rid, name]) => `
-      <button type="button" class="uq-sw-item" data-act="pickSwitchedReciter" data-rid="${rid}" data-ch="${ch}">
-        ${avatar(rid, name)}<span>${esc(name)}</span>
-      </button>`).join("")}</div>`);
-}
-
-let UQ_SWITCH_TICKET = 0;
-async function playSwitchedReciter(rid, ch) {
-  if (!validInteger(ch,1,114) || !SWITCH_RECITERS.some(x=>x[0]===rid)) return;
-  const ticket=++UQ_SWITCH_TICKET;
-  $("#modal")?.classList.remove("open");
-  try {
-    // Use existing saved audio first, even when the catalogue is unavailable.
-    if (offlineScan) await offlineScan.catch(()=>{});
-    if(ticket!==UQ_SWITCH_TICKET)return;
-    const local=[...offlineTracks.values()].map(x=>x.track||x).filter(x=>+x.rid===rid&&+x.ch===ch&&isSurahTrack(x));
-    if (local.length) { await playList([local[0]],0); return; }
-    if(navigator.onLine===false)return toast("هذه التلاوة غير محفوظة بدون نت");
-    const original=cur();
-    toast("جاري تحميل التلاوة…");
-    const d = await getJSON(`data/r/${rid}.json`);
-    const candidates = d.recs.filter(r => r.ch?.includes(ch));
-    // Prefer the complete murattal, preserving established recitation URLs and offline keys.
-    candidates.sort((a,b) => (kindOf(a)==="murattal"?0:1)-(kindOf(b)==="murattal"?0:1) || b.ch.length-a.ch.length);
-    const rec = candidates.find(r => recTracks(d,r,portrait(rid)).some(x=>x.ch===ch&&isSurahTrack(x)));
-    if (!rec) return toast("السورة غير متوفرة في هذا التسجيل، اختر قارئاً آخر");
-    const tracks = recTracks(d,rec,portrait(rid)).filter(isSurahTrack);
-    const idx = tracks.findIndex((x) => x.ch === ch);
-    if (idx < 0) return toast("السورة غير متوفرة في هذا التسجيل، اختر قارئاً آخر");
-    if(ticket!==UQ_SWITCH_TICKET||cur()!==original)return;
-    await playList(tracks, idx);
-    toast(`تلاوة ${d.name} · سورة ${META.chapters[ch - 1]}`);
-  } catch {
-    toast("تعذّر تحميل تلاوة القارئ، تأكد من الاتصال");
-  }
-}
-
-function openAyahNoteEditor(page) {
-  if(!validInteger(page,1,604))return;
-  const riwaya=S.riwaya==="warsh"?"warsh":"hafs";
-  const cite = `صفحة ${n2a(page)} · ${riwaya==="warsh"?"ورش":"حفص"}`;
-  personalDialog("تدوين تدبّر / ملاحظة", `
-    <p class="note" style="margin:0 0 8px">${esc(cite)}</p>
-    <label>التصنيف
-      <select name="tag">
-        <option value="emerald">تدبّر وفائدة (زمردي)</option>
-        <option value="gold">ملاحظة حفظ ومراجعة (ذهبي)</option>
-        <option value="azure">دعاء ووقفة قلبية (لازوردي)</option>
-      </select>
-    </label>
-    <label>خاطرتك أو ملاحظتك
-      <textarea name="text" rows="4" required maxlength="800" placeholder="اكتب ما فتح الله به عليك عند هذه الصفحة أو الآية…" autofocus></textarea>
-    </label>`,
-    "حفظ في دفتر تدبّري", (values) => {
-      const text = (values.get("text") || "").trim();
-      if (!text) return false;
-      S.notes ||= [];
-      if(S.notes.length>=1000){toast("وصلت للحد الأقصى للملاحظات؛ احتفظ بنسخة احتياطية أولاً");return false;}
-      S.notes.push({ id: personalID(), page, riwaya, cite, tag: values.get("tag") || "emerald", text, at: Date.now() });
-      save(true);
-      toast("تم الحفظ في «محفوظاتي ← دفتر تدبّري» ✓");
-    });
-}
-
-function hifzRenderReview() {
-  const box = $("#hrevbox");
-  if (!box) return;
-  const list = S.hifzReview || [];
-  if (!list.length) { box.innerHTML = ""; return; }
-  box.innerHTML = `<div class="hifz-rev-title">قائمة المراجعة (${n2a(list.length)})</div>
-    <div class="chips">${list.map((k) => {
-      const [su, ay] = k.split(":").map(Number);
-      return `<button type="button" class="chip" data-act="jumpHifzRev" data-k="${esc(k)}">${esc(META.chapters[su - 1] || "")} · ${n2a(ay)}</button>`;
-    }).join("")}</div>`;
-}
-
-function zakatEstimate({price,cash,g24,g21,g18,inv,debt,nisabK,eligible}) {
-  const nums=[price,cash,g24,g21,g18,inv,debt];
-  if(nums.some(v=>!Number.isFinite(v)||v<0)||price<=0)return null;
-  const total=Math.max(0,cash+(g24+g21*21/24+g18*18/24)*price+inv-debt);
-  const nisab=85*price*(nisabK===21?21/24:1);
-  if(!Number.isFinite(total)||!Number.isFinite(nisab))return null;
-  return {total,nisab,due:eligible?(total>=nisab?total*.025:0):null};
-}
-function zakatPage() {
-  setTop("حاسبة الزكاة");
-  after(()=>{
-    const calc=()=>{
-      const value=id=>Number($("#"+id).value);
-      const v=zakatEstimate({price:value("zk-g24p"),cash:value("zk-cash"),g24:value("zk-g24"),g21:value("zk-g21"),g18:value("zk-g18"),inv:value("zk-inv"),debt:value("zk-debt"),nisabK:value("zk-nisab-karat"),eligible:$("#zk-hawl").checked});
-      const fmt=n=>n.toLocaleString("ar-EG",{maximumFractionDigits:2});
-      $("#zk-total").textContent=v?fmt(v.total):"—";
-      $("#zk-nisab").textContent=v?fmt(v.nisab):"—";
-      $("#zk-due").textContent=v?.due!=null?fmt(v.due):"—";
-      $("#zk-state").textContent=!v?"أدخل سعر الذهب الحالي وقيمًا صحيحة غير سالبة.":v.due===null?"أكّد تحقق الشروط لعرض التقدير.":v.total>=v.nisab?"بلغ الوعاء النصاب وفق المعيار المختار. هذا تقدير حسابي، وليس فتوى شخصية.":"الوعاء أقل من النصاب المختار وفق المدخلات.";
-    };
-    $("#zakat-form").addEventListener("input",calc);calc();
-  });
-  return `<section class="shero"><span class="medal">${icSm("heart",34)}</span><h2>حاسبة الزكاة</h2>
-  <p>تقدير زكاة المال والمدخرات والذهب الخاضع للزكاة، بدون إنترنت وبعملة واحدة.</p></section>
-  <div id="zakat-form" class="uq-zakat-form">
-    <label class="setting"><span class="grow"><b>سعر جرام الذهب عيار 24</b><small>أدخل السعر الحالي بنفس العملة المستخدمة في الحساب.</small></span><input id="zk-g24p" type="number" min="0" step="any" placeholder="السعر" inputmode="decimal"></label>
-    <label class="setting"><span class="grow"><b>معيار النصاب</b></span><select id="zk-nisab-karat"><option value="21">85 جم عيار 21 (دار الإفتاء المصرية)</option><option value="24">85 جم عيار 24</option></select></label>
-    ${[["cash","النقد والمدخرات الزكوية"],["g24","ذهب عيار 24 (جرام)"],["g21","ذهب عيار 21 (جرام)"],["g18","ذهب عيار 18 (جرام)"],["inv","القيمة الزكوية للأسهم والتجارة"],["debt","الديون الجائز خصمها شرعاً"]].map(([id,label])=>`<label class="setting"><span class="grow"><b>${label}</b></span><input id="zk-${id}" type="number" min="0" step="any" value="0" inputmode="decimal"></label>`).join("")}
-    <label class="setting uq-zk-check"><input id="zk-hawl" type="checkbox"><span>تحقق الحول القمري وباقي شروط الزكاة على الأموال المدخلة.</span></label>
-  </div>
-  <section class="uq-zakat-res">
-  <div class="uq-zk-row"><span>الوعاء الزكوي المقدّر</span><b id="zk-total">—</b></div>
-  <div class="uq-zk-row"><span>قيمة النصاب</span><b id="zk-nisab">—</b></div>
-  <div class="uq-zk-due"><span>تقدير الزكاة (2.5%)</span><strong id="zk-due">—</strong></div>
-  <p class="note" id="zk-state" role="status"></p>
-  <p class="note">أدخل فقط الأموال التي تنطبق عليها شروط الزكاة. تختلف أحكام حُلي الاستعمال والأسهم والديون بحسب الحالة؛ راجع أهل الفتوى قبل اعتماد الناتج. تقييم الذهب بالعيار تقريب حسابي.</p>
-  <div class="btn-row"><a class="chip" href="#/lib/33">فتاوى وأحكام الزكاة</a><a class="chip" target="_blank" rel="noopener" href="https://www.dar-alifta.org/ar/Fatwa/Details/18349/نصاب-زكاة-المال-والمقدار-الواجب-في-إخراجها">مصدر النصاب · دار الإفتاء</a></div></section>`;
-}
-
 (async function boot(){
   // Saved files do not depend on any network catalogue.
   if(history.state?.sheet||history.state?.video){try{history.replaceState(null,"");}catch{}}
@@ -5861,5 +5775,222 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   // Updates take effect on the next launch, not during browsing/listening/downloading.
   navigator.serviceWorker.addEventListener("controllerchange",prepareOfflineWorker);
 }
-
 })();
+
+
+/* ---------------- ROYAL V95: WAKE LOCK, NIGHT DIMMER, MOODS, RECITER SWITCHER, NOTES, HIFZ REVIEW, ZAKAT ---------------- */
+let UQ_WAKE_LOCK = null;
+async function setWakeLock(on) {
+  try { NATIVE?.setKeepScreenOn?.(!!on); } catch {}
+  if (!("wakeLock" in navigator)) return;
+  try {
+    if (on) {
+      if (!UQ_WAKE_LOCK) UQ_WAKE_LOCK = await navigator.wakeLock.request("screen");
+    } else if (UQ_WAKE_LOCK) {
+      await UQ_WAKE_LOCK.release();
+      UQ_WAKE_LOCK = null;
+    }
+  } catch {}
+}
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible" && location.hash.startsWith("#/mushaf")) setWakeLock(true);
+});
+
+function setNightDim(level, announce = false) {
+  let ov = $("#uq-dimmer");
+  if (!level) {
+    if (ov) ov.remove();
+    if (announce) toast("التعتيم الليلي مغلق");
+    return;
+  }
+  if (!ov) {
+    ov = document.createElement("div");
+    ov.id = "uq-dimmer";
+    ov.setAttribute("aria-hidden", "true");
+    document.body.append(ov);
+  }
+  ov.style.background = `rgba(0,0,0,${level})`;
+  if (announce) toast(`تعتيم ليلي ${n2a(Math.round(level * 100))}%`);
+}
+
+const UQ_MOODS = {
+  sakina: {
+    title: "سكينة وطمأنينة",
+    ayah: "أَلَا بِذِكْرِ اللَّهِ تَطْمَئِنُّ الْقُلُوبُ",
+    cite: "سورة الرعد · الآية ٢٨",
+    dua: "اللهم إني أسألك نفساً بك مطمئنة، تؤمن بلقائك، وترضى بقضائك، وتقنع بعطائك.",
+    ch: 13, chName: "سورة الرعد"
+  },
+  faraj: {
+    title: "تفريج هم",
+    ayah: "فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ۝ إِنَّ مَعَ الْعُسْرِ يُسْرًا",
+    cite: "سورة الشرح · الآية ٥–٦",
+    dua: "اللهم رحمتك أرجو فلا تكلني إلى نفسي طرفة عين، وأصلح لي شأني كله، لا إله إلا أنت.",
+    ch: 94, chName: "سورة الشرح"
+  },
+  shukr: {
+    title: "شكر وامتنان",
+    ayah: "لَئِن شَكَرْتُمْ لَأَزِيدَنَّكُمْ",
+    cite: "سورة إبراهيم · الآية ٧",
+    dua: "اللهم أعنّي على ذكرك وشكرك وحسن عبادتك، وبارك لي فيما رزقتني.",
+    ch: 55, chName: "سورة الرحمن"
+  },
+  sleep: {
+    title: "قبل النوم",
+    ayah: "تَبَارَكَ الَّذِي بِيَدِهِ الْمُلْكُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ",
+    cite: "سورة الملك · الآية ١",
+    dua: "باسمك ربي وضعت جنبي وبك أرفعه، إن أمسكت نفسي فارحمها وإن أرسلتها فاحفظها بما تحفظ به عبادك الصالحين.",
+    ch: 67, chName: "سورة الملك"
+  },
+  morning: {
+    title: "بداية اليوم",
+    ayah: "وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ",
+    cite: "سورة الضحى · الآية ٥",
+    dua: "اللهم بك أصبحنا وبك أمسينا، وبك نحيا وبك نموت وإليك النشور، اللهم افتح لنا أبواب رحمتك ورزقك.",
+    ch: 36, chName: "سورة يس"
+  }
+};
+
+function openMoodModal(id) {
+  const m = UQ_MOODS[id] || UQ_MOODS.sakina;
+  openModal(`
+    <div class="uq-mood-modal">
+      <span class="uq-mood-kicker">سكينة الآن · ${esc(m.title)}</span>
+      <blockquote class="uq-mood-ayah">﴿ ${esc(m.ayah)} ﴾</blockquote>
+      <div class="uq-mood-cite">${esc(m.cite)}</div>
+      <p class="uq-mood-dua">${esc(m.dua)}</p>
+      <div class="btn-row" style="justify-content:center;margin-top:14px">
+        <button type="button" class="btn" data-act="playMoodSurah" data-ch="${m.ch}">${ic("play")} استمع إلى ${esc(m.chName)}</button>
+        <button type="button" class="btn ghost" data-act="shareHomeAyah" data-text="${esc(m.ayah)}" data-cite="${esc(m.cite)}">${icSm("share", 15)} بطاقة فخمة</button>
+      </div>
+    </div>`);
+}
+
+async function playMoodSurah(ch) {
+  $("#modal")?.classList.remove("open");
+  await playSwitchedReciter(112, ch);
+}
+
+const SWITCH_RECITERS = [
+  [112, "محمد صديق المنشاوي"], [118, "محمود خليل الحصري"], [51, "عبد الباسط عبد الصمد"],
+  [121, "محمود علي البنا"], [125, "مصطفى إسماعيل"], [106, "محمد محمود الطبلاوي"],
+  [123, "مشاري راشد العفاسي"], [54, "عبد الرحمن السديس"], [31, "سعود الشريم"],
+  [102, "ماهر المعيقلي"], [92, "ياسر الدوسري"], [4, "أبو بكر الشاطري"],
+];
+
+function openReciterSwitcher() {
+  const t = cur();
+  if (!t || !isSurahTrack(t)) return;
+  const ch = t.ch;
+  const sName = META?.chapters?.[ch - 1] || t.t;
+  openModal(`
+    <h2>اسمع سورة ${esc(sName)} بصوت شيخ آخر</h2>
+    <div class="uq-sw-grid">${SWITCH_RECITERS.map(([rid, name]) => `
+      <button type="button" class="uq-sw-item" data-act="pickSwitchedReciter" data-rid="${rid}" data-ch="${ch}">
+        ${avatar(rid, name)}<span>${esc(name)}</span>
+      </button>`).join("")}</div>`);
+}
+
+async function playSwitchedReciter(rid, ch) {
+  $("#modal")?.classList.remove("open");
+  try {
+    toast("جاري تحميل التلاوة…");
+    const d = await getJSON(`data/r/${rid}.json`);
+    const rec = d.recs.find((r) => r.ch && r.ch.includes(ch)) || d.recs[0];
+    const tracks = playable(rec);
+    const idx = tracks.findIndex((x) => x.ch === ch);
+    if (idx < 0) return toast("السورة غير متوفرة في هذا التسجيل، اختر قارئاً آخر");
+    playList(tracks, idx);
+    toast(`تلاوة ${d.name} · سورة ${META.chapters[ch - 1]}`);
+  } catch {
+    toast("تعذّر تحميل تلاوة القارئ، تأكد من الاتصال");
+  }
+}
+
+function openAyahNoteEditor(page) {
+  const sName = META?.chapters?.[surahOfPage(page)] || "";
+  const cite = `سورة ${sName} · صفحة ${n2a(page)}`;
+  personalDialog("تدوين تدبّر / ملاحظة", `
+    <p class="note" style="margin:0 0 8px">${esc(cite)}</p>
+    <label>التصنيف
+      <select name="tag">
+        <option value="emerald">تدبّر وفائدة (زمردي)</option>
+        <option value="gold">ملاحظة حفظ ومراجعة (ذهبي)</option>
+        <option value="azure">دعاء ووقفة قلبية (لازوردي)</option>
+      </select>
+    </label>
+    <label>خاطرتك أو ملاحظتك
+      <textarea name="text" rows="4" required maxlength="800" placeholder="اكتب ما فتح الله به عليك عند هذه الصفحة أو الآية…" autofocus></textarea>
+    </label>`,
+    "حفظ في دفتر تدبّري", (values) => {
+      const text = (values.get("text") || "").trim();
+      if (!text) return false;
+      S.notes ||= [];
+      S.notes.push({ id: personalID(), page, cite, tag: values.get("tag") || "emerald", text, at: Date.now() });
+      save(true);
+      toast("تم الحفظ في «محفوظاتي ← دفتر تدبّري» ✓");
+    });
+}
+
+function hifzRenderReview() {
+  const box = $("#hrevbox");
+  if (!box) return;
+  const list = S.hifzReview || [];
+  if (!list.length) { box.innerHTML = ""; return; }
+  box.innerHTML = `<div class="hifz-rev-title">قائمة المراجعة (${n2a(list.length)})</div>
+    <div class="chips">${list.slice(-12).map((k) => {
+      const [su, ay] = k.split(":").map(Number);
+      return `<button type="button" class="chip" data-act="jumpHifzRev" data-k="${esc(k)}">${esc(META.chapters[su - 1] || "")} · ${n2a(ay)}</button>`;
+    }).join("")}</div>`;
+}
+
+function zakatPage() {
+  setTop("حاسبة الزكاة");
+  after(() => {
+    const calc = () => {
+      const g24Price = Math.max(0, +$("#zk-g24p").value || 0);
+      const cash = Math.max(0, +$("#zk-cash").value || 0);
+      const g24 = Math.max(0, +$("#zk-g24").value || 0);
+      const g21 = Math.max(0, +$("#zk-g21").value || 0);
+      const g18 = Math.max(0, +$("#zk-g18").value || 0);
+      const inv = Math.max(0, +$("#zk-inv").value || 0);
+      const debt = Math.max(0, +$("#zk-debt").value || 0);
+
+      const pureGoldGrams = g24 + g21 * (21 / 24) + g18 * (18 / 24);
+      const goldVal = pureGoldGrams * g24Price;
+      const total = Math.max(0, cash + goldVal + inv - debt);
+      const nisab = 85 * g24Price;
+      const due = g24Price > 0 && total >= nisab ? total * 0.025 : 0;
+
+      const fmt = (v) => v.toLocaleString("ar-EG", { maximumFractionDigits: 2 });
+      $("#zk-total").textContent = fmt(total);
+      $("#zk-nisab").textContent = g24Price > 0 ? fmt(nisab) : "أدخل سعر جرام الذهب عيار 24";
+      $("#zk-due").textContent = fmt(due);
+      $("#zk-state").textContent = g24Price <= 0
+        ? "أدخل سعر جرام الذهب عيار 24 اليوم بعملتك المحلية لحساب النصاب بدقة."
+        : total >= nisab
+          ? "بلغ مالك النصاب (ما يعادل 85 جرام ذهب عيار 24) — تجب فيه الزكاة (2.5%) إذا حال عليه الحول."
+          : "إجمالي الوعاء الزكوي أقل من النصاب حالياً — لا تجب عليه زكاة مال.";
+    };
+    $$("#zakat-form input").forEach((inp) => inp.addEventListener("input", calc));
+    calc();
+  });
+  return `<section class="shero"><span class="medal">${icSm("heart", 34)}</span><h2>حاسبة الزكاة الملكية</h2>
+      <p>احسب زكاة المال والذهب والأسهم والمدخرات بعملتك المحلية بدقة كاملة وبدون إنترنت (النصاب: 85 جرام ذهب عيار 24).</p></section>
+    <div id="zakat-form" class="uq-zakat-form">
+      <label class="setting"><span class="grow"><b>سعر جرام الذهب عيار 24 اليوم</b><small>بعملتك المحلية (أساس حساب النصاب)</small></span><input id="zk-g24p" type="number" min="0" step="any" value="4300" inputmode="decimal"></label>
+      <label class="setting"><span class="grow"><b>النقد والمدخرات البنكية</b><small>الرصيد الذي حال عليه الحول</small></span><input id="zk-cash" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+      <label class="setting"><span class="grow"><b>ذهب عيار 24 (بالجرام)</b></span><input id="zk-g24" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+      <label class="setting"><span class="grow"><b>ذهب عيار 21 (بالجرام)</b></span><input id="zk-g21" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+      <label class="setting"><span class="grow"><b>ذهب عيار 18 (بالجرام)</b></span><input id="zk-g18" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+      <label class="setting"><span class="grow"><b>أسهم أو عروض تجارة</b><small>القيمة السوقية الحالية</small></span><input id="zk-inv" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+      <label class="setting"><span class="grow"><b>الديون المستحقة عليك (تُخصم)</b></span><input id="zk-debt" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
+    </div>
+    <section class="uq-zakat-res">
+      <div class="uq-zk-row"><span>إجمالي الوعاء الزكوي</span><b id="zk-total">0</b></div>
+      <div class="uq-zk-row"><span>قيمة النصاب (85 جم ذهب 24)</span><b id="zk-nisab">0</b></div>
+      <div class="uq-zk-due"><span>مقدار الزكاة المستحقة (2.5%)</span><strong id="zk-due">0</strong></div>
+      <p class="note" id="zk-state"></p>
+      <div class="btn-row" style="justify-content:center;margin-top:10px"><a class="chip" href="#/lib/33">فتاوى وأحكام الزكاة</a></div>
+    </section>`;
+}

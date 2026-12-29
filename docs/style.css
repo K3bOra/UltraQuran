@@ -3125,7 +3125,7 @@ html[data-theme="light"] .uq-dedication-player {background:#f7ebd4;color:#302416
 #sheet .cover.playing {
   position: relative;
   box-shadow: 0 0 0 2px rgba(217, 183, 123, 0.45), 0 0 32px rgba(217, 183, 123, 0.24);
-
+  animation: uqHaloPulse 3.6s ease-in-out infinite;
 }
 @keyframes uqHaloPulse {
   0%, 100% { box-shadow: 0 0 0 2px rgba(217, 183, 123, 0.35), 0 0 24px rgba(217, 183, 123, 0.16); }
@@ -3137,7 +3137,7 @@ html[data-theme="light"] .uq-dedication-player {background:#f7ebd4;color:#302416
 }
 .uq-sheet-wave.on { opacity: 0.92; }
 .uq-sheet-wave i {
-  display: block; width: 3px; height: 18px; border-radius: 3px; transform:scaleY(.28); transform-origin:center bottom;
+  display: block; width: 3px; height: 5px; border-radius: 3px;
   background: var(--gold, #d9b77b);
 }
 .uq-sheet-wave.on i { animation: uqWaveBar 1.15s ease-in-out infinite; }
@@ -3148,8 +3148,8 @@ html[data-theme="light"] .uq-dedication-player {background:#f7ebd4;color:#302416
 .uq-sheet-wave.on i:nth-child(6) { animation-delay: .42s; }
 .uq-sheet-wave.on i:nth-child(7) { animation-delay: .18s; }
 @keyframes uqWaveBar {
-  0%, 100% { transform:scaleY(.28); }
-  50% { transform:scaleY(1); }
+  0%, 100% { height: 5px; }
+  50% { height: 18px; }
 }
 
 .uq-mood-strip {
@@ -3191,9 +3191,20 @@ html[data-theme="light"] .uq-dedication-player {background:#f7ebd4;color:#302416
 .uq-sw-item:hover { border-color: var(--gold, #d9b77b); background: rgba(217, 183, 123, 0.1); }
 .uq-sw-item span { font-size: 12.5px; font-weight: 600; line-height: 1.4; }
 
-/* Paint the frame only around loaded page content; do not change scroll widths. */
-.book.royal-frame .leaf-in { outline:2px solid var(--theme-gold);outline-offset:-2px; }
-.book:not(.royal-frame) .leaf-in {box-shadow:none!important;}
+.book.royal-frame .leaf {
+  position: relative;
+  border: 1.5px solid rgba(217, 183, 123, 0.42);
+  box-shadow: inset 0 0 0 5px rgba(217, 183, 123, 0.07), 0 10px 30px rgba(0, 0, 0, 0.25);
+  border-radius: 16px;
+}
+.book.royal-frame .leaf::before,
+.book.royal-frame .leaf::after {
+  content: "✦"; position: absolute; font-size: 13px; color: var(--gold, #d9b77b);
+  opacity: 0.72; pointer-events: none; z-index: 2;
+}
+.book.royal-frame .leaf::before { top: 8px; right: 12px; }
+.book.royal-frame .leaf::after { bottom: 8px; left: 12px; }
+
 #uq-dimmer {
   position: fixed; inset: 0; pointer-events: none; z-index: 9998;
   transition: background .25s ease;
@@ -3251,24 +3262,6 @@ html[data-theme="light"] .uq-dedication-player {background:#f7ebd4;color:#302416
 [data-theme="light"] .uq-note-card.tag-emerald .uq-note-tag { color: #167a56; }
 [data-theme="light"] .uq-note-card.tag-azure .uq-note-tag { color: #1e5fa8; }
 
-/* V95 surfaces share the established theme tokens. */
-html .uq-mood-strip,html .uq-note-card,html .uq-zakat-res {
- background:var(--royal-card);color:var(--theme-ink);border-color:var(--line);
-}
-html .uq-mood-pill,html .uq-sw-item,html .uq-zakat-form input[type="number"],html .uq-zakat-form select {
- background:var(--surface-strong);color:var(--theme-ink);border-color:var(--line);
-}
-html .uq-mood-head,html .uq-mood-kicker,html .uq-mood-cite,html .uq-zk-due strong,html .hifz-rev-title {color:var(--theme-gold);}
-html .uq-note-top a {color:var(--theme-gold);}
-.uq-zakat-form select{max-width:55%;min-width:0;font:inherit;padding:8px;border-radius:10px;}
-.uq-zk-check{align-items:center;gap:10px;font-size:13px;}
-.uq-zk-check input{width:21px;height:21px;flex:none;}
-.hifz-revbox .chips{max-height:200px;overflow:auto;}
-.uq-note-card p{overflow-wrap:anywhere;}
-.uq-note-top a{overflow-wrap:anywhere;}
-.uq-sw-item .avatar{width:62px;height:62px;}
-@media(prefers-reduced-motion:reduce){.uq-sheet-wave.on i{animation:none;transform:scaleY(.6);} .uq-mood-pill{transition:none;}}
-
 /* ============================================================================
    ROYAL V96 — LIQUID SMOKED GLASS LUXURY (Audited Across All 3 Themes)
    ============================================================================ */
@@ -3308,26 +3301,28 @@ html:not([data-theme="light"]) body {
     radial-gradient(620px 420px at 88% 4%, rgba(217, 183, 123, 0.09), transparent 64%),
     radial-gradient(520px 420px at 10% 28%, rgba(45, 110, 98, 0.08), transparent 65%),
     radial-gradient(580px 460px at 78% 82%, rgba(217, 183, 123, 0.06), transparent 68%);
-
+  background-attachment: fixed;
 }
 html[data-theme="emerald"] body {
   background-image:
     radial-gradient(640px 440px at 88% 4%, rgba(224, 191, 128, 0.11), transparent 64%),
     radial-gradient(560px 440px at 12% 30%, rgba(40, 148, 124, 0.14), transparent 65%);
-
+  background-attachment: fixed;
 }
 html[data-theme="light"] body {
   background-image:
     radial-gradient(620px 420px at 86% 4%, rgba(217, 179, 108, 0.16), transparent 62%),
     radial-gradient(520px 420px at 12% 32%, rgba(255, 252, 244, 0.72), transparent 64%);
-
+  background-attachment: fixed;
 }
 
 /* Unified Royal Glass Cards (preserves custom artwork tiles & Radio/Adhkar hero banners) */
 html[data-theme] .home .tile:not(.feature):not(.dawla):not(.has-p):not([href="#/mushaf"]):not([href="#/radio"]):not([href="#/lib/29"]):not([href="#/lib/8"]),
 html[data-theme] .royal-quick a,
 html[data-theme] .royal-ayah,
+html[data-theme] .royal-listen .cont,
 html[data-theme] .royal-app-card,
+html[data-theme] .uq-dedication-card,
 html[data-theme] .uq-mood-strip,
 html[data-theme] .uq-note-card,
 html[data-theme] .uq-zakat-res,
@@ -3338,6 +3333,7 @@ html[data-theme] .fcard,
 html[data-theme] .rcard,
 html[data-theme] .ftile,
 html[data-theme] .mcard,
+html[data-theme] .cont,
 html[data-theme] .bio,
 html[data-theme] .setting,
 html[data-theme] body:not([data-screen="radio"]):not([data-screen-detail="8"]) .shero,
@@ -3366,13 +3362,20 @@ html[data-theme] .ppanel.lux {
   transition: transform .22s cubic-bezier(.2, .8, .2, 1), border-color .22s ease, box-shadow .22s ease;
 }
 
-/* Static smoked glass: no expensive blur on repeated cards/mobile. */
-@media (min-width:1024px) and (hover:hover) {
-  html:not([data-standalone="yes"]):not([data-theme="light"]) .top,
-  html:not([data-standalone="yes"]):not([data-theme="light"]) .tabs {
-    backdrop-filter:blur(8px);
-    -webkit-backdrop-filter:blur(8px);
-  }
+/* Frosted blur on prominent surfaces (disabled on standalone WebKit & light theme to guarantee crisp contrast) */
+html:not([data-standalone="yes"]):not([data-theme="light"]) .top,
+html:not([data-standalone="yes"]):not([data-theme="light"]) .tabs,
+html:not([data-standalone="yes"]):not([data-theme="light"]) .mini,
+html:not([data-standalone="yes"]):not([data-theme="light"]) .royal-ayah,
+html:not([data-standalone="yes"]):not([data-theme="light"]) .royal-quick a,
+html:not([data-standalone="yes"]):not([data-theme="light"]) .uq-dedication-card,
+html:not([data-standalone="yes"]):not([data-theme="light"]) .uq-mood-strip,
+html:not([data-standalone="yes"]):not([data-theme="light"]) .ppanel.lux,
+html:not([data-standalone="yes"]):not([data-theme="light"]) .modal-card,
+html:not([data-standalone="yes"]):not([data-theme="light"]) .personal-dialog,
+html:not([data-standalone="yes"]):not([data-theme="light"]) .shero {
+  backdrop-filter: blur(20px) saturate(160%);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
 }
 
 /* Tactile hover & focus illumination */
@@ -3482,13 +3485,15 @@ html[data-theme="royal"] .sheet {
   background:
     radial-gradient(ellipse at 50% 6%, rgba(217, 183, 123, 0.22) 0%, transparent 48%),
     linear-gradient(180deg, rgba(24, 28, 32, 0.95) 0%, rgba(10, 13, 16, 0.98) 100%) !important;
-
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
 }
 html[data-theme="emerald"] .sheet {
   background:
     radial-gradient(ellipse at 50% 6%, rgba(224, 191, 128, 0.22) 0%, transparent 48%),
     linear-gradient(180deg, rgba(16, 56, 52, 0.95) 0%, rgba(7, 28, 27, 0.98) 100%) !important;
-
+  backdrop-filter: blur(28px) saturate(170%);
+  -webkit-backdrop-filter: blur(28px) saturate(170%);
 }
 html[data-theme="light"] .sheet {
   background:
@@ -3657,16 +3662,33 @@ html[data-theme="light"] .rcard .rplay {
   border: 1px solid var(--glass-border);
 }
 
-/* Safe-area mask keeps page content out of the phone status bar. */
-@media (max-width:1023px) {
-  html[data-theme] .top {top:calc(env(safe-area-inset-top) + 8px);}
-  html[data-theme] body:not(.immersive)::after {
-    content:""; position:fixed; top:0; left:0; right:0;
-    height:env(safe-area-inset-top); background:var(--night);
-    pointer-events:none; z-index:19;
+/* 4. Fix Top Safe-Area Bleed (prevents scrolled content peeking behind phone status bar clock) */
+html[data-theme] .top {
+  position: sticky;
+  top: 0;
+  z-index: 35;
+}
+@media (max-width: 1023px) {
+  html[data-theme] .top::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: calc(env(safe-area-inset-top) + 18px);
+    background: linear-gradient(180deg, var(--night) 65%, transparent 100%);
+    pointer-events: none;
+    z-index: -1;
   }
-  html[data-theme="light"] body:not(.immersive)::after {background:#f3ead7;}
-  html[data-theme] .top:not(.home-top) h1 {font-size:18px;}
+  html[data-theme="light"] .top::before {
+    background: linear-gradient(180deg, #f3ead7 68%, transparent 100%);
+  }
+  html[data-theme="emerald"] .top::before {
+    background: linear-gradient(180deg, #082423 68%, transparent 100%);
+  }
+  html[data-theme] .top h1 {
+    font-size: 18px !important;
+  }
 }
 
 /* 5. Categorized Home Headings & Reciter Filter Tabs */
@@ -3677,17 +3699,386 @@ html[data-theme="light"] .rcard .rplay {
   margin-bottom: 12px;
 }
 
-/* V96 performance and theme protections. */
-html[data-theme] .rgrid > [hidden],html[data-theme] .fgrid > [hidden],html[data-theme] .rgroup[hidden],html[data-theme] .ytsec[hidden],html[data-theme] .uq-rec-video[hidden]{display:none!important;}
-html[data-theme] .uq-rec-tabs{gap:6px;flex-wrap:wrap;}
-html[data-theme] .rcard h3{overflow-wrap:anywhere;}
-html[data-theme] .rcard-foot .rplay{flex:none;}
-html[data-theme] .rmain .rgrid > :only-child,html[data-theme] .rmain .fgrid > :only-child {grid-column:auto;}
-@media(max-width:360px){html[data-theme] .rgrid,html[data-theme] .fgrid,html[data-theme] .rmain .rgrid,html[data-theme] .rmain .fgrid{gap:8px!important;}html[data-theme] .rcard{padding:10px!important;}.rcard h3{font-size:13px!important;}}
-@media(max-width:1023px),(hover:none){
- html[data-theme] {--glass-shadow:0 6px 16px #0002;}
- html[data-theme="light"]{--glass-shadow:0 6px 16px #48321012;}
- html[data-theme] .top,html[data-theme] .tabs,html[data-theme] .mini,html[data-theme] .sheet,html[data-theme] .uq-mood-strip,html[data-theme] .royal-quick a,html[data-theme] .personal-dialog,html[data-theme] .modal-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+
+/* ==========================================================================
+   Royal Sanctuary V97 — Museum-Grade Dedication Page (#/dedication)
+   Scoped strictly to .uq-dedication-page.uq-sanctuary-v2 & share modal card
+   ========================================================================== */
+.uq-dedication-page.uq-sanctuary-v2 {
+  max-width: 560px;
+  margin: 12px auto 28px;
+  padding: 28px 20px 24px;
+  border-radius: 30px;
+  background: linear-gradient(180deg, rgba(22, 21, 19, 0.95) 0%, rgba(13, 13, 15, 0.98) 58%, rgba(10, 10, 12, 1) 100%);
+  border: 1px solid rgba(222, 190, 126, 0.18);
+  box-shadow: 0 32px 80px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 248, 232, 0.12);
 }
-html[data-standalone="yes"] .top,html[data-standalone="yes"] .tabs,html[data-standalone="yes"] .mini,html[data-standalone="yes"] .sheet{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
-@media(prefers-reduced-motion:reduce){html[data-theme] .home .tile,html[data-theme] .rcard,html[data-theme] .chip,html[data-theme] .rplay{transition:none!important;}}
+.uq-dedication-page.uq-sanctuary-v2::before {
+  display: none;
+}
+.uq-dedication-page.uq-sanctuary-v2::after {
+  display: none;
+}
+.uq-sanctuary-light {
+  position: absolute;
+  top: -48px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 340px;
+  height: 250px;
+  background: radial-gradient(ellipse at center, rgba(226, 195, 130, 0.16) 0%, rgba(226, 195, 130, 0.04) 48%, transparent 74%);
+  pointer-events: none;
+  z-index: 0;
+}
+.uq-sanctuary-header,
+.uq-sanctuary-v2 .uq-tribute-content {
+  position: relative;
+  z-index: 1;
+}
+.uq-sanctuary-header {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.uq-sanctuary-eyebrow {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #d3b068;
+  letter-spacing: 0.4px;
+  margin-bottom: 4px;
+}
+.uq-sanctuary-v2 .uq-dedication-heading {
+  margin-bottom: 8px;
+  gap: 0;
+  color: #f2dca6;
+  font: 700 30px/1.6 var(--quran);
+}
+.uq-sanctuary-rule {
+  width: 72px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #d3b068, transparent);
+  opacity: 0.75;
+  margin-bottom: 20px;
+}
+.uq-sanctuary-v2 .uq-tribute-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+.uq-mihrab-mat {
+  width: 202px;
+  height: 242px;
+  padding: 7px;
+  border-radius: 120px 120px 22px 22px;
+  background: #0d0c0b;
+  border: 1px solid rgba(222, 190, 126, 0.38);
+  box-shadow: 0 24px 52px rgba(0, 0, 0, 0.52), 0 0 0 5px rgba(211, 176, 104, 0.05), inset 0 1px 0 rgba(255, 248, 232, 0.16);
+}
+.uq-sanctuary-v2 .uq-dedication-large {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border-radius: 113px 113px 16px 16px;
+  border: none;
+  box-shadow: inset 0 -20px 28px rgba(0, 0, 0, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.12);
+}
+.uq-sanctuary-v2 .uq-dedication-large img {
+  object-position: 50% 20%;
+}
+.uq-sanctuary-v2 .uq-tribute-text .uq-dedication-kicker {
+  font-size: 13px;
+  font-weight: 600;
+  color: #d3b068;
+}
+.uq-sanctuary-v2 .uq-tribute-text h2 {
+  font: 700 clamp(34px, 8vw, 44px)/1.35 var(--quran);
+  margin: 4px 0 6px;
+  color: #ffffff;
+}
+.uq-sanctuary-v2 .uq-tribute-text .uq-dedication-blessing {
+  font-size: 14px;
+  color: #b3a896;
+  margin-bottom: 14px;
+}
+.uq-sanctuary-v2 .uq-tribute-message {
+  font-size: 14.5px;
+  color: #e7e2d9;
+  line-height: 1.95;
+  margin: 0 auto 18px;
+  max-width: 36ch;
+}
+.uq-verse-plaque {
+  width: 100%;
+  padding: 15px 16px 13px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.032);
+  border: 1px solid rgba(222, 190, 126, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.1);
+  margin-bottom: 14px;
+}
+.uq-verse-arabic {
+  font: 700 clamp(18px, 4.6vw, 21px)/1.85 var(--quran);
+  color: #f2dca6;
+  margin: 0;
+}
+.uq-verse-ref {
+  display: block;
+  font-size: 11.5px;
+  color: #8c8272;
+  margin-top: 5px;
+  font-weight: 600;
+}
+.uq-sanctuary-v2 .uq-dua-plaque {
+  width: 100%;
+  max-width: none;
+  padding: 17px 16px 15px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.032);
+  border: 1px solid rgba(222, 190, 126, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 248, 232, 0.1);
+  margin: 0 0 16px;
+  transition: border-color 0.35s ease, box-shadow 0.35s ease;
+}
+.uq-sanctuary-v2 .uq-dua-plaque.is-blessed {
+  border-color: #d3b068;
+  box-shadow: 0 0 32px rgba(211, 176, 104, 0.24), inset 0 1px 0 rgba(255, 248, 232, 0.14);
+}
+.uq-dua-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.uq-dua-top > span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #d3b068;
+}
+.uq-dua-arrows {
+  display: inline-flex;
+  gap: 6px;
+}
+.uq-dua-arrow {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid rgba(222, 190, 126, 0.2);
+  background: transparent;
+  color: #b3a896;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.uq-dua-arrow-next svg {
+  transform: rotate(180deg);
+}
+.uq-sanctuary-v2 .uq-dua-plaque p#uq-dua-text {
+  font: 400 clamp(19px, 4.8vw, 22px)/1.95 var(--quran);
+  color: #ffffff;
+  margin: 0;
+  min-height: 86px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.18s ease;
+}
+.uq-sanctuary-v2 .uq-dua-plaque p#uq-dua-text.is-fading {
+  opacity: 0;
+}
+.uq-dua-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: 12px 0 14px;
+}
+.uq-dua-dot {
+  width: 6px;
+  height: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 99px;
+  background: rgba(222, 190, 126, 0.34);
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.uq-dua-dot.active {
+  width: 22px;
+  background: #d3b068;
+}
+.uq-tribute-ameen {
+  width: 100%;
+  border: 1px solid rgba(255, 246, 224, 0.28);
+  background: linear-gradient(180deg, #e7c985 0%, #c8a256 100%);
+  color: #141007;
+  font-size: 14.5px;
+  font-weight: 800;
+  padding: 12px 16px;
+  border-radius: 14px;
+  cursor: pointer;
+  box-shadow: 0 10px 24px rgba(156, 121, 56, 0.24), inset 0 1px 0 rgba(255, 252, 242, 0.45);
+}
+.uq-dua-global-meta {
+  font-size: 12px;
+  color: #9e9382;
+  margin: 10px 0 0 !important;
+  font-weight: 600;
+}
+.uq-dua-global-meta strong {
+  color: #f2dca6;
+  font-size: 14.5px;
+  font-weight: 800;
+  margin: 0 3px;
+}
+.uq-sanctuary-v2 .uq-dedication-player {
+  width: 100%;
+  margin: 0 0 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.032);
+  border: 1px solid rgba(222, 190, 126, 0.16);
+}
+.uq-sanctuary-v2 .uq-tribute-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 0;
+}
+.uq-sanctuary-v2 .uq-tribute-share {
+  background: rgba(255, 255, 255, 0.04);
+  color: #f2dca6;
+  border: 1px solid rgba(222, 190, 126, 0.36);
+}
+.uq-sanctuary-v2 .uq-tribute-home {
+  background: rgba(255, 255, 255, 0.032);
+  color: #e7e2d9;
+  border: 1px solid rgba(222, 190, 126, 0.18);
+}
+
+/* Emerald Theme */
+html[data-theme="emerald"] .uq-dedication-page.uq-sanctuary-v2 {
+  background: linear-gradient(180deg, rgba(11, 34, 28, 0.96) 0%, rgba(7, 23, 19, 0.98) 58%, rgba(5, 18, 15, 1) 100%);
+  border-color: rgba(224, 193, 128, 0.22);
+}
+html[data-theme="emerald"] .uq-mihrab-mat {
+  background: #071915;
+}
+
+/* Light (Mushaf Parchment) Theme */
+html[data-theme="light"] .uq-dedication-page.uq-sanctuary-v2 {
+  background: linear-gradient(180deg, #fffdf9 0%, #faf5eb 60%, #f5ede0 100%) !important;
+  border-color: rgba(145, 108, 38, 0.22);
+  box-shadow: 0 22px 54px rgba(72, 52, 20, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  color: #17130d;
+}
+html[data-theme="light"] .uq-sanctuary-light {
+  background: radial-gradient(ellipse at center, rgba(182, 140, 62, 0.11) 0%, transparent 70%);
+}
+html[data-theme="light"] .uq-sanctuary-v2 .uq-dedication-heading,
+html[data-theme="light"] .uq-sanctuary-v2 .uq-verse-arabic,
+html[data-theme="light"] .uq-sanctuary-v2 .uq-dua-global-meta strong {
+  color: #7d5917;
+}
+html[data-theme="light"] .uq-sanctuary-eyebrow,
+html[data-theme="light"] .uq-sanctuary-v2 .uq-tribute-text .uq-dedication-kicker,
+html[data-theme="light"] .uq-sanctuary-v2 .uq-dua-top > span {
+  color: #9a7022;
+}
+html[data-theme="light"] .uq-mihrab-mat {
+  background: #f2e9d8;
+  border-color: rgba(145, 108, 38, 0.4);
+  box-shadow: 0 18px 40px rgba(74, 52, 18, 0.15);
+}
+html[data-theme="light"] .uq-sanctuary-v2 .uq-tribute-text h2,
+html[data-theme="light"] .uq-sanctuary-v2 .uq-dua-plaque p#uq-dua-text {
+  color: #17130d;
+}
+html[data-theme="light"] .uq-sanctuary-v2 .uq-tribute-text .uq-dedication-blessing,
+html[data-theme="light"] .uq-sanctuary-v2 .uq-tribute-message {
+  color: #463a2b;
+}
+html[data-theme="light"] .uq-verse-plaque,
+html[data-theme="light"] .uq-sanctuary-v2 .uq-dua-plaque,
+html[data-theme="light"] .uq-sanctuary-v2 .uq-dedication-player {
+  background: rgba(138, 102, 34, 0.05) !important;
+  border-color: rgba(145, 108, 38, 0.2);
+}
+html[data-theme="light"] .uq-tribute-ameen {
+  background: linear-gradient(180deg, #ad8230 0%, #8c651d 100%);
+  color: #fffcf5;
+}
+html[data-theme="light"] .uq-sanctuary-v2 .uq-tribute-share {
+  background: rgba(138, 102, 34, 0.08);
+  color: #7d5917;
+  border-color: rgba(145, 108, 38, 0.4);
+}
+html[data-theme="light"] .uq-sanctuary-v2 .uq-tribute-home {
+  background: rgba(138, 102, 34, 0.04);
+  color: #2f271d;
+  border-color: rgba(145, 108, 38, 0.22);
+}
+
+/* Shareable Dua Card Modal */
+.uq-tribute-modal-card {
+  text-align: center;
+}
+.uq-tribute-plate {
+  border-radius: 20px;
+  padding: 20px 16px 16px;
+  background: radial-gradient(circle at 50% 0%, rgba(214, 179, 108, 0.14) 0%, #100f0d 55%, #09090b 100%);
+  border: 1px solid rgba(222, 190, 126, 0.34);
+  color: #ffffff;
+  margin-bottom: 14px;
+}
+.uq-tribute-plate-arch {
+  width: 84px;
+  height: 102px;
+  margin: 0 auto 10px;
+  padding: 4px;
+  border-radius: 56px 56px 12px 12px;
+  background: #0c0b0a;
+  border: 1px solid rgba(222, 190, 126, 0.55);
+}
+.uq-tribute-plate-arch img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 20%;
+  border-radius: 52px 52px 9px 9px;
+  display: block;
+}
+.uq-tribute-plate-kicker {
+  display: block;
+  font-size: 11px;
+  color: #d3b068;
+  font-weight: 700;
+}
+.uq-tribute-plate h3 {
+  font: 700 26px/1.35 var(--quran);
+  color: #ffffff;
+  margin: 3px 0 8px;
+}
+.uq-tribute-plate-dua {
+  font: 400 17px/1.85 var(--quran);
+  color: #ece6db;
+  margin: 0 0 10px;
+}
+.uq-tribute-plate-brand {
+  font-size: 11px;
+  color: #a89572;
+  font-weight: 600;
+}
+.uq-tribute-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+.uq-tribute-modal-actions .uq-tribute-home {
+  padding: 0 14px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
