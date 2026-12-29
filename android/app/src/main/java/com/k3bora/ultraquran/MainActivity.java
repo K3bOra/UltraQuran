@@ -2,6 +2,8 @@ package com.k3bora.ultraquran;
 
 import android.Manifest;
 import android.app.Activity;
+import android.app.PictureInPictureParams;
+import android.util.Rational;
 import android.content.Intent;
 import android.content.ClipData;
 import android.util.Base64;
@@ -27,6 +29,10 @@ import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.ValueCallback;
+import android.content.ComponentName;
+import android.content.res.Configuration;
+import java.nio.charset.StandardCharsets;
 import android.widget.FrameLayout;
 
 import java.lang.ref.WeakReference;
@@ -45,6 +51,9 @@ public class MainActivity extends Activity {
     private WebChromeClient.CustomViewCallback fullCallback;
     private static final int REQ_CARD_SAVE=14;
     private File pendingCard;
+    private static final int REQ_BACKUP_SAVE=15, REQ_BACKUP_IMPORT=16;
+    private String pendingBackup;
+    private ValueCallback<Uri[]> fileCallback;
     private String geoOrigin;
     private GeolocationPermissions.Callback geoCallback;
 
@@ -95,7 +104,29 @@ public class MainActivity extends Activity {
         });
         web.setWebChromeClient(new WebChromeClient() {
             @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback=callback;
+                try {
+                    Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("*/*").addCategory(Intent.CATEGORY_OPENABLE);
+                    pick.putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"application/json","text/plain","application/octet-stream"});
+                    startActivityForResult(pick,REQ_BACKUP_IMPORT);return true;
+                }catch(Exception e){fileCallback=null;callback.onReceiveValue(null);return true;}
+            }
+            @Override
             public boolean onJsPrompt(WebView view, String url, String message, String value, JsPromptResult result) {
+                if ("uq-backup:save".equals(message)) {
+                    if(url==null||!OfflineDownloads.isWebsite(Uri.parse(url))||value==null||value.length()>2000000){result.cancel();return true;}
+                    try{
+                        org.json.JSONObject json=new org.json.JSONObject(value);
+                        if(!"UltraQuran".equals(json.optString("app"))){result.cancel();return true;}
+                        pendingBackup=value;
+                        Intent save=new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("application/json")
+                            .addCategory(Intent.CATEGORY_OPENABLE).putExtra(Intent.EXTRA_TITLE,"UltraQuran-Backup.json");
+                        startActivityForResult(save,REQ_BACKUP_SAVE);result.confirm("ok");
+                    }catch(Exception e){pendingBackup=null;result.cancel();}
+                    return true;
+                }
                 if(message!=null&&message.startsWith("uq-card:")){
                     if(url==null||!OfflineDownloads.isWebsite(Uri.parse(url))||value==null||value.length()>7000000){result.cancel();return true;}
                     try{
@@ -187,6 +218,22 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==REQ_BACKUP_IMPORT){
+            ValueCallback<Uri[]> cb=fileCallback;fileCallback=null;
+            if(cb!=null)cb.onReceiveValue(resultCode==RESULT_OK&&data!=null&&data.getData()!=null?new Uri[]{data.getData()}:null);
+            return;
+        }
+        if(requestCode==REQ_BACKUP_SAVE){
+            String raw=pendingBackup;pendingBackup=null;
+            if(raw!=null&&resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
+                try(OutputStream out=getContentResolver().openOutputStream(data.getData())){
+                    if(out==null)throw new java.io.IOException("No output");
+                    out.write(raw.getBytes(StandardCharsets.UTF_8));
+                    android.widget.Toast.makeText(this,"تم حفظ النسخة الاحتياطية",android.widget.Toast.LENGTH_SHORT).show();
+                }catch(Exception e){android.widget.Toast.makeText(this,"تعذر حفظ النسخة",android.widget.Toast.LENGTH_SHORT).show();}
+            }
+            return;
+        }
         if(requestCode!=REQ_CARD_SAVE||pendingCard==null)return;
         File source=pendingCard;pendingCard=null;
         if(resultCode==RESULT_OK&&data!=null&&data.getData()!=null){
@@ -223,6 +270,36 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (fullView != null && Build.VERSION.SDK_INT >= 26 && getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) {
+            try {
+                enterPictureInPictureMode(new PictureInPictureParams.Builder()
+                    .setAspectRatio(new Rational(16, 9))
+                    .build());
+            } catch (Exception ignored) { }
+        }
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean inPip, Configuration config) {
+        super.onPictureInPictureModeChanged(inPip,config);
+        if(inPip){getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
+        else if(fullView!=null){getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);}
+    }
+
+    static void openVerifiedApk(){
+        MainActivity a=current.get();if(a==null)return;
+        a.runOnUiThread(()->{
+            try {
+                Uri uri=Uri.parse("https://raw.githubusercontent.com/K3bOra/UltraQuran/main/docs/app/UltraQuran.apk");
+                Intent open=new Intent(Intent.ACTION_VIEW,uri).addCategory(Intent.CATEGORY_BROWSABLE);
+                a.startActivity(open);
+            }catch(Exception ignored){}
+        });
+    }
+
+    @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
         if (fullView != null) { exitFullscreen(); return; }
@@ -238,6 +315,8 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}
+        pendingBackup=null;
         if (current.get() == this) current = new WeakReference<>(null);
         super.onDestroy();
     }
