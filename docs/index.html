@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="94">
+<html lang="ar" dir="rtl" data-build="104">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -4995,6 +4995,39 @@ html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-seg-tab.active {
 #uq-dua-plaque:active { cursor: grabbing; }
 #uq-dua-text, #uq-dua-label { will-change: transform, opacity; }
 
+/* Royal V104 — controls follow all three existing theme palettes. */
+.uq104-home-tool,.uq104-tile,.uq104-car,.uq104-study,.uq104-storage{
+  border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--deep);color:var(--parchment);
+}
+.uq104-home-tool{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;margin:12px 0;text-decoration:none}
+.uq104-home-tool>span:nth-child(2){flex:1;min-width:0}.uq104-home-tool b,.uq104-home-tool small{display:block}
+.uq104-home-tool small,.uq104-tile small{color:var(--mist);font-size:.82em;line-height:1.6}
+.uq104-home-tool .icon,.uq104-tile .icon{color:var(--gold);width:26px;height:26px}
+.uq104-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.uq104-tile{min-height:130px;padding:18px;display:flex;align-items:flex-start;justify-content:center;flex-direction:column;gap:9px;text-decoration:none;line-height:1.5}
+.uq104-tile b{font-size:1.08rem}.uq104-tile .ic{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--gold-soft)}
+.uq104-car{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 16px;margin:12px 0}
+.uq104-car h2{font-size:clamp(1.5rem,5vw,2.3rem);line-height:1.4;margin:0}.uq104-car p{margin:0}
+.uq104-car-art{display:grid;place-items:center;width:clamp(96px,30vw,180px);aspect-ratio:1;border-radius:28px;overflow:hidden;border:1px solid var(--gold);color:var(--gold);background:var(--jade)}
+.uq104-car-art img{width:100%;height:100%;object-fit:cover}.uq104-car-art>.icon{width:50%;height:50%}
+.uq104-car-controls{display:grid;width:100%;grid-template-columns:1fr 1.3fr 1fr;gap:8px}
+.uq104-car-controls button{min-height:82px;font-size:clamp(.9rem,3.6vw,1.2rem);padding:10px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.uq104-car-controls .icon{width:32px;height:32px}.uq104-car-links{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.uq104-car-links .btn{min-height:56px}
+.uq104-car progress,.uq104-progress{width:100%;accent-color:var(--gold);max-width:540px;height:12px}
+.uq104-family-row{gap:8px}.uq104-family-row .chip{white-space:nowrap}.uq104-family-row [aria-pressed="true"]{color:var(--parchment);background:var(--jade);border-color:var(--gold)}
+.uq104-verse blockquote{font-family:var(--quran);font-size:clamp(1.6rem,5vw,2.4rem);line-height:2;margin:14px 0;color:var(--parchment)}
+.uq104-study,.uq104-storage{padding:18px;margin:14px 0;line-height:1.8}.uq104-study p{white-space:pre-line}.uq104-study h2{font-size:1.15rem;margin:0 0 12px}
+#uq-study-more:not(:empty){padding:12px;margin:10px 0;border:1px solid var(--line);border-radius:14px;background:var(--jade);white-space:pre-line}
+.uq104-search-row{display:flex;align-items:center;gap:10px}.uq104-search-row .search{flex:1;min-width:0;margin:10px 0}.uq104-voice{width:52px;height:52px;flex:none}
+.uq104-player-tools{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:8px auto}
+.uq104-comfort .uq104-tile{min-height:120px;align-items:center;text-align:center;font-size:1.25rem}
+body.uq-senior #view :is(.t,.s,.note,.chip,.btn,.setting,.person b,.tile b,.uq104-tile b,.kday){font-size:1.13rem;line-height:1.65}
+body.uq-senior #view :is(.btn,.chip,.row,.scard,.setting){min-height:52px}
+body.uq-senior #view :is(input,textarea,select){font-size:18px}
+body.uq-senior #view :is(.page-text,.tafsir article p){font-size:1.35rem;line-height:2}
+body.uq-senior #tabs a{font-size:.87rem}
+@media(max-width:370px){.uq104-grid{gap:8px}.uq104-tile{padding:13px}.uq104-car-controls{gap:5px}.uq104-family-row{flex-wrap:wrap}}
+
 </style>
 <!-- UQ-INLINE-STYLE:END -->
 </head>
@@ -6235,6 +6268,7 @@ async function playList(tracks, i = 0, startAt = 0) {
 }
 
 async function loadCur(autoplay, startAt = 0, switching = false) {
+  clipBound=null;
   if (autoplay) stopDedication();
   const t = cur();
   if (!t) return;
@@ -6480,6 +6514,7 @@ function artHTML(t) {
   return `<svg class="icon" aria-hidden="true" style="width:46%;height:46%"><use href="#i-${t.live ? "radio" : "star"}"/></svg>`;
 }
 function updatePlayerUI(full) {
+  updateCar();
   const t = cur();
   const mini = $("#mini");
   nativePlayback(t && !t.adhan ? t : null, !A.paused);
@@ -6500,6 +6535,7 @@ function updatePlayerUI(full) {
   if ("mediaSession" in navigator) navigator.mediaSession.playbackState = playing ? "playing" : "paused";
 }
 function updateProgress() {
+  updateCarTime();checkClip();
   const d = A.duration, c = A.currentTime;
   const pct = isFinite(d) && d > 0 ? (c / d) * 100 : 0;
   $("#miniProg").style.width = pct + "%";
@@ -6534,6 +6570,7 @@ function renderSheet(full) {
     <div class="grab"><button data-act="closeSheet" aria-label="إغلاق المشغّل">${ic("down")}</button>
       ${t.live ? `<span class="live-badge">بث مباشر</span>` : isSurahTrack(t) ? `<button class="read-along" data-act="readAlong" aria-label="افتح المصحف واقرأ مع القارئ">${icSm("book", 17)}<span>اقرأ مع الشيخ</span></button>` : `<span></span>`}
       <span style="display:flex">${t.adhan ? "" : `<button data-act="playlistAdd" aria-label="إضافة لقايمة استماع">${ic("list")}</button>`}<button data-act="share" aria-label="مشاركة">${ic("share")}</button><button data-act="stopPlayer" aria-label="إيقاف وإغلاق المشغّل">${ic("x")}</button></span></div>
+    <div class="uq104-player-tools"><button class="chip" data-act="openCar">مشغّل السيارة</button>${!t.live&&!t.adhan?`<button class="chip" data-act="shareClip">${icSm("share",15)} مشاركة مقطع</button>`:""}</div>
     <div class="cover${A.paused ? "" : " playing"}">${artHTML(t)}</div>
     <h2>${esc(t.t)}</h2>
     <div class="who">${esc(t.s || "")}</div>
@@ -6714,6 +6751,7 @@ function updateDownloadUI() {
     button.innerHTML = ic(saved ? "check" : "dl") + (job && job.state !== "failed" ? downloadLabel(job) : saved ? "محفوظ بدون نت" : "تحميل بدون نت");
   }
   const status = $("#download-status");
+  const usage=$("#uq-download-usage");if(usage){usage.textContent=n2a(offlineTracks.size)+" ملف محفوظ · "+sizeText([...offlineTracks.values()].reduce((n,t)=>n+(+t.size||0),0));}
   if (status) {
     for (const [i, [key, job]] of [...offlineJobs].entries()) {
       const row = status.children[i] || status.appendChild(document.createElement("li"));
@@ -6804,14 +6842,14 @@ async function writeWebDownload(key,job){
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20*60000);
   job.controller=controller;
   try{
-    const response=await fetch(key,{mode:"cors",signal:controller.signal});
-    if(!response.ok||response.status===206||!response.body)throw new Error("download response");
     let track;
     if(webWorkerReady){
-      track=await UQAudio.write(key,job.track,response,(received,total)=>{
+      track=await resumableDownload(key,job.track,(received,total)=>{
         job.progress=total?Math.min(99,Math.floor(received/total*100)):null;scheduleDownloadUI();
       },controller.signal);
     }else{
+      const response=await fetch(key,{mode:"cors",signal:controller.signal});
+      if(!response.ok||response.status===206||!response.body)throw new Error("download response");
       const size=Number(response.headers.get("Content-Length"))||0;
       track={...job.track,u:key,size,at:Date.now()};
       const headers={"Content-Type":response.headers.get("Content-Type")||"audio/mpeg",[TRACK_HEADER]:encodeURIComponent(JSON.stringify(track))};
@@ -6824,7 +6862,7 @@ async function writeWebDownload(key,job){
     save(true);offlineJobs.delete(key);
     if(cur()&&audioKey(cur())===key)toast("اتحفظ ✓ تقدر تسمعه من غير نت من «محفوظاتي»");
   }catch(err){
-    job.state=navigator.onLine===false?"paused":"failed";
+    job.state=navigator.onLine===false?"paused":job.networkInterrupted?"queued":"failed";job.networkInterrupted=false;
     if(err?.name==="QuotaExceededError")job.error="المساحة مش كفاية";
     if(cur()&&audioKey(cur())===key&&job.state==="failed")toast(job.error||"الحفظ مكملش، اتأكد من النت وجرّب تاني");
   }finally{clearTimeout(timer);delete job.controller;}
@@ -6832,7 +6870,7 @@ async function writeWebDownload(key,job){
 window.addEventListener("offline",()=>{
   for(const job of offlineJobs.values())if(!job.native){
     if(job.state==="queued")job.state="paused";
-    if(job.state==="active")job.controller?.abort();
+    if(job.state==="active"){job.networkInterrupted=true;job.controller?.abort();}
   }
   updateDownloadUI();
 });
@@ -7071,6 +7109,7 @@ async function route() {
   if ((history.state?.sheet && $("#sheet").classList.contains("open")) ||
       (history.state?.video && $("#video").classList.contains("open"))) return;
   closeSheet(true); closeVideo(true); stopCompass();
+  if(!location.hash.startsWith("#/search")&&voiceSession){try{voiceSession.abort();}catch{}voiceSession=null;}
   if (!location.hash.startsWith("#/hifz")) hifzStop();
   if (LESSON_VOICE) LESSON_VOICE.pause();
   if (!location.hash.startsWith("#/mushaf")) { document.body.classList.remove("immersive"); BOOK = null; if (FOLLOW.on) stopFollow(); setWakeLock(false); setNightDim(0, false); }
@@ -7094,7 +7133,7 @@ async function route() {
   document.body.dataset.screenDetail = parts[1] || "";
   const R = {
     "": home, quran: quranGallery, r: reciter, mushaf, index: mushafIndex, radio, lib, quiz, saved, search, prayer, tv: dawla, watch,
-    hifz, khatma, zakat: zakatPage, listen: sharedListening, dedication: dedicationPage,
+    hifz, khatma, zakat: zakatPage, listen: sharedListening, dedication: dedicationPage, tools:toolsPage, comfort:comfortPage, car:carPage, tadabbur:tadabburPage,
   }[parts[0] || ""] || home;
   try {
     const html = await R(parts.slice(1), new URLSearchParams(qs || ""));
@@ -7188,6 +7227,7 @@ async function home() {
     <a href="#/lib/8">${ic("beads")}<span>الأذكار</span></a>
     <a href="#/saved">${ic("heart")}<span>محفوظاتي</span></a>
   </div>
+  <a class="uq104-home-tool" href="#/tools"><span class="ic">${ic("star")}</span><span><b>أدوات ألترا قرآن</b><small>وضع السيارة · التدبّر · الختمة العائلية</small></span>${ic("chev")}</a>
   <div id="uq-app-update" hidden></div>
   ${appPromo()}
   ${cont.length ? `<div class="cont-row">${cont.join("")}</div>` : ""}
@@ -7592,7 +7632,7 @@ async function quranGallery(parts) {
     });
   });
   return `${chips}
-  <label class="search">${ic("search")}<input id="q" type="search" placeholder="${g === "m" ? "ابحث باسم المبتهل" : "ابحث باسم القارئ"}" autocomplete="off"></label>
+  <div class="uq104-search-row"><label class="search">${ic("search")}<input id="q" type="search" placeholder="${g === "m" ? "ابحث باسم المبتهل" : "ابحث باسم القارئ"}" autocomplete="off"></label>
   <div class="gallery">${people.map((r) => `<a class="person" href="#/r/${r[0]}" data-name="${esc(r[1])}">${avatar(r[0], r[1])}<b>${esc(r[1])}</b><small>${r[3] > 1 ? `${n2a(r[3])} تسجيلات` : `${n2a(r[4])} ${g === "m" ? "ابتهال" : "سورة"}`}</small></a>`).join("")}</div>
   <div class="empty" id="none" hidden><b>مفيش نتيجة</b>جرّب تكتب جزء من الاسم بس.</div>`;
 }
@@ -8977,9 +9017,10 @@ function ramadanDay() {
     return m === 9 ? d : 0;
   } catch { return 0; }
 }
-async function khatma(parts) {
+async function khatma(parts,qs) {
   setTop("ختمتي");
   if (parts[0] === "daily") return dailyKhatma();
+  if (parts[0] === "family") return familyPage(parts,qs);
   const plan = S.khatma;
   after(() => {
     $$("[data-kplan]").forEach((b) => b.onclick = () => {
@@ -9012,9 +9053,9 @@ async function khatma(parts) {
     ${row(today)}${Array.from({ length: plan.days }, (_, i) => i + 1).filter((d) => d !== today).map(row).join("")}` + setup;
 }
 
-function khatmaNav(daily) {
-  return `<nav class="chips" aria-label="خطط الختمة"><a class="chip" href="#/khatma" aria-pressed="${!daily}">ختمة رمضان</a>
-    <a class="chip" href="#/khatma/daily" aria-pressed="${daily}">ورد يومي</a></nav>`;
+function khatmaNav(daily,family=false) {
+  return `<nav class="chips" aria-label="خطط الختمة"><a class="chip" href="#/khatma" aria-pressed="${!daily&&!family}">ختمة رمضان</a>
+    <a class="chip" href="#/khatma/daily" aria-pressed="${daily}">ورد يومي</a><a class="chip" href="#/khatma/family" aria-pressed="${family}">ختمة عائلية</a></nav>`;
 }
 
 
@@ -9250,8 +9291,11 @@ async function mushaf(parts, qs) {
     <a class="chip" href="#/search?in=quran" aria-pressed="false">${icSm("search", 15)} بحث في الآيات</a>
     <button class="chip" data-act="shareAyah">${icSm("share", 15)} شارك آية</button>
     <button class="chip" data-act="bookmark" id="bmChip" aria-pressed="${!!bookmarkAt(page)}">${icSm("bookmark", 15)} علامة</button>
+    <a class="chip" href="#/tadabbur?s=${verseRow?.[0]||surahOfPage(page)+1}&a=${verseRow?.[1]||1}">${icSm("book",15)} تدبّر آية</a>
     <button class="chip" data-act="ayahNote" aria-pressed="false">${icSm("quote", 15)} تدبّر</button>
+    <button class="chip" data-act="highlightMode" aria-pressed="${S.highlightMode==="verse"}">${S.highlightMode==="verse"?"تظليل الآية":"تظليل الكلمة"}</button>
     <button class="chip" data-act="royalFrame" id="rfChip" aria-pressed="${S.royalFrame !== false}">إطار مذهّب</button>
+    <button class="chip" data-act="keepScreen" aria-pressed="${S.keepScreen !== false}">إبقاء الشاشة مضيئة</button>
     <button class="chip" data-act="nightDim" id="dimChip" aria-pressed="${(S.nightDim || 0) > 0}">تعتيم ليلي</button>
     <button class="chip" data-act="immersive" aria-pressed="false">${icSm("expand", 15)} ملء الشاشة</button>
     <button class="chip" data-act="riwaya" aria-pressed="${riw === "warsh"}">رواية ورش</button>
@@ -9486,7 +9530,7 @@ function markWord(root = document) {
   $$(".mw.on, .me.on, .mw.av, .me.av", root).forEach((e) => e.classList.remove("on", "av"));
   if (!WS.v) return;
   $$(`[data-v="${WS.v}"]`, root).forEach((e) => e.classList.add("av"));
-  if (WS.k) $$(`[data-k="${WS.k}"]`, root).forEach((e) => e.classList.add("on"));
+  if (WS.k && S.highlightMode !== "verse") $$(`[data-k="${WS.k}"]`, root).forEach((e) => e.classList.add("on"));
 }
 // verse -> page of the Madinah mushaf, from the same data the pages are drawn with
 async function pageOfVerse(vk) {
@@ -9919,6 +9963,7 @@ async function playAdhan(key, test) {
 }
 let lastPlanSig = "";
 async function syncNative() {
+  wardWidget();
   if (!NATIVE || !META) return;
   const c = prayerCfg();
   try {
@@ -10809,8 +10854,9 @@ async function sharedListening(parts, qs) {
   if (!track?.u) return '<p class="note">الرابط ده مش متاح دلوقتي.</p>';
   const list = reg([track]);
   const time = track.live ? 0 : Math.min(86400, Math.max(0, Math.trunc(+qs.get("at")) || 0));
+  const end=Number(qs.get("end")), clip=!track.live&&Number.isInteger(end)&&end>time&&end-time<=120?end:0;
   return `<section class="shero"><h2>${esc(track.t)}</h2><p>${esc(track.s || "")}</p>
-    <div class="btn-row"><button class="btn" data-act="playShared" data-list="${list}" data-time="${time}">${ic("play")}${time ? "شغّل من " + fmtTime(time) : "تشغيل"}</button></div></section>`;
+    <div class="btn-row"><button class="btn" data-act="playShared" data-list="${list}" data-time="${time}" data-end="${clip}">${ic("play")}${clip?"استمع للمقطع · "+fmtTime(time)+"–"+fmtTime(clip):time ? "شغّل من " + fmtTime(time) : "تشغيل"}</button></div></section>`;
 }
 
 async function openAyahShare() {
@@ -10867,7 +10913,7 @@ function personalDialog(title, content, label, action) {
 }
 
 function personalLists() { return S.playlists ||= []; }
-const BACKUP_KEYS=["fav","bookmarks","notes","hifzReview","playlists","listenHistory","readDays","khatma","dailyKhatma","hifz","tasbih","page","readAt","riwaya"];
+const BACKUP_KEYS=["fav","bookmarks","notes","hifzReview","playlists","listenHistory","readDays","khatma","dailyKhatma","familyKhatma","hifz","tasbih","page","readAt","riwaya"];
 function exportBackup() {
   const data=Object.fromEntries(BACKUP_KEYS.filter(k=>S[k]!==undefined).map(k=>[k,S[k]]));
   data.bookmarks=bookmarks(); data.playlists=personalLists();
@@ -10913,7 +10959,7 @@ function mergeBackup(parsed, restoreTheme=false) {
   });
   incoming.notes=backupArray(d.notes,1000,n=>{
     if(!plainObject(n)||!validInteger(n.page,1,604)||typeof n.text!=="string"||!n.text.trim()) throw Error("note");
-    return {id:personalID(),page:n.page,cite:stringLimit(n.cite,120),tag:["gold","emerald","azure"].includes(n.tag)?n.tag:"gold",text:stringLimit(n.text,800),at:Number.isFinite(n.at)?n.at:Date.now()};
+    return {id:personalID(),page:n.page,riwaya:n.riwaya==="warsh"?"warsh":"hafs",cite:stringLimit(n.cite,120),tag:["gold","emerald","azure"].includes(n.tag)?n.tag:"gold",text:stringLimit(n.text,800),at:Number.isFinite(n.at)?n.at:Date.now()};
   });
   incoming.hifzReview=backupArray(d.hifzReview,1000,k=>{
     if(typeof k!=="string"||!/^\d{1,3}:\d{1,3}$/.test(k)) throw Error("hifzrev");
@@ -10950,8 +10996,9 @@ function mergeBackup(parsed, restoreTheme=false) {
   const newLists=personalLists().map(x=>({...x,tracks:[...x.tracks]}));
   for(const l of incoming.playlists){const same=newLists.find(x=>x.name===l.name);if(same)same.tracks=union(same.tracks,l.tracks,t=>t.u);else newLists.push(l);}
   const hist=union([...historyItems(),...incoming.listenHistory].sort((a,b)=>b.at-a.at),[],x=>x.track.u).slice(0,60);
-  const patch={fav:newFav,bookmarks:newMarks,notes:union(S.notes||[],incoming.notes,n=>n.page+":"+n.text),hifzReview:union(S.hifzReview||[],incoming.hifzReview,x=>x),playlists:newLists,listenHistory:hist,readDays:[...new Set([...(S.readDays||[]),...incoming.readDays])].sort((a,b)=>a-b).slice(-366)};
+  const patch={fav:newFav,bookmarks:newMarks,notes:union(S.notes||[],incoming.notes,n=>(n.riwaya||"hafs")+":"+n.page+":"+n.text),hifzReview:union(S.hifzReview||[],incoming.hifzReview,x=>x),playlists:newLists,listenHistory:hist,readDays:[...new Set([...(S.readDays||[]),...incoming.readDays])].sort((a,b)=>a-b).slice(-366)};
   if(incoming.khatma){if(!S.khatma)patch.khatma=incoming.khatma;else if(S.khatma.days===incoming.khatma.days&&S.khatma.count===incoming.khatma.count)patch.khatma={...S.khatma,done:[...new Set([...S.khatma.done,...incoming.khatma.done])]};}
+  if(d.familyKhatma!==undefined){const incomingFamily=cleanFamily(d.familyKhatma);if(!S.familyKhatma)patch.familyKhatma=incomingFamily;else if(S.familyKhatma.title===incomingFamily.title&&JSON.stringify(S.familyKhatma.names)===JSON.stringify(incomingFamily.names))patch.familyKhatma={...S.familyKhatma,done:[...new Set([...S.familyKhatma.done,...incomingFamily.done])]};}
   if(incoming.dailyKhatma&&(!S.dailyKhatma||(S.dailyKhatma.first===incoming.dailyKhatma.first&&S.dailyKhatma.pace===incoming.dailyKhatma.pace&&incoming.dailyKhatma.next>S.dailyKhatma.next)))patch.dailyKhatma=incoming.dailyKhatma;
   if(incoming.hifz&&!S.hifz)patch.hifz=incoming.hifz;
   if(incoming.tasbih){patch.tasbih={...S.tasbih};for(const [k,v] of Object.entries(incoming.tasbih))patch.tasbih[k]=Math.max(patch.tasbih[k]||0,v);}
@@ -11156,7 +11203,7 @@ async function saved(parts) {
       <button class="btn-icon" data-act="movePlaylist" data-id="${list.id}" data-index="${i}" data-by="1" aria-label="نزّل ${esc(t.t)} لتحت"${i + 1 < list.tracks.length ? "" : " disabled"}>${ic("down")}</button>
       ${deleteBtn(`data-act="removePlaylistTrack" data-id="${list.id}" data-index="${i}"`, `شيل ${t.t} من القايمة`)}`)).join("") : "";
     return nav + `<section id="personal-playlists">${list ? `<div class="sec-h"><h2>${esc(list.name)}</h2><a href="#/saved/playlists">كل القوايم</a></div>
-      <div class="btn-row">${rows ? `<button class="btn" data-play="${L}:0">${ic("play")}تشغيل القايمة</button>` : ""}
+      <div class="btn-row">${rows ? `<button class="btn" data-play="${L}:0">${ic("play")}تشغيل القايمة</button><button class="chip" data-act="downloadPlaylist" data-id="${esc(list.id)}">${icSm("dl",15)} تحميل القايمة</button>` : ""}
         <button class="chip" data-act="renamePlaylist" data-id="${list.id}">غيّر الاسم</button>
         <button class="chip" data-act="deletePlaylist" data-id="${list.id}">احذف القايمة</button></div>
       ${rows ? `<ul class="list">${rows}</ul>` : '<p class="note">ضيف مقاطع للقايمة من زر القوايم في المشغّل.</p>'}`
@@ -11174,7 +11221,7 @@ async function saved(parts) {
       <article class="uq-note-card tag-${esc(n.tag || "gold")}">
         <div class="uq-note-top">
           <span class="uq-note-tag">${tagLabel[n.tag] || "تدبّر"}</span>
-          <a href="#/mushaf/${n.page}">${esc(n.cite || `صفحة ${n2a(n.page)}`)}</a>
+          <a href="#/mushaf/${n.page}?riwaya=${n.riwaya==="warsh"?"warsh":"hafs"}">${esc(n.cite || `صفحة ${n2a(n.page)}`)}</a>
         </div>
         <p>${esc(n.text)}</p>
         <div class="uq-note-actions">
@@ -11226,8 +11273,8 @@ async function saved(parts) {
     </section>`;
   }
   if (tab === "downloads") {
-    after(updateDownloadUI);
-    return nav + `<ol id="download-status" class="list personal-jobs"></ol><p id="download-empty" class="note">مفيش تحميلات جارية أو محتاجة إعادة محاولة.</p><div class="btn-row"><a class="btn ghost" href="#/saved">افتح الملفات المحفوظة</a></div>`;
+    after(()=>{updateDownloadUI();navigator.storage?.estimate?.().then(info=>{const el=$("#uq-storage-estimate");if(el&&Number.isFinite(info.quota)&&Number.isFinite(info.usage))el.textContent="المساحة المتبقية المتاحة للموقع تقريباً: "+sizeText(Math.max(0,info.quota-info.usage));}).catch(()=>{});});
+    return nav + `<section class="uq104-storage"><b id="uq-download-usage"></b><p id="uq-storage-estimate" class="note"></p><button class="chip" data-act="retryAllDownloads">إعادة محاولة جميع التحميلات المتوقفة</button></section><ol id="download-status" class="list personal-jobs"></ol><p id="download-empty" class="note">مفيش تحميلات جارية أو محتاجة إعادة محاولة.</p><div class="btn-row"><a class="btn ghost" href="#/saved">افتح الملفات المحفوظة</a></div>`;
   }
   const reader = parts[0] === "reader" ? parts[1] : "";
   const layout = reader ? "reader" : parts[0] === "files" ? "files" : "gallery";
@@ -11351,7 +11398,7 @@ async function search(parts, qs) {
     if (onlyHadith) {
       let hits = [];
       try { hits = await hadithSearch(q); } catch { box.innerHTML = `<div class="empty"><b>البحث مشتغلش</b>غالباً النت فصل. جرّب تاني.</div>`; return; }
-      if ($("#q").value !== q) return;
+      if ($("#q")?.value !== q || !box?.isConnected) return;
       const shown = hits.slice(0, 120);
       box.innerHTML = hits.length ? `<div class="sec-h"><h2>الأحاديث</h2><span class="count">${n2a(hits.length)}</span></div>
         <ul class="list">${shown.map((h) => `<li><a class="row folder" href="${h.at ? `#/lib/34/${h.at[0]}/${h.at[1]}/${h.i}` : "#/lib/34"}"><span class="ic">${ic("quote")}</span>
@@ -11363,7 +11410,7 @@ async function search(parts, qs) {
     }
     let ay;
     try { ay = await ayahSearch(q, onlyQuran ? 300 : 3); } catch { ay = { list: [], total: 0 }; }
-    if ($("#q").value !== q) return;
+    if ($("#q")?.value !== q || !box?.isConnected) return;
     const ayHTML = ay.total ? `<div class="sec-h"><h2>في آيات القرآن</h2><span class="count">${n2a(ay.total)}</span></div>
       <div class="ayahs">${ay.list.map(ayahHTML).join("")}</div>
       ${!onlyQuran && ay.total > ay.list.length ? `<div class="btn-row"><a class="btn ghost" href="#/search?in=quran&q=${encodeURIComponent(q)}">كل الآيات · ${n2a(ay.total)}</a></div>` : ""}
@@ -11372,8 +11419,7 @@ async function search(parts, qs) {
       box.innerHTML = ayHTML || `<div class="empty"><b>مفيش آيات فيها «${esc(q)}»</b>جرّب كلمة واحدة، أو اكتبها من غير تشكيل.</div>`;
       return;
     }
-    const rs = await getJSON("data/radios.json");
-    const idx = await buildIndex();
+    const [rs,idx]=await Promise.all([getJSON("data/radios.json",4500).catch(()=>[]),buildIndex().catch(()=>[])]);
     const people = RECITERS.filter((r) => norm(r[1]).includes(v)).slice(0, 24);
     const surahs = META.chapters.map((n, i) => [n, i]).filter(([n]) => norm(n).includes(v)).slice(0, 6);
     const radios = rs.filter((r) => norm(r[0]).includes(v)).slice(0, 10);
@@ -11383,7 +11429,7 @@ async function search(parts, qs) {
     const lT = libs.filter((x) => x.audio).map((x) => ({ t: x.t, s: x.s, d: x.d, u: x.audio, v: x.v }));
     const LL = reg(lT);
     let j = 0;
-    if ($("#q").value !== q) return;
+    if ($("#q")?.value !== q || !box?.isConnected) return;
     box.innerHTML = (people.length + surahs.length + radios.length + libs.length + ay.total) === 0
       ? `<div class="empty"><b>مفيش نتايج لـ «${esc(q)}»</b>جرّب كلمة أقصر أو اسم من غير «الشيخ».</div>`
       : `${people.length ? `<div class="sec-h"><h2>القراء والمشايخ</h2></div><div class="gallery">${people.map((r) => `<a class="person" href="#/r/${r[0]}">${avatar(r[0], r[1])}<b>${esc(r[1])}</b></a>`).join("")}</div>` : ""}
@@ -11400,7 +11446,7 @@ async function search(parts, qs) {
       <a class="chip" href="#/search${q0 ? `?q=${encodeURIComponent(q0)}` : ""}" aria-pressed="${!onlyQuran && !onlyHadith}">كل الأقسام</a>
       <a class="chip" href="#/search?in=quran${q0 ? `&q=${encodeURIComponent(q0)}` : ""}" aria-pressed="${onlyQuran}">آيات القرآن</a>
       <a class="chip" href="#/search?in=hadith${q0 ? `&q=${encodeURIComponent(q0)}` : ""}" aria-pressed="${onlyHadith}">الأحاديث</a></div>
-    <label class="search">${ic("search")}<input id="q" type="search" placeholder="${onlyQuran ? "ابحث بكلمة من الآية" : onlyHadith ? "ابحث بكلمة من الحديث أو رقمه" : "ابحث في كل الأقسام"}" autocomplete="off" enterkeyhint="search"></label><div id="res"><p class="note">${hint}</p></div>`;
+    <label class="search">${ic("search")}<input id="q" type="search" placeholder="${onlyQuran ? "ابحث بكلمة من الآية" : onlyHadith ? "ابحث بكلمة من الحديث أو رقمه" : "ابحث في كل الأقسام"}" autocomplete="off" enterkeyhint="search"></label><button type="button" class="btn-icon uq104-voice" id="uq-voice-search" data-act="voiceSearch" aria-label="بحث بالصوت" aria-pressed="false" title="بحث بالصوت">${ic("mic")}</button></div><div id="res"><p class="note">${hint}</p></div>`;
 }
 
 /* ======================================================================
@@ -11441,6 +11487,20 @@ document.addEventListener("click", async (e) => {
   }
   const act = el.dataset.act, t = cur();
   switch (act) {
+    case "seniorToggle": S.senior=!S.senior;save(true);applySenior();route();break;
+    case "carPlay": if(cur())toggle();else if(S.last?.q?.length)playList(S.last.q,S.last.i,S.last.time||0);else location.hash="#/saved";break;
+    case "openCar": closeSheet();setTimeout(()=>location.hash="#/car",80);break;
+    case "familyDone": {const p=S.familyKhatma,n=+el.dataset.part;if(p&&Number.isInteger(n)&&n>=1&&n<=30){p.done=p.done.includes(n)?p.done.filter(x=>x!==n):[...p.done,n];save(true);sessionStorage.setItem("keep-scroll","1");route();}break;}
+    case "familyShare": if(S.familyKhatma){const p=cleanFamily(S.familyKhatma);shareLink("#/khatma/family?plan="+encodeURIComponent(JSON.stringify(p)),p.title);}break;
+    case "voiceSearch": voiceSearch();break;
+    case "shareClip": if(t)shareClip(t);break;
+    case "highlightMode": S.highlightMode=S.highlightMode==="verse"?"word":"verse";save(true);markWord();el.textContent=S.highlightMode==="verse"?"تظليل الآية":"تظليل الكلمة";el.setAttribute("aria-pressed",String(S.highlightMode==="verse"));break;
+    case "studyMore": {const box=$("#uq-study-more");if(!box)break;box.textContent="جاري جلب التفسير…";try{const m=await externalTafsirSurah("ar-tafsir-al-jalalayn",+el.dataset.s);if(box.isConnected)box.textContent=m.get(+el.dataset.a)||"غير متاح";}catch{if(box.isConnected)box.textContent="لم يتوفر التفسير الآن.";}break;}
+    case "studyNote": openAyahNoteEditor(+el.dataset.page);break;
+    case "shareStudy": {const r=QURAN?.find(x=>x[0]===+el.dataset.s&&x[1]===+el.dataset.a);if(r)window.UQ_ROYAL?.openCardModal({text:r[3],cite:"سورة "+META.chapters[r[0]-1]+" · آية "+n2a(r[1]),linkHash:`#/tadabbur?s=${r[0]}&a=${r[1]}`});break;}
+    case "retryAllDownloads": {const tracks=[...offlineJobs.values()].filter(j=>j.state==="failed").map(j=>j.track);if(tracks.length)enqueueDownloads(tracks);else toast("لا توجد تحميلات فاشلة لإعادة المحاولة");break;}
+    case "downloadPlaylist": {const p=personalLists().find(x=>x.id===el.dataset.id);if(p)enqueueDownloads(p.tracks);break;}
+
     case "back": if (history.length > 1) history.back(); else location.hash = "#/"; break;
     case "reload": memo.clear(); route(); break;
     case "toggle": toggle(); break;
@@ -11502,6 +11562,7 @@ document.addEventListener("click", async (e) => {
       if (job.native && nativeOffline("remove", key) !== true) break;
       offlineJobs.delete(key);
       if (S.downloadPending) delete S.downloadPending[key];
+      if(!job.native&&"caches" in window)forgetPartial(key).catch(()=>{});
       save(true); updateDownloadUI(); break;
     }
     case "sleep": {
@@ -11532,6 +11593,13 @@ document.addEventListener("click", async (e) => {
       $("#book")?.classList.toggle("royal-frame", S.royalFrame !== false);
       el.setAttribute("aria-pressed", String(S.royalFrame !== false));
       toast(S.royalFrame !== false ? "الإطار المذهّب مفعّل" : "تم إخفاء الإطار المذهّب");
+      break;
+    }
+    case "keepScreen": {
+      S.keepScreen = S.keepScreen === false;
+      save(true); setWakeLock(S.keepScreen);
+      el.setAttribute("aria-pressed", String(S.keepScreen));
+      toast(S.keepScreen ? "إبقاء الشاشة مضيئة أثناء القراءة" : "تم إيقاف إبقاء الشاشة مضيئة");
       break;
     }
     case "nightDim": {
@@ -11578,7 +11646,7 @@ document.addEventListener("click", async (e) => {
     case "shareHomeAyah": window.UQ_ROYAL?.openCardModal({ text: el.dataset.text || "", cite: el.dataset.cite || "", linkTitle: el.dataset.cite || "ألترا قرآن" }); break;
     case "playShared": {
       const list = LISTS[el.dataset.list];
-      if (list) playList(list, 0, +el.dataset.time || 0);
+      if (list) {await playList(list,0,+el.dataset.time||0);if(+el.dataset.end>0&&cur()===list[0])clipBound={load:P.load,end:+el.dataset.end};}
       break;
     }
     case "trySource": chooseAlternative(); break;
@@ -11812,22 +11880,28 @@ function pollNativeDownloads(){
   nativePollT=setTimeout(pollNativeDownloads,[...offlineJobs.values()].some(j=>j.native&&["active","queued","paused"].includes(j.state))?2200:15000);
 }
 /* ---------------- ROYAL V95: WAKE LOCK, NIGHT DIMMER, MOODS, RECITER SWITCHER, NOTES, HIFZ REVIEW, ZAKAT ---------------- */
-let UQ_WAKE_LOCK = null;
+let UQ_WAKE_LOCK = null, UQ_WAKE_PENDING = false, UQ_WAKE_WANTED = false;
+function readingVisible(){return /^#\/mushaf(?:[/?]|$)/.test(location.hash)&&document.visibilityState==="visible"&&S.keepScreen!==false&&!!$("#book");}
 async function setWakeLock(on) {
-  try { NATIVE?.setKeepScreenOn?.(!!on); } catch {}
-  if (!("wakeLock" in navigator)) return;
+  UQ_WAKE_WANTED = !!on && readingVisible();
+  try { NATIVE?.setKeepScreenOn?.(UQ_WAKE_WANTED); } catch {}
+  if (!UQ_WAKE_WANTED) {
+    const old = UQ_WAKE_LOCK; UQ_WAKE_LOCK = null;
+    try { await old?.release(); } catch {}
+    return;
+  }
+  if (!navigator.wakeLock || UQ_WAKE_PENDING || UQ_WAKE_LOCK) return;
+  UQ_WAKE_PENDING = true;
   try {
-    if (on) {
-      if (!UQ_WAKE_LOCK) UQ_WAKE_LOCK = await navigator.wakeLock.request("screen");
-    } else if (UQ_WAKE_LOCK) {
-      await UQ_WAKE_LOCK.release();
-      UQ_WAKE_LOCK = null;
-    }
-  } catch {}
+    const lock = await navigator.wakeLock.request("screen");
+    if (!UQ_WAKE_WANTED || !readingVisible()) { await lock.release(); return; }
+    UQ_WAKE_LOCK = lock;
+    lock.addEventListener("release", () => { if (UQ_WAKE_LOCK === lock) UQ_WAKE_LOCK = null; }, {once:true});
+  } catch {} finally { UQ_WAKE_PENDING = false; }
 }
-document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && location.hash.startsWith("#/mushaf")) setWakeLock(true);
-});
+document.addEventListener("visibilitychange", () => setWakeLock(readingVisible()));
+window.addEventListener("pagehide", () => setWakeLock(false));
+window.addEventListener("pageshow", () => setWakeLock(readingVisible()));
 
 function setNightDim(level, announce = false) {
   let ov = $("#uq-dimmer");
@@ -11924,16 +11998,31 @@ function openReciterSwitcher() {
       </button>`).join("")}</div>`);
 }
 
+let UQ_SWITCH_TICKET=0;
 async function playSwitchedReciter(rid, ch) {
+  if (!validInteger(ch,1,114) || !SWITCH_RECITERS.some(x=>x[0]===rid)) return;
+  const ticket=++UQ_SWITCH_TICKET;
   $("#modal")?.classList.remove("open");
   try {
+    // Use existing saved audio first, even when the catalogue is unavailable.
+    if (offlineScan) await offlineScan.catch(()=>{});
+    if(ticket!==UQ_SWITCH_TICKET)return;
+    const local=[...offlineTracks.values()].map(x=>x.track||x).filter(x=>+x.rid===rid&&+x.ch===ch&&isSurahTrack(x));
+    if (local.length) { await playList([local[0]],0); return; }
+    if(navigator.onLine===false)return toast("هذه التلاوة غير محفوظة بدون نت");
+    const original=cur();
     toast("جاري تحميل التلاوة…");
     const d = await getJSON(`data/r/${rid}.json`);
-    const rec = d.recs.find((r) => r.ch && r.ch.includes(ch)) || d.recs[0];
-    const tracks = playable(rec);
+    const candidates = d.recs.filter(r => r.ch?.includes(ch));
+    // Prefer the complete murattal, preserving established recitation URLs and offline keys.
+    candidates.sort((a,b) => (kindOf(a)==="murattal"?0:1)-(kindOf(b)==="murattal"?0:1) || b.ch.length-a.ch.length);
+    const rec = candidates.find(r => recTracks(d,r,portrait(rid)).some(x=>x.ch===ch&&isSurahTrack(x)));
+    if (!rec) return toast("السورة غير متوفرة في هذا التسجيل، اختر قارئاً آخر");
+    const tracks = recTracks(d,rec,portrait(rid)).filter(isSurahTrack);
     const idx = tracks.findIndex((x) => x.ch === ch);
     if (idx < 0) return toast("السورة غير متوفرة في هذا التسجيل، اختر قارئاً آخر");
-    playList(tracks, idx);
+    if(ticket!==UQ_SWITCH_TICKET||cur()!==original)return;
+    await playList(tracks, idx);
     toast(`تلاوة ${d.name} · سورة ${META.chapters[ch - 1]}`);
   } catch {
     toast("تعذّر تحميل تلاوة القارئ، تأكد من الاتصال");
@@ -11941,8 +12030,9 @@ async function playSwitchedReciter(rid, ch) {
 }
 
 function openAyahNoteEditor(page) {
-  const sName = META?.chapters?.[surahOfPage(page)] || "";
-  const cite = `سورة ${sName} · صفحة ${n2a(page)}`;
+  if(!validInteger(page,1,604))return;
+  const riwaya=S.riwaya==="warsh"?"warsh":"hafs";
+  const cite = `صفحة ${n2a(page)} · ${riwaya==="warsh"?"ورش":"حفص"}`;
   personalDialog("تدوين تدبّر / ملاحظة", `
     <p class="note" style="margin:0 0 8px">${esc(cite)}</p>
     <label>التصنيف
@@ -11959,7 +12049,8 @@ function openAyahNoteEditor(page) {
       const text = (values.get("text") || "").trim();
       if (!text) return false;
       S.notes ||= [];
-      S.notes.push({ id: personalID(), page, cite, tag: values.get("tag") || "emerald", text, at: Date.now() });
+      if(S.notes.length>=1000){toast("وصلت للحد الأقصى للملاحظات؛ احتفظ بنسخة احتياطية أولاً");return false;}
+      S.notes.push({ id: personalID(), page, riwaya, cite, tag: values.get("tag") || "emerald", text, at: Date.now() });
       save(true);
       toast("تم الحفظ في «محفوظاتي ← دفتر تدبّري» ✓");
     });
@@ -11977,58 +12068,232 @@ function hifzRenderReview() {
     }).join("")}</div>`;
 }
 
+function zakatEstimate({price,cash,g24,g21,g18,inv,debt,nisabK,eligible}) {
+  const nums=[price,cash,g24,g21,g18,inv,debt];
+  if(nums.some(v=>!Number.isFinite(v)||v<0)||price<=0)return null;
+  const total=Math.max(0,cash+(g24+g21*21/24+g18*18/24)*price+inv-debt);
+  const nisab=85*price*(nisabK===21?21/24:1);
+  if(!Number.isFinite(total)||!Number.isFinite(nisab))return null;
+  return {total,nisab,due:eligible?(total>=nisab?total*.025:0):null};
+}
 function zakatPage() {
   setTop("حاسبة الزكاة");
-  after(() => {
-    const calc = () => {
-      const g24Price = Math.max(0, +$("#zk-g24p").value || 0);
-      const cash = Math.max(0, +$("#zk-cash").value || 0);
-      const g24 = Math.max(0, +$("#zk-g24").value || 0);
-      const g21 = Math.max(0, +$("#zk-g21").value || 0);
-      const g18 = Math.max(0, +$("#zk-g18").value || 0);
-      const inv = Math.max(0, +$("#zk-inv").value || 0);
-      const debt = Math.max(0, +$("#zk-debt").value || 0);
-
-      const pureGoldGrams = g24 + g21 * (21 / 24) + g18 * (18 / 24);
-      const goldVal = pureGoldGrams * g24Price;
-      const total = Math.max(0, cash + goldVal + inv - debt);
-      const nisab = 85 * g24Price;
-      const due = g24Price > 0 && total >= nisab ? total * 0.025 : 0;
-
-      const fmt = (v) => v.toLocaleString("ar-EG", { maximumFractionDigits: 2 });
-      $("#zk-total").textContent = fmt(total);
-      $("#zk-nisab").textContent = g24Price > 0 ? fmt(nisab) : "أدخل سعر جرام الذهب عيار 24";
-      $("#zk-due").textContent = fmt(due);
-      $("#zk-state").textContent = g24Price <= 0
-        ? "أدخل سعر جرام الذهب عيار 24 اليوم بعملتك المحلية لحساب النصاب بدقة."
-        : total >= nisab
-          ? "بلغ مالك النصاب (ما يعادل 85 جرام ذهب عيار 24) — تجب فيه الزكاة (2.5%) إذا حال عليه الحول."
-          : "إجمالي الوعاء الزكوي أقل من النصاب حالياً — لا تجب عليه زكاة مال.";
+  after(()=>{
+    const calc=()=>{
+      const value=id=>Number($("#"+id).value);
+      const v=zakatEstimate({price:value("zk-g24p"),cash:value("zk-cash"),g24:value("zk-g24"),g21:value("zk-g21"),g18:value("zk-g18"),inv:value("zk-inv"),debt:value("zk-debt"),nisabK:value("zk-nisab-karat"),eligible:$("#zk-hawl").checked});
+      const fmt=n=>n.toLocaleString("ar-EG",{maximumFractionDigits:2});
+      $("#zk-total").textContent=v?fmt(v.total):"—";
+      $("#zk-nisab").textContent=v?fmt(v.nisab):"—";
+      $("#zk-due").textContent=v?.due!=null?fmt(v.due):"—";
+      $("#zk-state").textContent=!v?"أدخل سعر الذهب الحالي وقيمًا صحيحة غير سالبة.":v.due===null?"أكّد تحقق الشروط لعرض التقدير.":v.total>=v.nisab?"بلغ الوعاء النصاب وفق المعيار المختار. هذا تقدير حسابي، وليس فتوى شخصية.":"الوعاء أقل من النصاب المختار وفق المدخلات.";
     };
-    $$("#zakat-form input").forEach((inp) => inp.addEventListener("input", calc));
-    calc();
+    $("#zakat-form").addEventListener("input",calc);calc();
   });
-  return `<section class="shero"><span class="medal">${icSm("heart", 34)}</span><h2>حاسبة الزكاة الملكية</h2>
-      <p>احسب زكاة المال والذهب والأسهم والمدخرات بعملتك المحلية بدقة كاملة وبدون إنترنت (النصاب: 85 جرام ذهب عيار 24).</p></section>
-    <div id="zakat-form" class="uq-zakat-form">
-      <label class="setting"><span class="grow"><b>سعر جرام الذهب عيار 24 اليوم</b><small>بعملتك المحلية (أساس حساب النصاب)</small></span><input id="zk-g24p" type="number" min="0" step="any" value="4300" inputmode="decimal"></label>
-      <label class="setting"><span class="grow"><b>النقد والمدخرات البنكية</b><small>الرصيد الذي حال عليه الحول</small></span><input id="zk-cash" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
-      <label class="setting"><span class="grow"><b>ذهب عيار 24 (بالجرام)</b></span><input id="zk-g24" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
-      <label class="setting"><span class="grow"><b>ذهب عيار 21 (بالجرام)</b></span><input id="zk-g21" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
-      <label class="setting"><span class="grow"><b>ذهب عيار 18 (بالجرام)</b></span><input id="zk-g18" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
-      <label class="setting"><span class="grow"><b>أسهم أو عروض تجارة</b><small>القيمة السوقية الحالية</small></span><input id="zk-inv" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
-      <label class="setting"><span class="grow"><b>الديون المستحقة عليك (تُخصم)</b></span><input id="zk-debt" type="number" min="0" step="any" value="0" inputmode="decimal"></label>
-    </div>
-    <section class="uq-zakat-res">
-      <div class="uq-zk-row"><span>إجمالي الوعاء الزكوي</span><b id="zk-total">0</b></div>
-      <div class="uq-zk-row"><span>قيمة النصاب (85 جم ذهب 24)</span><b id="zk-nisab">0</b></div>
-      <div class="uq-zk-due"><span>مقدار الزكاة المستحقة (2.5%)</span><strong id="zk-due">0</strong></div>
-      <p class="note" id="zk-state"></p>
-      <div class="btn-row" style="justify-content:center;margin-top:10px"><a class="chip" href="#/lib/33">فتاوى وأحكام الزكاة</a></div>
-    </section>`;
+  return `<section class="shero"><span class="medal">${icSm("heart",34)}</span><h2>حاسبة الزكاة</h2>
+  <p>تقدير زكاة المال والمدخرات والذهب الخاضع للزكاة، بدون إنترنت وبعملة واحدة.</p></section>
+  <div id="zakat-form" class="uq-zakat-form">
+    <label class="setting"><span class="grow"><b>سعر جرام الذهب عيار 24</b><small>أدخل السعر الحالي بنفس العملة المستخدمة في الحساب.</small></span><input id="zk-g24p" type="number" min="0" step="any" placeholder="السعر" inputmode="decimal"></label>
+    <label class="setting"><span class="grow"><b>معيار النصاب</b></span><select id="zk-nisab-karat"><option value="21">85 جم عيار 21 (دار الإفتاء المصرية)</option><option value="24">85 جم عيار 24</option></select></label>
+    ${[["cash","النقد والمدخرات الزكوية"],["g24","ذهب عيار 24 (جرام)"],["g21","ذهب عيار 21 (جرام)"],["g18","ذهب عيار 18 (جرام)"],["inv","القيمة الزكوية للأسهم والتجارة"],["debt","الديون الجائز خصمها شرعاً"]].map(([id,label])=>`<label class="setting"><span class="grow"><b>${label}</b></span><input id="zk-${id}" type="number" min="0" step="any" value="0" inputmode="decimal"></label>`).join("")}
+    <label class="setting uq-zk-check"><input id="zk-hawl" type="checkbox"><span>تحقق الحول القمري وباقي شروط الزكاة على الأموال المدخلة.</span></label>
+  </div>
+  <section class="uq-zakat-res">
+  <div class="uq-zk-row"><span>الوعاء الزكوي المقدّر</span><b id="zk-total">—</b></div>
+  <div class="uq-zk-row"><span>قيمة النصاب</span><b id="zk-nisab">—</b></div>
+  <div class="uq-zk-due"><span>تقدير الزكاة (2.5%)</span><strong id="zk-due">—</strong></div>
+  <p class="note" id="zk-state" role="status"></p>
+  <p class="note">أدخل فقط الأموال التي تنطبق عليها شروط الزكاة. تختلف أحكام حُلي الاستعمال والأسهم والديون بحسب الحالة؛ راجع أهل الفتوى قبل اعتماد الناتج. تقييم الذهب بالعيار تقريب حسابي.</p>
+  <div class="btn-row"><a class="chip" href="#/lib/33">فتاوى وأحكام الزكاة</a><a class="chip" target="_blank" rel="noopener" href="https://www.dar-alifta.org/ar/Fatwa/Details/18349/نصاب-زكاة-المال-والمقدار-الواجب-في-إخراجها">مصدر النصاب · دار الإفتاء</a></div></section>`;
+}
+
+/* Royal V104 — accessible listening and study, kept separate from the dedication. */
+function toolsPage() {
+  setTop("أدوات ألترا قرآن");
+  const items=[["#/car","play","مشغّل السيارة","أزرار كبيرة واستماع متواصل"],["#/comfort","book","الوضع المبسّط","قراءة وتنقّل بحجم واضح"],["#/tadabbur","quote","تدبّر آية","الآية والتفسير والاستماع"],["#/khatma/family","people","ختمة عائلية","قسّم الأجزاء وتابع الإنجاز"],["#/saved/playlists","list","مكتبتي الشخصية","قوايم الاستماع الخاصة بك"],["#/saved/downloads","dl","مركز التحميل","إدارة الاستماع بدون إنترنت"],["#/search","mic","البحث بالصوت","البحث عن قارئ أو سورة"]];
+  return `<div class="uq104-grid">${items.map(([url,icon,title,sub])=>`<a class="uq104-tile" href="${url}"><span class="ic">${ic(icon)}</span><b>${title}</b><small>${sub}</small></a>`).join("")}</div>`;
+}
+function comfortPage(){
+  setTop("الوضع المبسّط");
+  const links=[["#/mushaf","book","اقرأ القرآن"],["#/quran","people","اختر قارئاً"],["#/saved","heart","المحفوظات"],["#/prayer","clock","مواقيت الصلاة"],["#/lib/8","beads","الأذكار"],["#/khatma/daily","book","الورد اليومي"]];
+  return `<section class="shero"><h2>قراءة واستماع بسهولة</h2><p>أزرار واضحة، وخط أكبر بدون تغيير تصميم المصحف المطبوع.</p><button class="btn" data-act="seniorToggle" aria-pressed="${!!S.senior}">${S.senior?"إلغاء الخط الكبير":"تفعيل الخط الكبير"}</button></section><div class="uq104-grid uq104-comfort">${links.map(([url,icon,title])=>`<a class="uq104-tile" href="${url}">${ic(icon)}<b>${title}</b></a>`).join("")}</div>`;
+}
+function applySenior(){document.body.classList.toggle("uq-senior",!!S.senior);}
+function carPage(){
+  setTop("مشغّل السيارة");
+  after(updateCar);
+  return `<section class="uq104-car"><span id="carArt" class="uq104-car-art">${ic("play")}</span><h2 id="carTitle">اختر تلاوة</h2><p id="carReader"></p><progress id="carProgress" max="100" value="0" aria-label="تقدّم التشغيل"></progress><p id="carTime"></p>
+    <div class="uq104-car-controls"><button class="btn ghost" data-act="prev" aria-label="المقطع السابق">${ic("prev")}<span>السابق</span></button><button class="btn" data-act="carPlay" id="carPlay">${ic("play")} تشغيل</button><button class="btn ghost" data-act="next" aria-label="المقطع التالي">${ic("next")}<span>التالي</span></button></div>
+    <div class="uq104-car-links"><a class="btn ghost" href="#/saved">${ic("dl")} المحفوظات</a><a class="btn ghost" href="#/radio">${ic("radio")} الإذاعات</a><a class="btn ghost" href="#/saved/playlists">${ic("list")} قوايمي</a></div><p class="note">جهّز قائمة التشغيل قبل القيادة. استخدم أزرار السيارة أو اطلب من الراكب التحكم أثناء السير.</p></section>`;
+}
+function updateCar(){
+  const title=$("#carTitle");if(!title)return;
+  const t=cur()||S.last?.q?.[S.last.i], current=cur();
+  const name=t?.t||"اختر تلاوة";
+  title.textContent=name;$("#carReader").textContent=t?.s||"ابدأ من المحفوظات أو الإذاعات";
+  const art=$("#carArt");if(art.dataset.key!==(t?.u||"none")){art.dataset.key=t?.u||"none";art.innerHTML=t?artHTML(t):ic("play");}
+  const playing=!!current&&!A.paused;
+  const b=$("#carPlay");b.innerHTML=ic(playing?"pause":"play")+(playing?" إيقاف":" تشغيل");b.setAttribute("aria-label",playing?"إيقاف مؤقت":"تشغيل");
+  $$(".uq104-car-controls [data-act=prev],.uq104-car-controls [data-act=next]").forEach(el=>el.disabled=!current);
+  updateCarTime();
+}
+function updateCarTime(){const bar=$("#carProgress");if(!bar)return;const t=cur(),d=A.duration;bar.value=t&&Number.isFinite(d)&&d>0?100*A.currentTime/d:0;$("#carTime").textContent=t?.live?"بث مباشر":t?fmtTime(A.currentTime)+" / "+(Number.isFinite(d)?fmtTime(d):"--:--"):"";}
+function familyPlan(names,title){
+  if(!Array.isArray(names)||!names.length||names.length>30)throw Error("members");
+  return {title:String(title||"ختمة العائلة").trim().slice(0,80)||"ختمة العائلة",names:names.map(x=>String(x).trim().slice(0,40)),done:[]};
+}
+function familyAssignments(names){return Array.from({length:30},(_,i)=>({part:i+1,person:names[Math.min(names.length-1,Math.floor(i*names.length/30))]}));}
+function cleanFamily(raw){if(!raw||typeof raw.title!=="string"||!Array.isArray(raw.names)||raw.names.some(n=>typeof n!=="string"||!n.trim()||n.length>40)||!Array.isArray(raw.done))throw Error("family");const p=familyPlan(raw.names,raw.title);p.done=[...new Set(raw.done.filter(n=>Number.isInteger(n)&&n>=1&&n<=30))];return p;}
+function familyPage(parts,qs){
+  setTop("ختمة عائلية");
+  let preview=null;try{if(qs.has("plan")&&qs.get("plan").length<4000)preview=cleanFamily(JSON.parse(qs.get("plan")));}catch{}
+  const plan=S.familyKhatma;
+  after(()=>{
+    $("#uq-family-form").onsubmit=e=>{e.preventDefault();const f=new FormData(e.currentTarget),names=String(f.get("names")||"").split(/[,،\n]+/).map(x=>x.trim()).filter(Boolean);
+      if(!names.length||names.length>30||names.some(x=>x.length>40))return toast("اكتب من اسم إلى 30 اسماً، كل اسم في سطر");
+      if(plan&&!confirm("تبدأ ختمة عائلية جديدة؟ لن تتأثر ختمتك الشخصية."))return;
+      S.familyKhatma=familyPlan(names,f.get("title"));save(true);location.hash="#/khatma/family";route();};
+    $("#uq-family-import")?.addEventListener("click",()=>{if(!preview)return;if(plan&&!confirm("استبدال الختمة العائلية الحالية بهذه الخطة؟"))return;S.familyKhatma=preview;save(true);location.hash="#/khatma/family";});
+  });
+  const rows=plan?familyAssignments(plan.names).map(({part,person})=>`<div class="setting uq104-family-row"><div class="grow"><b>الجزء ${n2a(part)} · ${esc(person)}</b><small>من صفحة ${n2a(META.jpages[part-1])}</small></div><a class="chip" href="#/mushaf/${META.jpages[part-1]}?riwaya=hafs">اقرأ</a><button class="chip" data-act="familyDone" data-part="${part}" aria-pressed="${plan.done.includes(part)}">${plan.done.includes(part)?"تمّ ✓":"لم يتمّ"}</button></div>`).join(""):"";
+  return khatmaNav(false, true)+`<section class="shero"><h2>${esc(plan?.title||"ختمة العائلة")}</h2><p>قسّم الثلاثين جزءًا بالتساوي على أفراد الأسرة. الإنجاز يُحفظ على جهازك؛ شارك الخطة أو التقدم كرابط، ولا توجد مزامنة لحظية.</p>${plan?`<progress class="uq104-progress" max="30" value="${plan.done.length}"></progress><b>${n2a(plan.done.length)} من 30 جزءًا</b><div class="btn-row"><button class="btn" data-act="familyShare">${ic("share")} مشاركة الخطة</button></div>`:""}</section>
+    ${preview?`<div class="setting"><span class="grow"><b>خطة واردة: ${esc(preview.title)}</b><small>${n2a(preview.names.length)} مشارك · ${n2a(preview.done.length)} جزء مكتمل</small></span><button class="btn" id="uq-family-import">استيراد</button></div>`:""}
+    ${rows}<form id="uq-family-form" class="personal-form daily-setup"><h2>${plan?"خطة جديدة":"ابدأ ختمة عائلية"}</h2><label>اسم الختمة<input name="title" maxlength="80" value="ختمة العائلة" required></label><label>أسماء المشاركين (كل اسم في سطر)<textarea name="names" rows="4" maxlength="1250" placeholder="مثلاً: أحمد، محمد، مريم" required></textarea></label><button class="btn" type="submit">قسّم الأجزاء</button></form>`;
+}
+function verseSelection(s,a){s=Math.max(1,Math.min(114,Math.floor(+s)||1));a=Math.max(1,Math.min(META.verses[s-1],Math.floor(+a)||1));return [s,a];}
+async function tadabburPage(parts,qs){
+  setTop("تدبّر آية");
+  const [s,a]=verseSelection(qs.get("s")||surahOfPage(S.page||1)+1,qs.get("a"));
+  let row=null,explain="",brief="";
+  try{QURAN ||= await getJSON("data/quran.json",6500);row=QURAN.find(r=>r[0]===s&&r[1]===a);
+    if(row){const p=row[2],source=await getJSON("data/tafsir/"+Math.floor((p-1)/20)+".json",6500);explain=(source[String(p)]||[]).find(r=>norm(r[0])===norm(META.chapters[s-1])&&+r[1]===a)?.[2]||"";}
+  }catch{}
+  const track=row?{t:`سورة ${META.chapters[s-1]} · الآية ${n2a(a)}`,s:HIFZ_RECITERS[0][0],u:`https://everyayah.com/data/${HIFZ_RECITERS[0][1]}/${pad3(s)}${pad3(a)}.mp3`,custom:true}:null;
+  const L=track&&reg([track]);
+  after(()=>{
+    const form=$("#uq-tadabbur-form");
+    const sel=form.elements.s,ay=form.elements.a;
+    sel.onchange=()=>{ay.max=META.verses[+sel.value-1];ay.value=1;};
+    form.onsubmit=e=>{e.preventDefault();const [su,av]=verseSelection(sel.value,ay.value);location.hash=`#/tadabbur?s=${su}&a=${av}`;};
+  });
+  const nav=(su,av)=>`#/tadabbur?s=${su}&a=${av}`;
+  return `<form id="uq-tadabbur-form" class="personal-form daily-setup"><div class="personal-range"><label>السورة<select name="s">${META.chapters.map((n,i)=>`<option value="${i+1}" ${i+1===s?"selected":""}>${esc(n)}</option>`).join("")}</select></label><label>الآية<input name="a" type="number" min="1" max="${META.verses[s-1]}" value="${a}" required></label></div><button class="btn" type="submit">اعرض الآية</button></form>
+    ${row?`<section class="shero uq104-verse"><p>سورة ${esc(META.chapters[s-1])} · الآية ${n2a(a)}</p><blockquote>﴿${esc(row[3].replace(/^\uFEFF/,""))}﴾</blockquote><div class="btn-row"><button class="btn" data-play="${L}:0">${ic("play")} استمع للآية</button><a class="chip" href="#/mushaf/${row[2]}?ayah=${s}:${a}&riwaya=hafs">في المصحف</a><button class="chip" data-act="shareStudy" data-s="${s}" data-a="${a}">${ic("share")} بطاقة الآية</button></div></section>
+    <article class="uq104-study"><h2>معنى الآية · التفسير الميسّر</h2><p>${esc(explain||"التفسير غير متاح الآن؛ أعد فتحه بالإنترنت.")}</p><button class="chip" data-act="studyMore" data-s="${s}" data-a="${a}">تفسير الجلالين · شرح إضافي</button><div id="uq-study-more"></div><button class="chip" data-act="studyNote" data-page="${row[2]}">أضف ملاحظة لدفتر تدبّري</button></article>`:'<p class="note">تعذّر جلب نص الآية حالياً. اتصل بالإنترنت وحاول مرة أخرى.</p>'}
+    <div class="btn-row">${a>1?`<a class="btn ghost" href="${nav(s,a-1)}">الآية السابقة</a>`:s>1?`<a class="btn ghost" href="${nav(s-1,META.verses[s-2])}">الآية السابقة</a>`:""}${a<META.verses[s-1]?`<a class="btn" href="${nav(s,a+1)}">الآية التالية</a>`:s<114?`<a class="btn" href="${nav(s+1,1)}">الآية التالية</a>`:""}</div>`;
+}
+let voiceSession=null;
+function voiceResult(value){
+  if(!location.hash.startsWith("#/search")||!$("#q"))return;
+  const text=String(value||"").trim().slice(0,160);if(!text)return;
+  $("#q").value=text;$("#q").dispatchEvent(new Event("input",{bubbles:true}));
+}
+window.__uqVoiceResult=voiceResult;
+function voiceSearch(){
+  if(!$("#q"))return;
+  if(navigator.onLine===false)return toast("البحث الصوتي يحتاج اتصالاً في معظم الأجهزة.");
+  if(NATIVE?.voiceSearchSupported?.()){try{const accepted=window.prompt("uq-voice:search","");if(accepted==="ok")return;}catch{}}
+  const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!Recognition)return toast("البحث بالصوت غير مدعوم في هذا المتصفح؛ استخدم ميكروفون لوحة المفاتيح.");
+  if(voiceSession){voiceSession.stop();return;}
+  try{const rec=new Recognition();voiceSession=rec;rec.lang="ar-EG";rec.interimResults=false;rec.maxAlternatives=1;
+    const button=$("#uq-voice-search");button?.setAttribute("aria-pressed","true");
+    rec.onresult=e=>voiceResult(e.results?.[0]?.[0]?.transcript);
+    rec.onerror=()=>toast("تعذّر البحث بالصوت. تأكد من السماح باستخدام الميكروفون.");
+    rec.onend=()=>{voiceSession=null;button?.setAttribute("aria-pressed","false");};
+    rec.start();toast("اتكلم الآن باسم القارئ أو السورة");
+  }catch{voiceSession=null;toast("البحث الصوتي غير متاح الآن");}
+}
+function shareTrackParams(t){
+  const qs=new URLSearchParams();
+  if(t.recId&&t.rid&&t.ch)qs.set("r",[t.rid,t.recId,t.ch].join("."));
+  else if(/^https?:/.test(t.u)){qs.set("u",t.u);qs.set("title",t.t||"استمع");if(t.s)qs.set("reader",t.s);if(t.live)qs.set("live","1");}else return null;
+  return qs;
+}
+let clipBound=null;
+function shareClip(t){
+  const qs=shareTrackParams(t);
+  if(!qs||t.live||t.adhan||!Number.isFinite(A.duration)||A.duration<2||P.source!==t)return toast("شغّل تلاوة محددة أولاً لتحديد المقطع.");
+  const duration=Math.floor(A.duration),start=Math.max(0,Math.min(duration-1,Math.floor(A.currentTime)));
+  personalDialog("مشاركة مقطع تلاوة",`<p class="note">حدد بداية ونهاية المقطع بالثواني (حتى دقيقتين). تُنشأ بطاقة ملكية ورابط يشغّل المقطع المحدد.</p><div class="personal-range"><label>البداية<input name="start" type="number" min="0" max="${duration-1}" value="${start}" required></label><label>النهاية<input name="end" type="number" min="1" max="${duration}" value="${Math.min(duration,start+30)}" required></label></div>`,"أنشئ البطاقة",(v)=>{
+    const from=Number(v.get("start")),to=Number(v.get("end"));if(!Number.isInteger(from)||!Number.isInteger(to)||from<0||to>duration||to<=from||to-from>120){toast("اختر مدة صحيحة لا تزيد على 120 ثانية");return false;}
+    qs.set("at",String(from));qs.set("end",String(to));const hash="#/listen?"+qs;
+    setTimeout(()=>window.UQ_ROYAL?.openCardModal({quote:true,text:t.t,cite:`${t.s||"ألترا قرآن"} · ${fmtTime(from)}–${fmtTime(to)}`,linkHash:hash,linkTitle:t.t}),0);
+  });
+}
+function checkClip(){if(clipBound&&P.load===clipBound.load&&P.source===cur()&&A.currentTime>=clipBound.end){clipBound=null;A.pause();toast("انتهى المقطع المشترك");}}
+function wardWidget(){
+  if(!NATIVE?.setWidgetWard)return;
+  const p=S.dailyKhatma,day=calendarDay(),tomorrow=new Date();tomorrow.setHours(24,0,0,0);
+  const label=!p?"افتح وردك اليومي":p.next>604?"أتممت خطة الورد":p.due>day?"تمّ ورد اليوم ✓":`ورد اليوم: ص ${n2a(p.next)}–${n2a(Math.min(604,p.next+p.pace-1))}`;
+  try{NATIVE.setWidgetWard(label,tomorrow.getTime());}catch{}
+}
+/* Range resume only when the source supplies a strong ETag and verifiable byte range.
+   Incomplete chunks have a separate index; the authoritative audio index is committed last. */
+const RESUME_CACHE="uq-audio-partial-v1";
+async function forgetPartial(key,part,remove=true){
+  const partial=await caches.open(RESUME_CACHE);
+  if(!part){try{part=await(await partial.match(key))?.json();}catch{}}
+  if(remove&&part&&/^[a-z0-9-]+$/.test(part.id)&&Number.isSafeInteger(part.count)&&part.count>=0&&part.count<=10000){
+    const c=await caches.open(UQAudio.CHUNKS);
+    for(let i=0;i<part.count;i++)await c.delete(UQAudio.chunkURL(part.id,i)).catch(()=>{});
+  }
+  await partial.delete(key).catch(()=>{});
+}
+async function resumableDownload(key,track,progress,signal){
+  const fallback=async()=>UQAudio.write(key,track,await fetch(key,{mode:"cors",signal}),progress,signal);
+  // The existing writer remains the safe fallback for browsers without cross-tab locking.
+  if(!navigator.locks?.request)return fallback();
+  return navigator.locks.request("uq-download:"+key,{signal},async()=>{
+    const partial=await caches.open(RESUME_CACHE),cache=await caches.open(UQAudio.CHUNKS),index=await caches.open(AUDIO_INDEX),B=UQAudio.CHUNK_SIZE;
+    const already=await(await index.match(key))?.json().catch(()=>null);
+    if(UQAudio.valid(already)){
+      let complete=true;for(let i=0;i<already.chunkCount;i++)if(!await cache.match(UQAudio.chunkURL(already.chunkId,i))){complete=false;break;}
+      if(complete){await forgetPartial(key,null,false);return already;}
+    }
+    let p=null;try{p=await(await partial.match(key))?.json();}catch{}
+    const usable=p&&/^[a-z0-9-]+$/.test(p.id)&&Number.isInteger(p.count)&&p.count>0&&p.count<=10000&&p.count*B<p.total&&/^"[^"]+"$/.test(p.etag)&&!p.encoding;
+    if(usable){for(let i=0;i<p.count;i++)if(!await cache.match(UQAudio.chunkURL(p.id,i))){await forgetPartial(key,p);p=null;break;}}
+    else if(p){await forgetPartial(key,p);p=null;}
+    let response;
+    if(p){const offset=p.count*B;try{response=await fetch(key,{mode:"cors",headers:{Range:`bytes=${offset}-`,"If-Range":p.etag},signal});}catch(e){if(signal.aborted||navigator.onLine===false)throw e;response=null;}
+      const range=response?.headers.get("Content-Range"),m=/^bytes (\d+)-(\d+)\/(\d+)$/.exec(range||"");
+      if(!(response?.status===206&&m&&+m[1]===offset&&+m[2]===p.total-1&&+m[3]===p.total&&response.headers.get("ETag")===p.etag&&!response.headers.get("Content-Encoding"))){
+        if(response?.status!==200){response?.body?.cancel().catch(()=>{});response=null;}
+        await forgetPartial(key,p);p=null;
+      }
+    }
+    if(!response)response=await fetch(key,{mode:"cors",signal});
+    if(!p){
+      const total=Number(response.headers.get("Content-Length")),etag=response.headers.get("ETag"),mime=response.headers.get("Content-Type")||"audio/mpeg",encoding=response.headers.get("Content-Encoding");
+      if(!response.ok||response.status!==200||!response.body||!Number.isSafeInteger(total)||total<=B||total>10000*B||!/^"[^"]+"$/.test(etag||"")||encoding||/^(text\/|application\/(json|xml|xhtml))/i.test(mime))
+        return UQAudio.write(key,track,response,progress,signal);
+      p={id:Date.now().toString(36)+"-"+(crypto.randomUUID?.()||Math.random().toString(36).slice(2)),count:0,total,etag,mime};
+    }
+    const reader=response.body.getReader();let used=0,total=p.count*B,buffer=new Uint8Array(B),last=0;
+    const check=()=>{if(signal.aborted)throw new DOMException("download interrupted","AbortError");};
+    const checkpoint=async(final=false)=>{
+      check();if(!used)return;
+      await cache.put(UQAudio.chunkURL(p.id,p.count),new Response(buffer.slice(0,used)));p.count++;
+      if(!final&&total<p.total)await partial.put(key,UQAudio.metadata(p));
+      used=0;buffer=new Uint8Array(B);
+    };
+    try{
+      progress(total,p.total);
+      while(true){check();const {done,value}=await reader.read();if(done)break;if(!value?.length)continue;
+        for(let i=0;i<value.length;){const n=Math.min(B-used,value.length-i);buffer.set(value.subarray(i,i+n),used);used+=n;i+=n;total+=n;if(total>p.total)throw Error("range overflow");if(used===B)await checkpoint();}
+        if(Date.now()-last>500){last=Date.now();progress(total,p.total);}
+      }
+      check();if(total!==p.total)throw Error("incomplete range");if(used)await checkpoint(true);
+      const saved={...track,u:key,size:total,at:Date.now(),mime:p.mime,storage:"chunks-v1",chunkId:p.id,chunkCount:p.count};
+      if(!UQAudio.valid(saved))throw Error("invalid final recording");
+      await index.put(key,UQAudio.metadata(saved));await forgetPartial(key,p,false);progress(total,total);return saved;
+    }catch(e){await reader.cancel().catch(()=>{});if(!p.count)await forgetPartial(key,p);throw e;}finally{reader.releaseLock();}
+  });
 }
 
 (async function boot(){
+  applySenior();
   // Saved files do not depend on any network catalogue.
   if(history.state?.sheet||history.state?.video){try{history.replaceState(null,"");}catch{}}
   if(NATIVE_OFFLINE){setTimeout(pollNativeDownloads,location.hash.startsWith("#/saved")?0:450);document.addEventListener("visibilitychange",pollNativeDownloads);}

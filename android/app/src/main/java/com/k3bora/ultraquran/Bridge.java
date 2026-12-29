@@ -35,6 +35,19 @@ public class Bridge {
     public boolean offlineDownloadsSupported() { return true; }
 
     @JavascriptInterface
+    public boolean voiceSearchSupported() { return true; }
+
+    @JavascriptInterface
+    public void setWidgetWard(String label,long until) {
+        long now=System.currentTimeMillis();
+        if(label==null||label.length()>96||until<now||until>now+172800000L)return;
+        android.content.SharedPreferences p=ctx.getSharedPreferences("uq_widget_ward",Context.MODE_PRIVATE);
+        if(label.equals(p.getString("label",""))&&until==p.getLong("until",0))return;
+        p.edit().putString("label",label).putLong("until",until).apply();
+        PrayerWidgetProvider.refreshAll(ctx);
+    }
+
+    @JavascriptInterface
     public boolean shortAdhanEnabled() { return AdhanScheduler.shortAdhanEnabled(ctx); }
 
     @JavascriptInterface

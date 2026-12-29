@@ -52,6 +52,7 @@ public class MainActivity extends Activity {
     private static final int REQ_CARD_SAVE=14;
     private File pendingCard;
     private static final int REQ_BACKUP_SAVE=15, REQ_BACKUP_IMPORT=16;
+    private static final int REQ_VOICE_SEARCH=17;
     private String pendingBackup;
     private ValueCallback<Uri[]> fileCallback;
     private String geoOrigin;
@@ -115,6 +116,18 @@ public class MainActivity extends Activity {
             }
             @Override
             public boolean onJsPrompt(WebView view, String url, String message, String value, JsPromptResult result) {
+                if ("uq-voice:search".equals(message)) {
+                    if(url==null||!OfflineDownloads.isWebsite(Uri.parse(url))){result.cancel();return true;}
+                    try{
+                        Intent speech=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,"ar-EG")
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS,1)
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,"ابحث عن قارئ أو سورة");
+                        startActivityForResult(speech,REQ_VOICE_SEARCH);result.confirm("ok");
+                    }catch(Exception e){result.cancel();}
+                    return true;
+                }
                 if ("uq-backup:save".equals(message)) {
                     if(url==null||!OfflineDownloads.isWebsite(Uri.parse(url))||value==null||value.length()>2000000){result.cancel();return true;}
                     try{
@@ -218,6 +231,18 @@ public class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
+        if(requestCode==REQ_VOICE_SEARCH){
+            if(resultCode==RESULT_OK&&data!=null&&web!=null){
+                java.util.ArrayList<String> results=data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+                String url=web.getUrl();
+                if(results!=null&&!results.isEmpty()&&url!=null&&OfflineDownloads.isWebsite(Uri.parse(url))){
+                    String text=results.get(0);
+                    if(text!=null){text=text.substring(0,Math.min(160,text.length()));
+                        web.evaluateJavascript("window.__uqVoiceResult&&window.__uqVoiceResult("+Bridge.quote(text)+")",null);}
+                }
+            }
+            return;
+        }
         if(requestCode==REQ_BACKUP_IMPORT){
             ValueCallback<Uri[]> cb=fileCallback;fileCallback=null;
             if(cb!=null)cb.onReceiveValue(resultCode==RESULT_OK&&data!=null&&data.getData()!=null?new Uri[]{data.getData()}:null);

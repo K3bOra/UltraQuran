@@ -53,4 +53,15 @@
         android:text="الفجر  ·  الظهر  ·  العصر  ·  المغرب  ·  العشاء"
         android:textColor="#D9B77B"
         android:textSize="10sp" />
+    <TextView
+        android:id="@+id/w_ward"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="5dp"
+        android:ellipsize="end"
+        android:maxLines="1"
+        android:text="افتح وردك اليومي"
+        android:textColor="#F2E8D6"
+        android:textSize="12sp"
+        android:textStyle="bold" />
 </LinearLayout>
