@@ -176,7 +176,8 @@
     drawStarEmblem(ctx, W / 2, pad + 92, 26, theme.frame);
 
     // 5. Ayah text (auto-fit font size for long or short verses)
-    const raw = "﴿ " + String(opts.text || "").replace(/^\uFEFF/, "").trim() + " ﴾";
+    const cleanText = String(opts.text || "").replace(/^\uFEFF/, "").trim();
+    const raw = opts.quote ? cleanText : "﴿ " + cleanText + " ﴾";
     const maxW = W - 190;
     const maxTextH = H - 410;
     let fontSize = raw.length > 220 ? 40 : raw.length > 130 ? 48 : 56;
@@ -218,7 +219,7 @@
 
     ctx.fillStyle = theme.sub;
     ctx.font = '700 32px "Cairo", "Segoe UI", Tahoma, sans-serif';
-    ctx.fillText(opts.cite || "", W / 2, citeY + 6);
+    ctx.fillText(opts.cite || "", W / 2, citeY + 6, W - 170);
 
     // 7. Footer branding
     ctx.fillStyle = theme.footer;
@@ -233,7 +234,7 @@
     if (old) old.remove();
 
     const state = {
-      text: opts.text || "",
+      text: opts.text || "", quote: !!opts.quote,
       cite: opts.cite || "",
       linkHash: opts.linkHash || "",
       linkTitle: opts.linkTitle || "ألترا قرآن",
@@ -247,7 +248,7 @@
     dlg.className = "personal-dialog rcard-dlg";
     dlg.innerHTML = `
       <div class="rcard-head">
-        <h2>بطاقة آية فخمة</h2>
+        <h2>${state.quote ? "بطاقة نصّ فخمة" : "بطاقة آية فخمة"}</h2>
         <button type="button" class="btn-icon" data-rc="close" aria-label="إغلاق">✕</button>
       </div>
       <div class="rcard-stage"><img id="rc-preview" alt="معاينة البطاقة"></div>

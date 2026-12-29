@@ -32,16 +32,42 @@ if (!NATIVE && /Windows NT/i.test(navigator.userAgent)) {
     ra.querySelector("span").innerHTML = "برنامج الكمبيوتر<small>الأذان بكارت فخم · مجاناً</small>";
   }
 }
-let nativeSig = "";
-function nativePlayback(t, playing) {
+let nativeSig = "", nativeLastPos = 0;
+function nativePlayback(t, playing, forcePos = false) {
   if (!NATIVE) return;
-  const sig = t ? `${t.u}|${playing}` : "none";
-  if (sig === nativeSig) return;
-  nativeSig = sig;
-  try { t ? NATIVE.playbackState(t.t || "", t.s || "", !!playing, true) : NATIVE.playbackState("", "", false, false); } catch {}
+  try {
+    if (t?.adhan) t = null;
+    const ready = t && P.source === t && A.readyState >= 1;
+    const posMs = ready && !t.live && Number.isFinite(A.currentTime) ? Math.max(0, Math.round(A.currentTime * 1000)) : -1;
+    const durMs = ready && !t.live && Number.isFinite(A.duration) && A.duration > 0 ? Math.round(A.duration * 1000) : -1;
+    let art = "";
+    if (t?.img) { const u = new URL(t.img, location.href); if (u.origin === location.origin && u.pathname.startsWith(new URL("img/", location.href).pathname)) art = u.href; }
+    const rate = t?.live ? 1 : A.playbackRate || 1;
+    const sig = t ? [t.u, playing, durMs, rate, art].join("|") : "none";
+    if (sig === nativeSig && !forcePos) return;
+    if (typeof NATIVE.playbackStateEx === "function") {
+      NATIVE.playbackStateEx(t?.t || "", t?.s || "", art, posMs, durMs, rate, !!playing && !!t, !!t);
+    } else {
+      NATIVE.playbackState(t?.t || "", t?.s || "", !!playing && !!t, !!t);
+    }
+    nativeSig = sig; nativeLastPos = Date.now();
+  } catch {}
 }
 window.__nativeCmd = (c) => {
-  if (c === "play") { if (cur() && A.paused) A.play().catch(() => {}); } else if (c === "pause") { if (!A.paused) A.pause(); } else if (c === "toggle") toggle(); else if (c === "next") next(); else if (c === "prev") prev(); else if (c === "stop") closePlayer();
+  if (typeof c === "string" && c.startsWith("seek:")) {
+    const ms = Number(c.slice(5));
+    if (isFinite(ms) && isFinite(A.duration) && A.duration > 0) {
+      A.currentTime = Math.max(0, Math.min(A.duration, ms / 1000));
+      nativePlayback(cur(), !A.paused, true);
+    }
+    return;
+  }
+  if (c === "play") { if (cur() && A.paused) A.play().catch(() => {}); }
+  else if (c === "pause") { if (!A.paused) A.pause(); }
+  else if (c === "toggle") toggle();
+  else if (c === "next") next();
+  else if (c === "prev") prev();
+  else if (c === "stop") closePlayer();
 };
 
 /* ---------------- storage ---------------- */
@@ -391,15 +417,16 @@ function dedicationAfterRender() {
 }
 window.addEventListener("pagehide", () => stopDedication(true));
 
-function volIcon() { return A.muted || A.volume === 0 ? "mute" : A.volume < 0.5 ? "vol-low" : "vol"; }
+function volIcon() { return clarityUserMuted() || A.volume === 0 ? "mute" : A.volume < 0.5 ? "vol-low" : "vol"; }
 function setVolume(v, quiet) {
+  stopClarity();
   v = Math.max(0, Math.min(1, v));
   A.volume = v; A.muted = v === 0;
   S.volume = v; save();
   const pct = Math.round(v * 100);
   const r = $("#volRange"); if (r && +r.value !== pct) { r.value = pct; r.style.setProperty("--p", pct + "%"); }
   const l = $("#volVal"); if (l) l.textContent = `${n2a(pct)}%`;
-  const b = $("#volBtn"); if (b) { b.innerHTML = ic(volIcon()); b.setAttribute("aria-label", A.muted ? "تشغيل الصوت" : "كتم الصوت"); }
+  const b = $("#volBtn"); if (b) { b.innerHTML = ic(volIcon()); b.setAttribute("aria-label", clarityUserMuted() ? "تشغيل الصوت" : "كتم الصوت"); }
   if (!quiet && !$("#sheet")?.classList.contains("open")) toast(pct ? `الصوت ${n2a(pct)}%` : "الصوت مكتوم", 1200);
 }
 if (typeof S.volume === "number" && !IS_IOS) { A.volume = Math.max(0, Math.min(1, S.volume)); A.muted = S.volume === 0; }
@@ -424,6 +451,7 @@ async function loadCur(autoplay, startAt = 0, switching = false) {
   if (autoplay) stopDedication();
   const t = cur();
   if (!t) return;
+  stopClarity();
   const load = ++P.load;
   P.source = null;
   P.resumeAt = startAt;
@@ -543,10 +571,13 @@ A.addEventListener("timeupdate", () => {
   updateProgress();
   const now = Date.now();
   if (now - lastPersist > 3000) { lastPersist = now; rememberPosition(); }
+  if (NATIVE && typeof NATIVE.playbackStateEx === "function" && !A.paused && !cur()?.live && now - nativeLastPos > 12000) nativePlayback(cur(), true, true);
 });
 A.addEventListener("play", () => { stopDedication(); updatePlayerUI(); });
 A.addEventListener("pause", () => { updatePlayerUI(); rememberPosition(); });
-A.addEventListener("seeked", rememberPosition);
+A.addEventListener("seeked", () => { rememberPosition(); nativePlayback(cur(), !A.paused, true); });
+A.addEventListener("loadedmetadata", () => { nativePlayback(cur(), !A.paused, true); });
+A.addEventListener("ratechange", () => nativePlayback(cur(), !A.paused, true));
 A.addEventListener("ended", () => {
   if (cur()?.adhan) { closePlayer(); return; }
   rememberPosition();
@@ -728,9 +759,9 @@ function renderSheet(full) {
       <button data-act="next" aria-label="التالي">${ic("next")}</button>
     </div>
     ${IS_IOS ? "" : `<div class="vol">
-      <button data-act="mute" id="volBtn" aria-label="${A.muted ? "تشغيل الصوت" : "كتم الصوت"}">${ic(volIcon())}</button>
-      <input id="volRange" type="range" min="0" max="100" step="1" value="${Math.round((A.muted ? 0 : A.volume) * 100)}" aria-label="مستوى الصوت">
-      <span id="volVal">${n2a(Math.round((A.muted ? 0 : A.volume) * 100))}%</span>
+      <button data-act="mute" id="volBtn" aria-label="${clarityUserMuted() ? "تشغيل الصوت" : "كتم الصوت"}">${ic(volIcon())}</button>
+      <input id="volRange" type="range" min="0" max="100" step="1" value="${Math.round((clarityUserMuted() ? 0 : A.volume) * 100)}" aria-label="مستوى الصوت">
+      <span id="volVal">${n2a(Math.round((clarityUserMuted() ? 0 : A.volume) * 100))}%</span>
       <svg class="icon vol-hi" aria-hidden="true"><use href="#i-vol"/></svg>
     </div>`}
     <div class="extras">
@@ -738,6 +769,7 @@ function renderSheet(full) {
       <button data-act="rate" ${t.live ? "disabled" : ""}>${ic("speed")}${n2a(P.rate)}×</button>
       <button data-act="repeat" class="${P.repeat ? "on" : ""}">${ic("repeat")}${rep}</button>
       <button data-act="sleep" class="${sleepOn ? "on" : ""}">${ic("moon")}${sleepOn ? "مؤقت مفعّل" : "مؤقت النوم"}</button>
+      <button data-act="clarity" ${t.live || CLARITY.pending ? "disabled" : ""} class="${CLARITY.on ? "on" : ""}">${ic("wave")}${CLARITY.pending ? "جاري التحقق…" : CLARITY.on ? "تنقية مفعّلة" : "تنقية الصوت"}</button>
       <button data-act="offline"></button>
     </div>
     ${P.altOptions?.length ? `<div class="btn-row"><button class="btn ghost" data-act="trySource">جرّب مصدر تاني</button></div>` : ""}
@@ -782,6 +814,85 @@ function closeSheet(fromPop) {
   sh.classList.remove("open"); sh.setAttribute("aria-hidden", "true");
   if (!fromPop && history.state?.sheet) history.back();
 }
+
+
+/* Optional foreground-only equalizer. The main player is never routed through Web Audio.
+   A CORS-restricted source, stalled stream, or suspended context therefore cannot mute it. */
+let CLARITY = { on: false, pending: false, job: null };
+const clarityUserMuted = () => CLARITY.on ? !!CLARITY.job?.wasMuted : A.muted;
+function clarityButton() {
+  const b = $('[data-act="clarity"]');
+  if (!b) return;
+  b.classList.toggle("on", CLARITY.on);
+  b.disabled = !!cur()?.live || CLARITY.pending;
+  b.innerHTML = ic("wave") + (CLARITY.pending ? "جاري التحقق…" : CLARITY.on ? "تنقية مفعّلة" : "تنقية الصوت");
+}
+function stopClarity(message = "") {
+  const job = CLARITY.job;
+  if (job) {
+    clearInterval(job.timer); clearTimeout(job.timeout);
+    if (CLARITY.on) A.muted = job.wasMuted;
+    CLARITY = { on: false, pending: false, job: null };
+    try { job.shadow.pause(); job.shadow.removeAttribute("src"); job.shadow.load(); } catch {}
+    try { job.ctx.close().catch(() => {}); } catch {}
+  }
+  clarityButton();
+  if (message) toast(message);
+}
+function toggleClarity() {
+  if (CLARITY.job) { stopClarity("تم إيقاف تنقية الصوت"); return; }
+  if (!cur() || cur().live || A.paused || !Number.isFinite(A.duration) || A.readyState < 2) return toast("شغّل التسجيل أولاً لتفعيل التنقية");
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return toast("المتصفح لا يدعم تنقية الصوت");
+  let ctx, shadow, job;
+  try {
+    const url = new URL(A.currentSrc || A.src, location.href);
+    if (!["https:", "http:", "blob:"].includes(url.protocol)) throw Error("source");
+    ctx = new AC(); shadow = new Audio();
+    if (url.protocol !== "blob:" && url.origin !== location.origin) shadow.crossOrigin = "anonymous";
+    shadow.preload = "auto"; shadow.src = url.href; shadow.playbackRate = A.playbackRate;
+    const source = ctx.createMediaElementSource(shadow);
+    const hp = ctx.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 90;
+    const eq = ctx.createBiquadFilter(); eq.type = "peaking"; eq.frequency.value = 2400; eq.Q.value = 0.9; eq.gain.value = 2.5;
+    const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 8200;
+    const meter = ctx.createAnalyser(); meter.fftSize = 512;
+    const gain = ctx.createGain(); gain.gain.value = 0;
+    source.connect(hp); hp.connect(eq); eq.connect(lp); lp.connect(meter); meter.connect(gain); gain.connect(ctx.destination);
+    job = { ctx, shadow, gain, meter, data: new Float32Array(meter.fftSize), wasMuted: A.muted, url: url.href, track: cur(), timer: 0, timeout: 0 };
+    CLARITY = { on: false, pending: true, job }; clarityButton();
+    const fail = () => { if (CLARITY.job === job) stopClarity("المصدر لا يدعم التنقية؛ التشغيل الأصلي مستمر"); };
+    shadow.addEventListener("error", fail);
+    shadow.addEventListener("waiting", () => { if (CLARITY.on) fail(); });
+    ctx.onstatechange = () => { if (CLARITY.on && ctx.state !== "running") fail(); };
+    shadow.addEventListener("loadedmetadata", () => { if (CLARITY.job === job) { try { shadow.currentTime = A.currentTime; } catch { fail(); } } }, { once: true });
+    ctx.resume().catch(fail); shadow.play().catch(fail);
+    job.timeout = setTimeout(fail, 7500);
+    job.timer = setInterval(() => {
+      if (CLARITY.job !== job) return;
+      if (A.paused || A.seeking || document.hidden || A.currentSrc !== job.url || cur() !== job.track || A.readyState < 2) return stopClarity();
+      if (shadow.readyState < 2 || ctx.state !== "running" || shadow.paused || shadow.seeking) return;
+      const delta = A.currentTime - shadow.currentTime;
+      if (Math.abs(delta) > 0.45) {
+        if (CLARITY.on) return fail();
+        try { shadow.currentTime = A.currentTime; } catch { fail(); }
+        return;
+      }
+      if (!CLARITY.on) {
+        meter.getFloatTimeDomainData(job.data);
+        if (!job.data.some(x => Math.abs(x) > 0.001)) return;
+        clearTimeout(job.timeout); CLARITY.on = true; CLARITY.pending = false;
+        A.muted = true; gain.gain.value = job.wasMuted ? 0 : (IS_IOS ? 0.8 : A.volume * 0.8);
+        clarityButton(); toast("تنقية الصوت مفعّلة للتسجيل الحالي");
+      }
+    }, 180);
+  } catch {
+    if (CLARITY.job) stopClarity(); else { try { shadow?.pause(); ctx?.close().catch(()=>{}); } catch {} }
+    toast("تعذرت التنقية؛ التشغيل الأصلي لم يتغير");
+  }
+}
+for (const event of ["pause","seeking","waiting","emptied","ended","error","ratechange"]) A.addEventListener(event, () => stopClarity());
+document.addEventListener("visibilitychange", () => { if (document.hidden) stopClarity(); });
+window.addEventListener("pagehide", () => stopClarity());
 
 function setSleep(min) {
   clearTimeout(P.sleepT); P.sleepT = 0; P.sleepEnd = false;
@@ -1263,6 +1374,7 @@ async function home() {
   const faces = RECITERS.filter((r) => r[5] && (r[2] === "q" || r[2] === "k")).slice(0, 24).map((r) => r[0]);
   const zm = zinaMode();
   if (zm) after(drawZina);
+  if (NATIVE) after(checkAndroidUpdate);
   return `<div class="home">
   ${dedicationCard()}
   <div class="home-top royal-home">
@@ -1285,6 +1397,7 @@ async function home() {
     <a href="#/lib/8">${ic("beads")}<span>الأذكار</span></a>
     <a href="#/saved">${ic("heart")}<span>محفوظاتي</span></a>
   </div>
+  <div id="uq-app-update" hidden></div>
   ${appPromo()}
   ${cont.length ? `<div class="cont-row">${cont.join("")}</div>` : ""}
   <section class="royal-ayah">
@@ -1360,6 +1473,47 @@ if (!NATIVE && IS_ANDROID && navigator.getInstalledRelatedApps) {
     if (apps.some((a) => a.id === "com.k3bora.ultraquran")) { S.appInstalled = 1; save(); $(".royal-app-android")?.remove(); }
   }).catch(() => {});
 }
+
+let APP_UPDATE_INFO = null, APP_UPDATE_PROMISE = null, APP_UPDATE_AT = 0;
+function versionCmp(a,b) {
+  if (!/^\d+\.\d+\.\d+$/.test(a) || !/^\d+\.\d+\.\d+$/.test(b)) return 0;
+  const pa=a.split(".").map(Number), pb=b.split(".").map(Number);
+  for(let i=0;i<3;i++) if(pa[i]!==pb[i]) return pa[i]-pb[i];
+  return 0;
+}
+async function checkAndroidUpdate() {
+  if (!NATIVE) return;
+  const slot = $("#uq-app-update");
+  try {
+    if (!APP_UPDATE_PROMISE && Date.now() - APP_UPDATE_AT > 300000 && navigator.onLine !== false) {
+      APP_UPDATE_PROMISE = (async()=>{
+        const ctrl = new AbortController(), timeout=setTimeout(()=>ctrl.abort(),4500);
+        try {
+          const r=await fetch("app/version.json", {cache:"no-store",signal:ctrl.signal});
+          if(r.ok) {
+            const x=await r.json();
+            if (/^\d+\.\d+\.\d+$/.test(x.version) && x.url==="app/UltraQuran.apk" && Number.isInteger(x.versionCode)) APP_UPDATE_INFO=x;
+          }
+          APP_UPDATE_AT=Date.now();
+        } catch {} finally {clearTimeout(timeout);}
+      })().finally(()=>{APP_UPDATE_PROMISE=null;});
+    }
+    if (APP_UPDATE_PROMISE) await APP_UPDATE_PROMISE;
+    if (!slot?.isConnected) return;
+    const info=APP_UPDATE_INFO, current=String(NATIVE.version?.() || "").trim();
+    if (!info || versionCmp(info.version,current)<=0) return;
+    slot.hidden=false;
+    slot.innerHTML='<div class="install-card uq-upd-card"><span class="install-ic"><img src="icons/royal-icon-192.png?v=3" alt=""></span><span class="grow"><b>تحديث أندرويد '+esc(info.version)+'</b><small>'+esc(info.notes||"مزايا وتحسينات جديدة")+'</small></span><span class="install-btns"><button class="btn" data-act="downloadAndroidUpdate">تحديث</button></span></div>';
+  } catch {}
+}
+function downloadAndroidUpdate() {
+  // Use the verified, pre-existing APK URL; native opens the system browser for installation.
+  const u = new URL("app/UltraQuran.apk",location.href).href;
+  if (NATIVE && typeof NATIVE.openAppUpdate === "function") { NATIVE.openAppUpdate(); return; }
+  if (NATIVE) { location.href="https://raw.githubusercontent.com/K3bOra/UltraQuran/main/docs/app/UltraQuran.apk"; return; }
+  const a=document.createElement("a");a.href=u;a.download="UltraQuran.apk";document.body.append(a);a.click();a.remove();
+}
+
 function appPromo() {
   if (NATIVE) return "";
   const cards=[];
@@ -2287,7 +2441,7 @@ function leafView(node, base, root) {
     const tas = k.counter ? `<div class="tasbih"><button class="bead ${c0 && c0 % k.counter === 0 ? "done" : ""}" data-bead="${k.counter}" data-key="${esc(key)}" data-c="${c0}" aria-label="اضغط للتسبيح"><span><span class="cnt">${n2a(c0)}</span><small class="rounds">${c0 >= k.counter ? `أتممت ${n2a(Math.floor(c0 / k.counter))} مرة` : `الهدف ${n2a(k.counter)}`}</small></span></button>
       <button class="btn ghost" data-act="beadReset">ابدأ من جديد</button></div>` : "";
     return `<div class="tslide" data-i="${i}" data-title="${esc(k.title)}"><div class="tslide-in">
-      ${tas}<article class="reader"><span class="rnum">${n2a(n + 1)}</span><h2>${esc(k.title)}</h2>
+      ${tas}<article class="reader"><div class="reader-top"><span class="rnum">${n2a(n + 1)}</span>${(k.body || k.text) ? `<button type="button" class="chip reader-share" data-act="shareQuoteCard" data-text="${esc(k.body || k.text)}" data-cite="${esc(k.title || "ألترا قرآن")}">${icSm("share", 14)} مشاركة بطاقة</button>` : ""}</div><h2>${esc(k.title)}</h2>
       <div class="sub">${esc([k.subtitle, k.badge].filter(Boolean).join(" · "))}</div>${track}
       ${k.body ? `<div class="body">${esc(k.body)}</div>` : ""}</article></div></div>`;
   };
@@ -2520,13 +2674,13 @@ async function khatma(parts) {
     });
     $$("[data-kdone]").forEach((b) => b.onclick = () => {
       const d = +b.dataset.kdone, done = S.khatma.done;
-      const i = done.indexOf(d); if (i >= 0) done.splice(i, 1); else { done.push(d); toast(`تمّ ورد اليوم ${n2a(d)} ✓`); }
+      const i = done.indexOf(d); if (i >= 0) done.splice(i, 1); else { done.push(d); recordReadDay(); toast(`تمّ ورد اليوم ${n2a(d)} ✓`); }
       save(true); sessionStorage.setItem("keep-scroll", "1"); route();
     });
   });
   const setup = `<div class="sec-h"><h2>${plan ? "خطة جديدة" : "اختار خطتك"}</h2></div><div class="chips">${[[1, 30], [1, 29], [2, 30], [2, 29]].map(([c, d]) =>
     `<button class="chip" data-kplan="${c},${d}" aria-pressed="${!!plan && plan.count === c && plan.days === d}">${c === 1 ? "ختمة واحدة" : "ختمتان"} · ${n2a(d)} يوم</button>`).join("")}</div>`;
-  const head = `${khatmaNav(false)}<section class="shero"><span class="medal">${icSm("lantern", 34)}</span><h2>ختمتي في رمضان</h2>
+  const head = `${khatmaNav(false)}${khatmaStreakHTML()}<section class="shero"><span class="medal">${icSm("lantern", 34)}</span><h2>ختمتي في رمضان</h2>
     <p>الموقع بيقسّم صفحات المصحف على أيام الشهر، وانت بتعلّم على كل ورد لما تخلّصه.</p>
     ${plan ? `<div class="stats"><span><b>${n2a(plan.done.length)}</b>من ${n2a(plan.days)} ورد</span><span><b>${n2a(plan.count)}</b>${plan.count === 1 ? "ختمة" : "ختمات"}</span></div>` : ""}</section>`;
   if (!plan) return head + setup;
@@ -2546,6 +2700,43 @@ async function khatma(parts) {
 function khatmaNav(daily) {
   return `<nav class="chips" aria-label="خطط الختمة"><a class="chip" href="#/khatma" aria-pressed="${!daily}">ختمة رمضان</a>
     <a class="chip" href="#/khatma/daily" aria-pressed="${daily}">ورد يومي</a></nav>`;
+}
+
+
+let readDwell = 0;
+function scheduleReadDay(p, book) {
+  clearTimeout(readDwell);
+  if(document.hidden) return;
+  readDwell=setTimeout(()=>{
+    if(!document.hidden && book.isConnected && BOOK?.page === p && location.hash.startsWith("#/mushaf")) recordReadDay();
+  },30000);
+}
+document.addEventListener("visibilitychange",()=>{
+  clearTimeout(readDwell);
+  if(!document.hidden && BOOK?.el?.isConnected) scheduleReadDay(BOOK.page,BOOK.el);
+});
+function recordReadDay() {
+  const d = calendarDay();
+  const days = Array.isArray(S.readDays) ? S.readDays : (S.readDays = []);
+  if (!days.includes(d)) {
+    days.push(d);
+    if (days.length > 366) S.readDays = days.slice(-366);
+    save();
+  }
+}
+function khatmaStreakHTML() {
+  const today = calendarDay();
+  const set = new Set(Array.isArray(S.readDays) ? S.readDays : []);
+  let streak = 0;
+  let curD = set.has(today) ? today : today - 1;
+  while (set.has(curD)) { streak++; curD--; }
+  const cells = Array.from({ length: 14 }, (_, idx) => {
+    const d = today - (13 - idx);
+    const on = set.has(d);
+    const label = new Intl.DateTimeFormat("ar-EG", { day: "numeric", month: "numeric", timeZone: "UTC" }).format(d * 86400000);
+    return `<span class="kstr-day ${on ? "on" : ""} ${d === today ? "now" : ""}" title="${label}"><i></i><small>${n2a(new Date(d * 86400000).getUTCDate())}</small></span>`;
+  }).join("");
+  return `<section class="kstr-card"><div class="kstr-head"><b>سلسلة التزامك اليومي</b><span>${streak ? `${n2a(streak)} ${streak === 1 ? "يوم" : streak === 2 ? "يومان" : streak <= 10 ? "أيام" : "يوماً"} متواصل` : "ابدأ وردك النهارده"}</span></div><div class="kstr-grid">${cells}</div></section>`;
 }
 
 function calendarDay() {
@@ -2572,7 +2763,7 @@ function dailyKhatma() {
     const done = $("#daily-done");
     if (done) done.onclick = () => {
       plan.next = end + 1;
-      plan.due = today + 1;
+      plan.due = today + 1; recordReadDay();
       save(true); route();
     };
     const replan = $("#daily-replan");
@@ -2586,7 +2777,7 @@ function dailyKhatma() {
     };
   });
   const progress = plan ? plan.next - plan.first : 0;
-  return `${khatmaNav(true)}<section class="shero"><h2>وردي اليومي</h2>
+  return `${khatmaNav(true)}${khatmaStreakHTML()}<section class="shero"><h2>وردي اليومي</h2>
     ${plan ? `<p>قرأت ${n2a(progress)} من ${n2a(605 - plan.first)} صفحة في الخطة</p>` : '<p>اختار تبدأ من صفحة كام وتقرا كام صفحة في اليوم.</p>'}</section>
     ${plan ? `<section class="setting"><div class="grow">
       <b>${plan.next > 604 ? "أتممت الخطة" : ready ? `ورد النهارده · صفحة ${n2a(plan.next)} إلى ${n2a(end)}` : "خلصت ورد النهارده"}</b>
@@ -2781,7 +2972,7 @@ function setupBook(page) {
   BOOK.step = () => (twoUp() ? 2 : 1);
   goTo(page, false);
   const ensure = (p) => { for (const q of [p, p + 1, p - 1, p + 2, p + 3]) if (q >= 1 && q <= 604) fillLeaf(leafOf(q), q); };
-  ensure(page);
+  ensure(page); scheduleReadDay(page,book);
   if (S.tafsir) drawTafsir(page);
   let t = 0;
   const settle = () => {
@@ -2790,7 +2981,7 @@ function setupBook(page) {
     ensure(p);
     if (p === BOOK.page) return;
     BOOK.page = p;
-    S.page = p; S.readAt = Date.now(); save();
+    S.page = p; S.readAt = Date.now(); scheduleReadDay(p,book); save();
     history.replaceState(history.state, "", `#/mushaf/${p}`);
     setTop(`سورة ${META.chapters[surahOfPage(p)]}`);
     $("#mbPage").textContent = `صفحة ${n2a(p)}`;
@@ -3176,15 +3367,56 @@ function pickMReciter() {
     <h3 class="mpick-h">${icSm("star", 14)} الكلمات بتنوّر مع الشيخ</h3><div class="mpick">${MUSHAF_RECITERS.filter((r) => hasWords(r[0])).map(btn).join("")}</div>
     <h3 class="mpick-h">المصحف بيقلّب مع الشيخ</h3><div class="mpick">${MUSHAF_RECITERS.filter((r) => !hasWords(r[0])).map(btn).join("")}</div>`);
 }
-async function drawTafsir(p) {
-  const box = $("#tafsir");
-  if (!box) return;
-  try {
-    const d = await getJSON(`data/tafsir/${Math.floor((p - 1) / 20)}.json`);
-    const rows = d[String(p)] || [];
-    box.innerHTML = `<div class="sec-h"><h2>التفسير الميسّر</h2></div>` + rows.map((r) => `<article><h3>${esc(r[0])} · الآية ${n2a(r[1])}</h3><p>${esc(r[2])}</p></article>`).join("");
-  } catch { box.innerHTML = ""; }
+const TAFSIR_SOURCES = [
+  ["muyassar","التفسير الميسّر",""],
+  ["saadi","تفسير السعدي","ar-tafsir-as-saadi","https://qul.tarteel.ai/resources/tafsir/308"],
+  ["jalalayn","تفسير الجلالين","ar-tafsir-al-jalalayn","https://qul.tarteel.ai/resources/tafsir/523"],
+];
+const TAFSIR_CACHE = new Map();
+let tafsirTicket=0;
+async function externalTafsirSurah(slug, surah) {
+  const key=slug+":"+surah;
+  if(TAFSIR_CACHE.has(key)) return TAFSIR_CACHE.get(key);
+  const req=(async()=>{
+    const ctrl=new AbortController(), timeout=setTimeout(()=>ctrl.abort(),6500);
+    try {
+      const url="https://cdn.jsdelivr.net/gh/spa5k/tafsir_api@v1.4.1/tafsir/"+slug+"/"+surah+".json";
+      const response=await fetch(url,{signal:ctrl.signal});
+      if(!response.ok) throw Error("source");
+      const data=await response.json();
+      if(!Array.isArray(data)||!data.length||!data.every(a=>a.surah===surah&&Number.isInteger(a.ayah)&&typeof a.text==="string")) throw Error("format");
+      return new Map(data.map(a=>[a.ayah,a.text]));
+    } finally {clearTimeout(timeout);}
+  })().catch(e=>{TAFSIR_CACHE.delete(key);throw e;});
+  if(TAFSIR_CACHE.size>=12) TAFSIR_CACHE.delete(TAFSIR_CACHE.keys().next().value);
+  TAFSIR_CACHE.set(key,req); return req;
 }
+async function drawTafsir(p) {
+  const box=$("#tafsir");
+  if(!box) return;
+  const ticket=++tafsirTicket;
+  const src=TAFSIR_SOURCES.find(x=>x[0]===S.tafsirSrc)||TAFSIR_SOURCES[0], surahName=META.chapters[surahOfPage(p)]||"";
+  const live=()=>ticket===tafsirTicket&&box.isConnected&&BOOK?.page===p;
+  const tabs='<div class="tafsir-bar"><div class="chips">'+TAFSIR_SOURCES.map(([id,label])=>'<button type="button" class="chip" data-act="tafsirSrc" data-src="'+id+'" aria-pressed="'+(id===src[0])+'">'+label+'</button>').join("")+'</div><a class="chip tafsir-sh" href="#/search?q='+encodeURIComponent("الشعراوي "+surahName)+'">'+icSm("mic",14)+' خواطر الشعراوي · '+esc(surahName)+'</a></div>';
+  const heading='<div class="sec-h"><h2>'+src[1]+'</h2></div>'+tabs;
+  box.innerHTML=heading+'<p class="note">جاري تحميل التفسير…</p>';
+  try {
+    const d=await getJSON("data/tafsir/"+Math.floor((p-1)/20)+".json",6500);
+    let rows=d[String(p)]||[];
+    if(!rows.length) throw Error("page");
+    if(src[2]) {
+      const ids=[...new Set(rows.map(r=>META.chapters.findIndex(n=>norm(n)===norm(r[0]))+1))];
+      if(ids.some(x=>!x)) throw Error("mapping");
+      const maps=new Map(await Promise.all(ids.map(async id=>[id,await externalTafsirSurah(src[2],id)])));
+      rows=rows.map(r=>[r[0],r[1],maps.get(META.chapters.findIndex(n=>norm(n)===norm(r[0]))+1)?.get(r[1])||""]);
+    }
+    if(!live()) return;
+    box.innerHTML=heading+(src[3]?'<p class="tf-source"><a target="_blank" rel="noopener" href="'+src[3]+'">مصدر النص</a> · يُحفظ عند فتحه بنجاح</p>':"")+rows.map(r=>'<article><div class="tf-head"><h3>'+esc(r[0])+' · الآية '+n2a(r[1])+'</h3>'+(r[2]?'<button type="button" class="btn-icon tf-share" data-act="shareQuoteCard" data-text="'+esc(r[2])+'" data-cite="'+esc(r[0]+' · الآية '+n2a(r[1])+' ('+src[1]+')')+'" aria-label="شارك مقتطف التفسير">'+icSm("share",15)+'</button>':"")+'</div><p>'+esc(r[2]||"لم يتوفر نص التفسير لهذه الآية من المصدر.")+'</p></article>').join("");
+  } catch {
+    if(live()) box.innerHTML=heading+'<p class="note">التفسير غير متاح حالياً. افتحه أول مرة بالإنترنت ليُحفظ، أو اختر التفسير الميسّر إذا سبق تحميله.</p><button class="chip" data-act="tafsirSrc" data-src="'+src[0]+'">حاول تاني</button>';
+  }
+}
+
 async function saveMushaf() {
   if (!("caches" in window)) return toast("المتصفح ده مبيدعمش الحفظ بدون نت");
   if (navigator.storage?.persist) navigator.storage.persist();
@@ -4293,7 +4525,7 @@ async function openAyahShare() {
 
 const savedTabs = [
   ["", "بدون نت"], ["downloads", "التحميلات"], ["playlists", "قوايم الاستماع"],
-  ["bookmarks", "علامات المصحف"], ["history", "آخر استماع"], ["favorites", "المفضلة"],
+  ["bookmarks", "علامات المصحف"], ["history", "آخر استماع"], ["favorites", "المفضلة"], ["backup", "نسخ احتياطي"],
 ];
 
 function personalDialog(title, content, label, action) {
@@ -4317,6 +4549,92 @@ function personalDialog(title, content, label, action) {
 }
 
 function personalLists() { return S.playlists ||= []; }
+const BACKUP_KEYS=["fav","bookmarks","playlists","listenHistory","readDays","khatma","dailyKhatma","hifz","tasbih","page","readAt","riwaya"];
+function exportBackup() {
+  const data=Object.fromEntries(BACKUP_KEYS.filter(k=>S[k]!==undefined).map(k=>[k,S[k]]));
+  data.bookmarks=bookmarks(); data.playlists=personalLists();
+  const payload={app:"UltraQuran",schema:1,exportedAt:new Date().toISOString(),theme:window.UQ_ROYAL?.currentTheme?.()||"royal",data};
+  const raw=JSON.stringify(payload,null,2);
+  if(raw.length>2000000) return toast("النسخة كبيرة؛ قلّل قوائم الاستماع أولاً");
+  if(NATIVE && typeof NATIVE.backupSupported==="function") {
+    try { if(window.prompt("uq-backup:save",raw)==="ok") return; } catch {}
+    return toast("لم يتم حفظ النسخة الاحتياطية");
+  }
+  const blob=new Blob([raw],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+  a.href=url;a.download="UltraQuran-Backup.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+const plainObject=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+const stringLimit=(v,n=200)=>typeof v==="string"?v.slice(0,n):"";
+const validInteger=(v,a,b)=>Number.isInteger(v)&&v>=a&&v<=b;
+function backupURL(v) {
+  if(typeof v!=="string"||v.length>3000) return "";
+  try {const u=new URL(v,location.href);return ["http:","https:"].includes(u.protocol)?v:"";}catch{return "";}
+}
+function backupTrack(t) {
+  if(!plainObject(t)||!backupURL(t.u)||typeof t.t!=="string"||!t.t.trim()) throw Error("track");
+  const out={u:t.u,t:stringLimit(t.t,500)};
+  for(const k of ["s","d","g","yt","qdc","m","r","kind"]) if(typeof t[k]==="string") out[k]=stringLimit(t[k],500); else if(Number.isFinite(t[k])) out[k]=t[k];
+  const img=backupURL(t.img); if(img) out.img=img;
+  for(const k of ["live","v","cairo"]) if(typeof t[k]==="boolean") out[k]=t[k];
+  for(const k of ["ch","rid","dur","qdc"]) if(Number.isFinite(t[k])) out[k]=t[k];
+  if(typeof t.v==="string"&&backupURL(t.v)) out.v=t.v;
+  return out;
+}
+function backupArray(v,max,fn) {
+  if(v===undefined) return [];
+  if(!Array.isArray(v)||v.length>max) throw Error("array");
+  return v.map(fn);
+}
+function mergeBackup(parsed, restoreTheme=false) {
+  if(!plainObject(parsed)||parsed.app!=="UltraQuran"||(parsed.schema!==undefined&&parsed.schema!==1)||!plainObject(parsed.data)) throw Error("format");
+  const d=parsed.data, incoming={};
+  incoming.fav=backupArray(d.fav,4000,backupTrack);
+  incoming.bookmarks=backupArray(d.bookmarks,1000,m=>{
+    if(!plainObject(m)||!validInteger(m.page,1,604)||!["hafs","warsh"].includes(m.riwaya)) throw Error("mark");
+    return {id:personalID(),page:m.page,riwaya:m.riwaya,name:stringLimit(m.name,80)||"علامة"};
+  });
+  incoming.playlists=backupArray(d.playlists,200,x=>{
+    if(!plainObject(x)||typeof x.name!=="string") throw Error("list");
+    return {id:personalID(),name:stringLimit(x.name,60)||"قائمة",tracks:backupArray(x.tracks,2000,backupTrack)};
+  });
+  incoming.listenHistory=backupArray(d.listenHistory,100,h=>{
+    if(!plainObject(h)||!Number.isFinite(h.time)||!Number.isFinite(h.at)) throw Error("history");
+    return {track:backupTrack(h.track),time:Math.max(0,h.time),at:Math.min(Date.now(),Math.max(0,h.at))};
+  });
+  incoming.readDays=backupArray(d.readDays,1000,x=>{if(!validInteger(x,0,calendarDay()))throw Error("day");return x;});
+  if(d.khatma!==undefined) {
+    const k=d.khatma;if(!plainObject(k)||!validInteger(k.count,1,2)||![29,30].includes(k.days)) throw Error("khatma");
+    incoming.khatma={count:k.count,days:k.days,done:backupArray(k.done,60,x=>{if(!validInteger(x,1,k.days))throw Error("day");return x;})};
+  }
+  if(d.dailyKhatma!==undefined) {
+    const k=d.dailyKhatma;if(!plainObject(k)||!validInteger(k.first,1,604)||!validInteger(k.next,k.first,605)||!validInteger(k.pace,1,604)||!validInteger(k.due,0,calendarDay()+3700)||!validInteger(k.deadline,0,calendarDay()+3700)) throw Error("daily");
+    incoming.dailyKhatma={first:k.first,next:k.next,pace:k.pace,due:k.due,deadline:k.deadline};
+  }
+  if(d.hifz!==undefined) {
+    const h=d.hifz;
+    if(!plainObject(h)||!validInteger(h.s,1,114)||!validInteger(h.a,1,META?.verses?.[h.s-1]||286)||!HIFZ_RECITERS.some(x=>x[1]===h.r)) throw Error("hifz");
+    incoming.hifz={s:h.s,a:h.a,r:h.r,n:validInteger(h.n,1,20)?h.n:3,g:validInteger(h.g,0,60)?h.g:4,auto:!!h.auto};
+  }
+  if(d.tasbih!==undefined) {
+    if(!plainObject(d.tasbih)||Object.keys(d.tasbih).length>5000) throw Error("tasbih");
+    incoming.tasbih=Object.fromEntries(Object.entries(d.tasbih).filter(([k,v])=>/^[\w/-]{1,120}$/.test(k)&&validInteger(v,0,1000000)));
+  }
+  function union(a,b,key) {const m=new Map();for(const item of [...a,...b]){const k=key(item);if(!m.has(k))m.set(k,item);}return [...m.values()];}
+  const newFav=union(S.fav||[],incoming.fav,t=>t.u),newMarks=union(bookmarks(),incoming.bookmarks,m=>m.riwaya+":"+m.page+":"+m.name);
+  const newLists=personalLists().map(x=>({...x,tracks:[...x.tracks]}));
+  for(const l of incoming.playlists){const same=newLists.find(x=>x.name===l.name);if(same)same.tracks=union(same.tracks,l.tracks,t=>t.u);else newLists.push(l);}
+  const hist=union([...historyItems(),...incoming.listenHistory].sort((a,b)=>b.at-a.at),[],x=>x.track.u).slice(0,60);
+  const patch={fav:newFav,bookmarks:newMarks,playlists:newLists,listenHistory:hist,readDays:[...new Set([...(S.readDays||[]),...incoming.readDays])].sort((a,b)=>a-b).slice(-366)};
+  if(incoming.khatma){if(!S.khatma)patch.khatma=incoming.khatma;else if(S.khatma.days===incoming.khatma.days&&S.khatma.count===incoming.khatma.count)patch.khatma={...S.khatma,done:[...new Set([...S.khatma.done,...incoming.khatma.done])]};}
+  if(incoming.dailyKhatma&&(!S.dailyKhatma||(S.dailyKhatma.first===incoming.dailyKhatma.first&&S.dailyKhatma.pace===incoming.dailyKhatma.pace&&incoming.dailyKhatma.next>S.dailyKhatma.next)))patch.dailyKhatma=incoming.dailyKhatma;
+  if(incoming.hifz&&!S.hifz)patch.hifz=incoming.hifz;
+  if(incoming.tasbih){patch.tasbih={...S.tasbih};for(const [k,v] of Object.entries(incoming.tasbih))patch.tasbih[k]=Math.max(patch.tasbih[k]||0,v);}
+  if(!S.readAt&&validInteger(d.page,1,604)){patch.page=d.page;patch.riwaya=d.riwaya==="warsh"?"warsh":"hafs";if(Number.isFinite(d.readAt))patch.readAt=d.readAt;}
+  // Persist first; in case of quota/invalid file no imported changes are applied.
+  const merged={...S,...patch}; localStorage.setItem(KEY,JSON.stringify(merged)); Object.assign(S,patch);
+  if(restoreTheme&&["royal","emerald","light"].includes(parsed.theme))window.UQ_ROYAL?.applyTheme(parsed.theme,false);
+  return true;
+}
 function listEditor(list, track) {
   personalDialog(list ? "اسم القايمة" : "قايمة استماع جديدة",
     `<label>الاسم<input name="name" required maxlength="60" value="${esc(list?.name || "")}" autofocus></label>`,
@@ -4529,6 +4847,40 @@ async function saved(parts) {
     const list = reg(S.fav);
     return nav + (S.fav.length ? `${S.fav.length > 1 ? `<div class="btn-row"><button class="btn" data-play="${list}:0">تشغيل الكل</button></div>` : ""}
       <ul class="list">${S.fav.map((t, i) => libraryRow(t, `data-play="${list}:${i}"`, deleteBtn(`data-unfav="${esc(t.u)}"`))).join("")}</ul>` : '<p class="note">دوس على ♡ جنب أي سورة أو درس أو إذاعة.</p>');
+  }
+  if (tab === "backup") {
+    const counts = {
+      fav: (S.fav || []).length,
+      marks: bookmarks().length,
+      lists: personalLists().length,
+      days: (S.readDays || []).length,
+    };
+    after(() => {
+      const inp = $("#uq-backup-file");
+      if (inp) inp.onchange = async () => {
+        const f = inp.files?.[0];
+        if (!f) return;
+        try {
+          if(f.size>4000000) throw Error("size");
+          const parsed=JSON.parse(await f.text());
+          mergeBackup(parsed,!!$("#uq-backup-theme")?.checked);
+          toast("تم دمج النسخة مع محفوظاتك بدون حذف ✓");
+          route();
+        } catch {
+          toast("ملف النسخة الاحتياطية غير صالح");
+        }
+      };
+    });
+    return nav + `<section class="shero uq-backup-card">
+      <h2>نسخ احتياطي واسترجاع</h2>
+      <p>احفظ علامات المصحف والمفضلة وقوايم الاستماع وتقدم القراءة. الاسترجاع يدمج البيانات ويحافظ على الموجودة. ملفات الصوت المحمّلة تظل على جهازها ولا تُصدّر هنا.</p>
+      <div class="stats"><span><b>${n2a(counts.fav)}</b>مفضلة</span><span><b>${n2a(counts.marks)}</b>علامة</span><span><b>${n2a(counts.lists)}</b>قايمة</span><span><b>${n2a(counts.days)}</b>يوم قراءة</span></div>
+      <div class="btn-row" style="justify-content:center;margin-top:16px">
+        <button type="button" class="btn" data-act="exportBackup">${icSm("dl", 16)} تصدير نسخة احتياطية</button>
+        <label class="btn ghost" style="cursor:pointer">استيراد ملف نسخة<input type="file" id="uq-backup-file" accept="application/json,.json" hidden></label>
+      </div>
+      <label class="uq-backup-option"><input type="checkbox" id="uq-backup-theme"> استرجاع مظهر النسخة أيضاً</label><p class="note">الخطة الحالية تُحفظ إذا اختلفت عن الخطة المستوردة.</p>
+    </section>`;
   }
   if (tab === "downloads") {
     after(updateDownloadUI);
@@ -4817,6 +5169,17 @@ document.addEventListener("click", async (e) => {
     case "sleepSet": setSleep(+el.dataset.m); break;
     case "share": if (t) shareTrack(t); break;
     case "shareAyah": openAyahShare(); break;
+    case "clarity": toggleClarity(); break;
+    case "downloadAndroidUpdate": downloadAndroidUpdate(); break;
+    case "tafsirSrc": S.tafsirSrc = el.dataset.src || "muyassar"; save(); drawTafsir(BOOK?.page || S.page); break;
+    case "shareQuoteCard": {
+      const value=(el.dataset.text||"").trim(); if(!value) break;
+      const shortened=value.length>520;
+      const text=shortened?value.slice(0,510).replace(/\s+\S*$/,"")+"…":value;
+      window.UQ_ROYAL?.openCardModal({text,cite:(shortened?"مقتطف · ":"")+(el.dataset.cite||"ألترا قرآن"),quote:true,linkTitle:el.dataset.cite||"ألترا قرآن"}); break;
+    }
+    case "exportBackup": exportBackup(); break;
+
     case "playDedication": dedicationRequested ? stopDedication() : startDedication(true); break;
     case "shareDedication": shareLink("#/dedication", "ألترا قرآن · صدقة جارية عن روح المرحوم عادل الحضري"); break;
     case "cycleTheme": {
@@ -4865,7 +5228,7 @@ document.addEventListener("click", async (e) => {
     case "pgNext": goPage((BOOK?.page || S.page) + (BOOK?.step?.() || 1)); break;
     case "listenSurah": listenSurah(); break;
     case "readAlong": readAlong(); break;
-    case "mute": { if (A.muted || A.volume === 0) setVolume(S.volBefore || 0.8); else { S.volBefore = A.volume; setVolume(0); } break; }
+    case "mute": { if (clarityUserMuted() || A.volume === 0) setVolume(S.volBefore || 0.8); else { S.volBefore = A.volume; setVolume(0); } break; }
     case "promoGot": setTimeout(() => toast(IS_IOS ? "ملف التطبيق للأندرويد بس، ابعته لصاحبك اللي معاه أندرويد" : "التطبيق بيتحمل. افتحه من الإشعارات أو من التنزيلات وثبّته", 5000), 300); break;
     case "promoHide": S.promoOff = 1; save(true); hideAppCard(el); toast("اتخفى"); break;
     case "followStop": stopFollow(); toast("وقفت متابعة المصحف"); break;
@@ -4974,9 +5337,9 @@ document.addEventListener("keydown", (e) => {
   if (e.target.matches("input, textarea")) return;
   if (e.key === " " && cur()) { e.preventDefault(); toggle(); }
   if (cur() && !location.hash.startsWith("#/mushaf") && (e.key === "ArrowUp" || e.key === "ArrowDown") && !IS_IOS) {
-    e.preventDefault(); setVolume((A.muted ? 0 : A.volume) + (e.key === "ArrowUp" ? 0.1 : -0.1));
+    e.preventDefault(); setVolume((clarityUserMuted() ? 0 : A.volume) + (e.key === "ArrowUp" ? 0.1 : -0.1));
   }
-  if ((e.key === "m" || e.key === "M" || e.key === "ء") && cur() && !IS_IOS) { if (A.muted || A.volume === 0) setVolume(S.volBefore || 0.8); else { S.volBefore = A.volume; setVolume(0); } }
+  if ((e.key === "m" || e.key === "M" || e.key === "ء") && cur() && !IS_IOS) { if (clarityUserMuted() || A.volume === 0) setVolume(S.volBefore || 0.8); else { S.volBefore = A.volume; setVolume(0); } }
   if (location.hash.startsWith("#/mushaf")) {
     if (e.key === "ArrowLeft") goPage(S.page + (BOOK?.step?.() || 1));
     if (e.key === "ArrowRight") goPage(S.page - (BOOK?.step?.() || 1));

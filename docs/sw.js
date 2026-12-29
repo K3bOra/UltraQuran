@@ -2,7 +2,7 @@
    Mushaf pages and fonts cached after first view. Audio is not intercepted
    (offline audio is read from the "uq-audio" cache by the page itself). */
 importScripts("offline-audio.js?v=86");
-const VERSION = "uq-shell-93";
+const VERSION = "uq-shell-94";
 // V87 carries CSS, boot catalogue and application code inside index.html.
 const SHELL = ["index.html"];
 const OPTIONAL_SHELL = [
@@ -108,7 +108,8 @@ self.addEventListener("fetch", (e) => {
     })().catch(()=>fetch(req)));return;
   }
   if (req.method !== "GET" || req.headers.has("range")) return;
-  if (url.pathname.endsWith(".apk") || url.pathname.endsWith(".exe")) return;
+  if (url.pathname.endsWith(".apk") || url.pathname.endsWith(".exe") || url.pathname.endsWith("/app/version.json")) return;
+  if (url.host==="cdn.jsdelivr.net" && /^\/gh\/spa5k\/tafsir_api@v1\.4\.1\/tafsir\/(ar-tafsir-as-saadi|ar-tafsir-al-jalalayn)\/\d+\.json$/.test(url.pathname)) return e.respondWith(cacheFirst(req,"uq-tafsir-v141"));
   if (url.pathname.includes("/__offline_audio/")) return;
   if (url.origin === location.origin) {
     if (/\/data\/(meta|reciters)\.json$/.test(url.pathname)){
