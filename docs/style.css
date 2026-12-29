@@ -4955,3 +4955,36 @@ html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-seg-tab.active {
 #uq-dua-plaque { touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
 #uq-dua-plaque:active { cursor: grabbing; }
 #uq-dua-text, #uq-dua-label { will-change: transform, opacity; }
+
+/* Royal V104 — controls follow all three existing theme palettes. */
+.uq104-home-tool,.uq104-tile,.uq104-car,.uq104-study,.uq104-storage{
+  border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--deep);color:var(--parchment);
+}
+.uq104-home-tool{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 16px;margin:12px 0;text-decoration:none}
+.uq104-home-tool>span:nth-child(2){flex:1;min-width:0}.uq104-home-tool b,.uq104-home-tool small{display:block}
+.uq104-home-tool small,.uq104-tile small{color:var(--mist);font-size:.82em;line-height:1.6}
+.uq104-home-tool .icon,.uq104-tile .icon{color:var(--gold);width:26px;height:26px}
+.uq104-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
+.uq104-tile{min-height:130px;padding:18px;display:flex;align-items:flex-start;justify-content:center;flex-direction:column;gap:9px;text-decoration:none;line-height:1.5}
+.uq104-tile b{font-size:1.08rem}.uq104-tile .ic{display:grid;place-items:center;width:46px;height:46px;border-radius:14px;background:var(--gold-soft)}
+.uq104-car{text-align:center;display:flex;flex-direction:column;align-items:center;gap:16px;padding:24px 16px;margin:12px 0}
+.uq104-car h2{font-size:clamp(1.5rem,5vw,2.3rem);line-height:1.4;margin:0}.uq104-car p{margin:0}
+.uq104-car-art{display:grid;place-items:center;width:clamp(96px,30vw,180px);aspect-ratio:1;border-radius:28px;overflow:hidden;border:1px solid var(--gold);color:var(--gold);background:var(--jade)}
+.uq104-car-art img{width:100%;height:100%;object-fit:cover}.uq104-car-art>.icon{width:50%;height:50%}
+.uq104-car-controls{display:grid;width:100%;grid-template-columns:1fr 1.3fr 1fr;gap:8px}
+.uq104-car-controls button{min-height:82px;font-size:clamp(.9rem,3.6vw,1.2rem);padding:10px 4px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.uq104-car-controls .icon{width:32px;height:32px}.uq104-car-links{display:grid;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.uq104-car-links .btn{min-height:56px}
+.uq104-car progress,.uq104-progress{width:100%;accent-color:var(--gold);max-width:540px;height:12px}
+.uq104-family-row{gap:8px}.uq104-family-row .chip{white-space:nowrap}.uq104-family-row [aria-pressed="true"]{color:var(--parchment);background:var(--jade);border-color:var(--gold)}
+.uq104-verse blockquote{font-family:var(--quran);font-size:clamp(1.6rem,5vw,2.4rem);line-height:2;margin:14px 0;color:var(--parchment)}
+.uq104-study,.uq104-storage{padding:18px;margin:14px 0;line-height:1.8}.uq104-study p{white-space:pre-line}.uq104-study h2{font-size:1.15rem;margin:0 0 12px}
+#uq-study-more:not(:empty){padding:12px;margin:10px 0;border:1px solid var(--line);border-radius:14px;background:var(--jade);white-space:pre-line}
+.uq104-search-row{display:flex;align-items:center;gap:10px}.uq104-search-row .search{flex:1;min-width:0;margin:10px 0}.uq104-voice{width:52px;height:52px;flex:none}
+.uq104-player-tools{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin:8px auto}
+.uq104-comfort .uq104-tile{min-height:120px;align-items:center;text-align:center;font-size:1.25rem}
+body.uq-senior #view :is(.t,.s,.note,.chip,.btn,.setting,.person b,.tile b,.uq104-tile b,.kday){font-size:1.13rem;line-height:1.65}
+body.uq-senior #view :is(.btn,.chip,.row,.scard,.setting){min-height:52px}
+body.uq-senior #view :is(input,textarea,select){font-size:18px}
+body.uq-senior #view :is(.page-text,.tafsir article p){font-size:1.35rem;line-height:2}
+body.uq-senior #tabs a{font-size:.87rem}
+@media(max-width:370px){.uq104-grid{gap:8px}.uq104-tile{padding:13px}.uq104-car-controls{gap:5px}.uq104-family-row{flex-wrap:wrap}}
