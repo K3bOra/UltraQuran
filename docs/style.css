@@ -3119,3 +3119,152 @@ html[data-theme="light"] .uq-dedication-player {background:#f7ebd4;color:#302416
 .uq-upd-card { border-color:var(--gold)!important; }
 
 .tf-source{font-size:12px;color:var(--theme-muted);margin:8px 0}.tf-source a{color:var(--theme-gold);text-decoration:underline}.tafsir article p{white-space:pre-line}.uq-backup-option{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px;color:var(--theme-ink);font-size:13px}.kstr-grid{gap:3px}.uq-backup-card .btn-row{flex-wrap:wrap}.uq-upd-card{margin:10px 0}.uq-upd-card .grow{min-width:0}.uq-upd-card .grow small{white-space:normal}html[data-theme="light"] .kstr-day i{background:#e6dac1;border-color:#b8a27588}html[data-theme="light"] .kstr-day.on i{background:#9d7838;border-color:#77571f}.reader-share{white-space:nowrap}.tf-share{color:var(--theme-gold)}
+
+
+/* ---------------- ROYAL V95: LIVING HALO, WAVEFORM, MOOD STRIP, ILLUMINATED FRAME, DIMMER, NOTES, ZAKAT ---------------- */
+#sheet .cover.playing {
+  position: relative;
+  box-shadow: 0 0 0 2px rgba(217, 183, 123, 0.45), 0 0 32px rgba(217, 183, 123, 0.24);
+
+}
+@keyframes uqHaloPulse {
+  0%, 100% { box-shadow: 0 0 0 2px rgba(217, 183, 123, 0.35), 0 0 24px rgba(217, 183, 123, 0.16); }
+  50% { box-shadow: 0 0 0 3px rgba(217, 183, 123, 0.65), 0 0 42px rgba(217, 183, 123, 0.32); }
+}
+.uq-sheet-wave {
+  display: flex; align-items: flex-end; justify-content: center; gap: 4px;
+  height: 18px; margin: 8px auto 4px; opacity: 0.28; transition: opacity .3s ease;
+}
+.uq-sheet-wave.on { opacity: 0.92; }
+.uq-sheet-wave i {
+  display: block; width: 3px; height: 18px; border-radius: 3px; transform:scaleY(.28); transform-origin:center bottom;
+  background: var(--gold, #d9b77b);
+}
+.uq-sheet-wave.on i { animation: uqWaveBar 1.15s ease-in-out infinite; }
+.uq-sheet-wave.on i:nth-child(2) { animation-delay: .15s; }
+.uq-sheet-wave.on i:nth-child(3) { animation-delay: .32s; }
+.uq-sheet-wave.on i:nth-child(4) { animation-delay: .08s; }
+.uq-sheet-wave.on i:nth-child(5) { animation-delay: .26s; }
+.uq-sheet-wave.on i:nth-child(6) { animation-delay: .42s; }
+.uq-sheet-wave.on i:nth-child(7) { animation-delay: .18s; }
+@keyframes uqWaveBar {
+  0%, 100% { transform:scaleY(.28); }
+  50% { transform:scaleY(1); }
+}
+
+.uq-mood-strip {
+  margin: 14px 0 12px; padding: 12px 14px; border-radius: 18px;
+  border: 1px solid rgba(217, 183, 123, 0.24);
+  background: linear-gradient(135deg, rgba(217, 183, 123, 0.08), rgba(217, 183, 123, 0.02));
+}
+.uq-mood-head { font-size: 12px; font-weight: 700; color: var(--gold, #d9b77b); margin-bottom: 8px; }
+.uq-mood-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.uq-mood-pill {
+  padding: 7px 13px; border-radius: 999px; font-size: 13px; font-weight: 600;
+  border: 1px solid rgba(217, 183, 123, 0.34); background: rgba(255, 255, 255, 0.03);
+  color: inherit; cursor: pointer; transition: transform .15s ease, border-color .2s ease, background .2s ease;
+}
+.uq-mood-pill:hover, .uq-mood-pill:active {
+  border-color: var(--gold, #d9b77b); background: rgba(217, 183, 123, 0.14); transform: translateY(-1px);
+}
+.uq-mood-modal { text-align: center; padding: 4px 2px; }
+.uq-mood-kicker { display: inline-block; font-size: 12px; font-weight: 700; color: var(--gold, #d9b77b); margin-bottom: 10px; }
+.uq-mood-ayah {
+  margin: 0 0 8px; font-family: "Amiri Quran", "Amiri", serif;
+  font-size: clamp(22px, 5vw, 28px); line-height: 1.9;
+}
+.uq-mood-cite { font-size: 13px; font-weight: 700; color: var(--gold, #d9b77b); margin-bottom: 12px; }
+.uq-mood-dua {
+  margin: 0; padding: 12px 14px; border-radius: 14px; font-size: 14px; line-height: 1.85;
+  background: rgba(217, 183, 123, 0.08); border: 1px solid rgba(217, 183, 123, 0.22);
+}
+
+.uq-sw-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 10px; margin-top: 12px; max-height: 60vh; overflow-y: auto;
+}
+.uq-sw-item {
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding: 10px 8px; border-radius: 14px; border: 1px solid rgba(217, 183, 123, 0.24);
+  background: rgba(255, 255, 255, 0.02); color: inherit; cursor: pointer; text-align: center;
+}
+.uq-sw-item:hover { border-color: var(--gold, #d9b77b); background: rgba(217, 183, 123, 0.1); }
+.uq-sw-item span { font-size: 12.5px; font-weight: 600; line-height: 1.4; }
+
+/* Paint the frame only around loaded page content; do not change scroll widths. */
+.book.royal-frame .leaf-in { outline:2px solid var(--theme-gold);outline-offset:-2px; }
+.book:not(.royal-frame) .leaf-in {box-shadow:none!important;}
+#uq-dimmer {
+  position: fixed; inset: 0; pointer-events: none; z-index: 9998;
+  transition: background .25s ease;
+}
+
+.uq-notes-list { display: grid; gap: 12px; margin-top: 10px; }
+.uq-note-card {
+  padding: 14px 16px; border-radius: 16px; border: 1px solid rgba(217, 183, 123, 0.24);
+  background: rgba(255, 255, 255, 0.02); border-right: 4px solid var(--gold, #d9b77b);
+}
+.uq-note-card.tag-emerald { border-right-color: #2fb886; }
+.uq-note-card.tag-azure { border-right-color: #5ca4f2; }
+.uq-note-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; font-size: 12.5px; }
+.uq-note-tag {
+  padding: 2px 9px; border-radius: 999px; font-weight: 700; font-size: 11.5px;
+  background: rgba(217, 183, 123, 0.16); color: var(--gold, #d9b77b);
+}
+.uq-note-card.tag-emerald .uq-note-tag { background: rgba(47, 184, 134, 0.16); color: #47d19f; }
+.uq-note-card.tag-azure .uq-note-tag { background: rgba(92, 164, 242, 0.16); color: #7bb8fa; }
+.uq-note-card p { margin: 0 0 10px; line-height: 1.85; font-size: 14.5px; white-space: pre-wrap; }
+.uq-note-actions { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+
+.hifz-grade { justify-content: center; margin-top: 6px; }
+.hifz-revbox { margin-top: 10px; }
+.hifz-rev-title { font-size: 12.5px; font-weight: 700; color: var(--gold, #d9b77b); margin-bottom: 6px; }
+
+.uq-zakat-form { display: grid; gap: 8px; margin: 12px 0; }
+.uq-zakat-form input[type="number"] {
+  width: 118px; text-align: center; padding: 7px 10px; border-radius: 10px;
+  border: 1px solid rgba(217, 183, 123, 0.35); background: rgba(255, 255, 255, 0.04);
+  color: inherit; font-weight: 700; font-size: 14px;
+}
+.uq-zakat-res {
+  margin-top: 14px; padding: 16px; border-radius: 18px;
+  border: 1px solid rgba(217, 183, 123, 0.38);
+  background: linear-gradient(145deg, rgba(217, 183, 123, 0.11), rgba(217, 183, 123, 0.03));
+}
+.uq-zk-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0; font-size: 14px; border-bottom: 1px dashed rgba(217, 183, 123, 0.2);
+}
+.uq-zk-due {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 0 6px; font-size: 15px;
+}
+.uq-zk-due strong { font-size: 24px; color: var(--gold, #d9b77b); }
+
+[data-theme="light"] .uq-mood-pill,
+[data-theme="light"] .uq-note-card,
+[data-theme="light"] .uq-sw-item,
+[data-theme="light"] .uq-zakat-form input[type="number"] {
+  background: rgba(140, 99, 32, 0.06);
+  border-color: rgba(140, 99, 32, 0.28);
+}
+[data-theme="light"] .uq-note-card.tag-emerald .uq-note-tag { color: #167a56; }
+[data-theme="light"] .uq-note-card.tag-azure .uq-note-tag { color: #1e5fa8; }
+
+/* V95 surfaces share the established theme tokens. */
+html .uq-mood-strip,html .uq-note-card,html .uq-zakat-res {
+ background:var(--royal-card);color:var(--theme-ink);border-color:var(--line);
+}
+html .uq-mood-pill,html .uq-sw-item,html .uq-zakat-form input[type="number"],html .uq-zakat-form select {
+ background:var(--surface-strong);color:var(--theme-ink);border-color:var(--line);
+}
+html .uq-mood-head,html .uq-mood-kicker,html .uq-mood-cite,html .uq-zk-due strong,html .hifz-rev-title {color:var(--theme-gold);}
+html .uq-note-top a {color:var(--theme-gold);}
+.uq-zakat-form select{max-width:55%;min-width:0;font:inherit;padding:8px;border-radius:10px;}
+.uq-zk-check{align-items:center;gap:10px;font-size:13px;}
+.uq-zk-check input{width:21px;height:21px;flex:none;}
+.hifz-revbox .chips{max-height:200px;overflow:auto;}
+.uq-note-card p{overflow-wrap:anywhere;}
+.uq-note-top a{overflow-wrap:anywhere;}
+.uq-sw-item .avatar{width:62px;height:62px;}
+@media(prefers-reduced-motion:reduce){.uq-sheet-wave.on i{animation:none;transform:scaleY(.6);} .uq-mood-pill{transition:none;}}

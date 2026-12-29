@@ -7,6 +7,9 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.VibrationEffect;
+import android.os.Vibrator;
 import android.widget.RemoteViews;
 
 /** Interactive Royal Edition Home Screen Tasbih Widget — tap directly to count. */
@@ -39,10 +42,12 @@ public class TasbihWidgetProvider extends AppWidgetProvider {
                 count = 0;
             } else {
                 count++;
+                boolean completedRound = (count == 33);
                 if (count > 33) {
                     count = 1;
                     idx = (idx + 1) % PHRASES.length;
                 }
+                vibratePulse(ctx, completedRound);
             }
             p.edit().putInt("count", count).putInt("idx", idx).apply();
             AppWidgetManager mgr = AppWidgetManager.getInstance(ctx);
@@ -51,6 +56,23 @@ public class TasbihWidgetProvider extends AppWidgetProvider {
                 for (int id : ids) render(ctx, mgr, id);
             }
         }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static void vibratePulse(Context ctx, boolean milestone) {
+        try {
+            Vibrator v = (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+            if (v == null || !v.hasVibrator()) return;
+            if (Build.VERSION.SDK_INT >= 26) {
+                if (milestone) {
+                    v.vibrate(VibrationEffect.createWaveform(new long[]{0, 22, 55, 36}, -1));
+                } else {
+                    v.vibrate(VibrationEffect.createOneShot(18, VibrationEffect.DEFAULT_AMPLITUDE));
+                }
+            } else {
+                v.vibrate(milestone ? 45 : 18);
+            }
+        } catch (Exception ignored) { }
     }
 
     private static void render(Context ctx, AppWidgetManager mgr, int id) {

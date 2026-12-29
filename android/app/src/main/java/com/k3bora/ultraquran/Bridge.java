@@ -144,6 +144,11 @@ public class Bridge {
     public boolean royalCardSupported() { return true; }
 
     @JavascriptInterface
+    public void setKeepScreenOn(boolean on) {
+        MainActivity.setKeepScreenOn(on);
+    }
+
+    @JavascriptInterface
     public void setThemeColor(String hex, boolean lightBar) {
         MainActivity.setSystemBarColor(hex, lightBar);
     }

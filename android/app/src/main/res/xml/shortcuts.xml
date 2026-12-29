@@ -48,4 +48,16 @@
             android:targetClass="com.k3bora.ultraquran.MainActivity"
             android:data="https://k3bora.github.io/UltraQuran/#/lib/8" />
     </shortcut>
+    <shortcut
+        android:shortcutId="khatma"
+        android:enabled="true"
+        android:icon="@drawable/ic_stat"
+        android:shortcutShortLabel="@string/sc_khatma"
+        android:shortcutLongLabel="@string/sc_khatma">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.k3bora.ultraquran"
+            android:targetClass="com.k3bora.ultraquran.MainActivity"
+            android:data="https://k3bora.github.io/UltraQuran/#/khatma" />
+    </shortcut>
 </shortcuts>

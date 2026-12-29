@@ -76,6 +76,18 @@
       frame: "#a67c35", frameSoft: "rgba(166,124,53,0.35)",
       text: "#241d12", sub: "#8c6320", footer: "#6e5c3e",
     },
+    ottoman: {
+      name: "لازوردي عثماني",
+      bg1: "#162d4e", bg2: "#071122", glow: "rgba(228,193,122,0.18)",
+      frame: "#e4c17a", frameSoft: "rgba(228,193,122,0.34)",
+      text: "#fdf6e7", sub: "#e8ca89", footer: "#9fb5cf",
+    },
+    velvet: {
+      name: "ليلي مخملي",
+      bg1: "#251933", bg2: "#0a0710", glow: "rgba(230,200,148,0.17)",
+      frame: "#e6c894", frameSoft: "rgba(230,200,148,0.33)",
+      text: "#fbf3e4", sub: "#ebd0a0", footer: "#b6a7c2",
+    },
   };
 
   function wrapArabic(ctx, text, maxWidth) {
@@ -131,7 +143,8 @@
   async function renderCardCanvas(opts) {
     const theme = CARD_THEMES[opts.style] || CARD_THEMES.royal;
     const story = opts.ratio === "story";
-    const W = 1080;
+    const wide = opts.ratio === "wide";
+    const W = wide ? 1920 : 1080;
     const H = story ? 1920 : 1080;
 
     if (document.fonts && document.fonts.ready) {
@@ -156,6 +169,24 @@
     halo.addColorStop(1, "transparent");
     ctx.fillStyle = halo;
     ctx.fillRect(0, 0, W, H);
+
+    // 2b. Subtle Islamic geometric lattice watermark
+    ctx.save();
+    ctx.strokeStyle = theme.frameSoft;
+    ctx.globalAlpha = opts.style === "parchment" ? 0.16 : 0.11;
+    ctx.lineWidth = 1;
+    const step = 120;
+    for (let gx = step / 2; gx < W; gx += step) {
+      for (let gy = step / 2; gy < H; gy += step) {
+        ctx.save();
+        ctx.translate(gx, gy);
+        ctx.strokeRect(-14, -14, 28, 28);
+        ctx.rotate(Math.PI / 4);
+        ctx.strokeRect(-14, -14, 28, 28);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
 
     // 3. Double luxury border + Islamic corner accents
     const pad = 44;
@@ -256,10 +287,13 @@
         <button type="button" class="chip" data-rc-style="royal" aria-pressed="${state.style === "royal"}">ملكي فاحم</button>
         <button type="button" class="chip" data-rc-style="emerald" aria-pressed="${state.style === "emerald"}">زمرد ملكي</button>
         <button type="button" class="chip" data-rc-style="parchment" aria-pressed="${state.style === "parchment"}">ورق مذهّب</button>
+        <button type="button" class="chip" data-rc-style="ottoman" aria-pressed="${state.style === "ottoman"}">لازوردي عثماني</button>
+        <button type="button" class="chip" data-rc-style="velvet" aria-pressed="${state.style === "velvet"}">ليلي مخملي</button>
       </div>
       <div class="rcard-pills" role="group" aria-label="مقاس البطاقة">
         <button type="button" class="chip" data-rc-ratio="square" aria-pressed="true">مربع (بوست)</button>
         <button type="button" class="chip" data-rc-ratio="story" aria-pressed="false">ستوري 9:16</button>
+        <button type="button" class="chip" data-rc-ratio="wide" aria-pressed="false">أفقي 16:9</button>
       </div>
       <div class="btn-row rcard-actions">
         <button type="button" class="btn" data-rc="share">مشاركة الصورة</button>
