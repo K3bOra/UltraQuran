@@ -35,6 +35,9 @@ public class Bridge {
     public boolean offlineDownloadsSupported() { return true; }
 
     @JavascriptInterface
+    public boolean wifiDownloadsSupported() { return true; }
+
+    @JavascriptInterface
     public boolean voiceSearchSupported() { return true; }
 
     @JavascriptInterface
