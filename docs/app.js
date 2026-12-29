@@ -1796,8 +1796,8 @@ function heroHTML({ id, name, facts, stats, bg, src: own, playRef, playLabel, ha
   const avatarHtml = own
     ? `<span class="uq-lg-avatar"><img src="${own}" alt="${esc(name)}" decoding="async"></span>`
     : (src
-        ? `<span class="uq-lg-avatar"><img src="${src}" alt="${esc(name)}" decoding="async" onerror="this.parentElement.innerHTML='${esc(initials(name))}'"></span>`
-        : `<span class="uq-lg-avatar is-init">${esc(initials(name))}</span>`);
+        ? `<span class="uq-lg-avatar"><img src="${src}" alt="${esc(name)}" decoding="async" onerror="this.parentElement.innerHTML='${esc(initial(name))}'"></span>`
+        : `<span class="uq-lg-avatar is-init">${esc(initial(name))}</span>`);
   return `<section class="uq-lg-pane uq-lg-hero" data-hero-src="${esc(src || "")}">
     <div class="uq-lg-hero-layout">
       <div class="uq-lg-portrait-ring"><div class="uq-lg-portrait-in">${avatarHtml}</div></div>
