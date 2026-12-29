@@ -96,6 +96,17 @@ public class Bridge {
     }
 
     @JavascriptInterface
+    public void playbackStateEx(String title, String artist, String artUrl, long posMs, long durMs, double rate, boolean playing, boolean visible) {
+        PlaybackService.updateEx(ctx, title, artist, artUrl, posMs, durMs, (float)rate, playing, visible);
+    }
+
+    @JavascriptInterface
+    public boolean backupSupported() { return true; }
+
+    @JavascriptInterface
+    public void openAppUpdate() { MainActivity.openVerifiedApk(); }
+
+    @JavascriptInterface
     public boolean exactAlarms() {
         if (Build.VERSION.SDK_INT < 31) return true;
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);

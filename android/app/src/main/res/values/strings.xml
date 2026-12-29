@@ -3,6 +3,8 @@
     <string name="app_name">ألترا قرآن</string>
     <string name="asset_statements" translatable="false">[{\"relation\": [\"delegate_permission/common.handle_all_urls\"], \"target\": {\"namespace\": \"web\", \"site\": \"https://k3bora.github.io\"}}]</string>
     <string name="widget_prayer_desc">مواقيت الصلاة القادمة — ألترا قرآن</string>
+    <string name="widget_ayah_desc">آية اليوم — ألترا قرآن</string>
+    <string name="widget_tasbih_desc">السبحة التفاعلية — ألترا قرآن</string>
     <string name="sc_mushaf">المصحف الشريف</string>
     <string name="sc_prayer">مواقيت الصلاة</string>
     <string name="sc_radio">الإذاعات</string>
