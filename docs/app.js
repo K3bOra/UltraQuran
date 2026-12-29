@@ -1791,31 +1791,78 @@ const archiveId = (u) => (String(u).match(/^https:\/\/archive\.org\/download\/([
 const thumbOf = (id) => (id ? `https://archive.org/services/img/${encodeURIComponent(id)}` : "");
 const icSm = (n, px = 18) => `<svg class="icon" aria-hidden="true" style="width:${px}px;height:${px}px"><use href="#i-${n}"/></svg>`;
 
-function heroHTML({ id, name, facts, stats, bg, src: own }) {
+function heroHTML({ id, name, facts, stats, bg, src: own, playRef, playLabel, hasBio, badge }) {
   const src = own || portrait(id);
-  return `<section class="phero">
-    ${src ? `<div class="phero-bg" style="background-image:url('${src}')"></div>` : ""}
-    <div class="phero-in">
-      ${own ? `<span class="avatar"><img src="${own}" alt="" decoding="async"></span>` : avatar(id, name)}
-      <h2>${esc(name)}</h2>
-      ${facts ? `<p class="facts">${esc(facts)}</p>` : ""}
-      ${stats?.length ? `<div class="stats">${stats.map(([v, l]) => `<span><b>${esc(v)}</b>${esc(l)}</span>`).join("")}</div>` : ""}
-    </div></section>`;
+  const avatarHtml = own
+    ? `<span class="uq-lg-avatar"><img src="${own}" alt="${esc(name)}" decoding="async"></span>`
+    : (src
+        ? `<span class="uq-lg-avatar"><img src="${src}" alt="${esc(name)}" decoding="async" onerror="this.parentElement.innerHTML='${esc(initials(name))}'"></span>`
+        : `<span class="uq-lg-avatar is-init">${esc(initials(name))}</span>`);
+  return `<section class="uq-lg-pane uq-lg-hero" data-hero-src="${esc(src || "")}">
+    <div class="uq-lg-hero-layout">
+      <div class="uq-lg-portrait-ring"><div class="uq-lg-portrait-in">${avatarHtml}</div></div>
+      <div class="uq-lg-hero-info">
+        ${badge ? `<span class="uq-lg-hero-badge">✦ ${esc(badge)}</span>` : ""}
+        <h2 class="uq-lg-hero-name">${esc(name)}</h2>
+        ${facts ? `<p class="uq-lg-hero-dates">${esc(facts)}</p>` : ""}
+        ${stats?.length ? `<div class="uq-lg-stats">${stats.map(([v, l]) => `<span class="uq-lg-stat"><b>${esc(v)}</b>${esc(l)}</span>`).join("")}</div>` : ""}
+        ${(playRef || hasBio) ? `<div class="uq-lg-hero-acts">
+          ${playRef ? `<button class="uq-lg-btn-gold" type="button" data-play="${esc(playRef)}">${icSm("play", 15)}${esc(playLabel || "تشغيل الآن")}</button>` : ""}
+          ${hasBio ? `<button class="uq-lg-btn-glass" type="button" data-act="jump-bio">${icSm("book", 15)}السيرة الذاتية</button>` : ""}
+        </div>` : ""}
+      </div>
+    </div>
+  </section>`;
 }
+
 function bioHTML(bio) {
   if (!bio || !bio.summary) return "";
   return `<div class="bio clamp" id="bio"><p>${esc(bio.summary)}</p>
     <button class="more" data-act="bio">اقرأ السيرة كاملة</button>
     ${bio.source ? `<div class="src">المصدر: ${esc(bio.source)}</div>` : ""}</div>`;
 }
-function pageWithSide(hero, bio, main) {
-  const side = bio && bio.summary ? `<div class="bio side-bio"><p>${esc(bio.summary)}</p>${bio.source ? `<div class="src">المصدر: ${esc(bio.source)}</div>` : ""}</div>` : "";
-  return `<div class="rpage"><aside class="rside">${hero}${side}</aside><div class="rmain">${main}${bioBlock(bio).replace('class="sec-h"', 'class="sec-h bottom-bio"').replace('class="bio clamp"', 'class="bio clamp bottom-bio"')}</div></div>`;
+
+function bioTeaserHTML(bio) {
+  if (!bio || !bio.summary) return "";
+  return `<section class="uq-lg-pane uq-lg-bio-teaser" id="uqBioTeaser">
+    <div class="uq-lg-bio-head">
+      <span class="uq-lg-bio-label">✦ نبذة عن الشيخ</span>
+      <button class="uq-lg-bio-toggle" type="button" data-act="bio-teaser">اقرأ السيرة كاملة</button>
+    </div>
+    <p class="uq-lg-bio-text clamp" id="uqBioTeaserText">${esc(bio.summary)}</p>
+    ${bio.source ? `<div class="uq-lg-bio-src">المصدر: ${esc(bio.source)}</div>` : ""}
+  </section>`;
 }
+
+function bioFullHTML(bio) {
+  if (!bio || !bio.summary) return "";
+  const paras = String(bio.summary).split(/\n+/).map((p) => p.trim()).filter(Boolean);
+  const facts = [];
+  if (bio.born) facts.push(["تاريخ الميلاد", bio.born]);
+  if (bio.died) facts.push(["تاريخ الوفاة", bio.died]);
+  if (bio.source) facts.push(["المصدر", bio.source]);
+  return `<section class="uq-lg-pane uq-lg-bio-full">
+    ${facts.length ? `<div class="uq-lg-facts-grid">${facts.map(([k, v]) => `<div class="uq-lg-fact-box"><small>${esc(k)}</small><strong>${esc(v)}</strong></div>`).join("")}</div>` : ""}
+    <div class="uq-lg-bio-paras">${paras.map((p) => `<p>${esc(p)}</p>`).join("")}</div>
+  </section>`;
+}
+
+function pageWithSide(hero, bio, main) {
+  const m = String(hero || "").match(/data-hero-src="([^"]*)"/);
+  const echoSrc = m ? m[1] : "";
+  const ambient = `<div class="uq-lg-person-ambient" aria-hidden="true">
+    ${echoSrc ? `<div class="uq-lg-echo" style="background-image:url('${echoSrc}')"></div>` : ""}
+    <div class="uq-lg-porb o1"></div><div class="uq-lg-porb o2"></div><div class="uq-lg-porb o3"></div>
+  </div>`;
+  const teaser = bio && bio.summary ? bioTeaserHTML(bio) : "";
+  return `<div class="rpage uq-lg-page">${ambient}<div class="uq-lg-shell">${hero}${teaser}<div class="rmain uq-lg-main">${main}</div></div></div>`;
+}
+
 function bioBlock(bio) {
   if (!bio || !bio.summary) return "";
-  return `<div class="sec-h"><h2>السيرة الذاتية</h2></div>${bioHTML(bio)}`;
+  return bioTeaserHTML(bio);
 }
+
 function videoCard(t, L, i, opts = {}) {
   const th = opts.thumb;
   return `<button class="vcard ${th ? "" : "nothumb"}" data-play="${L}:${i}">
@@ -1824,7 +1871,7 @@ function videoCard(t, L, i, opts = {}) {
     <span class="vt">${esc(t.t)}</span></button>`;
 }
 
-/* ---------------- RECITER ---------------- */
+/* ---------------- RECITER (True Liquid Glass V100) ---------------- */
 async function reciter(parts) {
   const id = +parts[0];
   const d = await getJSON(`data/r/${id}.json`);
@@ -1833,96 +1880,255 @@ async function reciter(parts) {
   if (sub) return recordingView(d, d.recs.find((r) => String(r.id) === sub) || d.recs[0]);
   setTop(d.name);
   const word = d.group === "k" ? "خطبة" : d.group === "m" ? "ابتهال" : "سورة";
+  const audioTabLabel = d.group === "k" ? "الخطب" : d.group === "m" ? "الابتهالات" : "المصاحف";
   const total = d.recs.reduce((a, r) => a + r.ch.length, 0);
   const facts = d.bio ? [d.bio.born, d.bio.died].filter(Boolean).join(" · ") : "";
   const stats = [[n2a(d.recs.length), d.recs.length === 1 ? "تسجيل" : "تسجيلات"],
     [n2a(total), d.recs.some((r) => r.audioParts) ? "مادة صوتية" : word]];
-  if (d.videos.length) stats.push([n2a(d.videos.length), "فيديو"]);
   const img = portrait(id);
-
-  // one queue per recording so the play buttons on the cards start it straight away
   const playable = (rec) => recTracks(d, rec, img);
   const yk = ytKeyOf(d.group, id);
   const ytRows = d.audioOnly ? [] : await ytRowsOf(yk);
-  if (ytRows.length) stats.push([n2a(ytRows.length), "مرئي"]);
-  let body = "";
-  if (d.recs.length === 1 && !d.videos.length) {
-    const yv = d.group === "q" ? ytSection(yk, ytRows, 8) : ytFolder(yk, ytRows);
-    return pageWithSide(heroHTML({ id, name: d.name, facts, stats }), d.bio, yv + (ytRows.length && d.group !== "q" ? `<div class="sec-h"><h2>${d.group === "m" ? "الابتهالات" : "الصوتيات"}</h2></div>` : "") + trackList(playable(d.recs[0])));
+  const totalVideos = ytRows.length + d.videos.length;
+  if (totalVideos) stats.push([n2a(totalVideos), "مرئي"]);
+
+  // Primary CTA recording (prefer main murattal or first recording)
+  const primaryRec = d.recs.find((r) => d.group === "q" && kindOf(r) === "murattal") || d.recs[0];
+  const primaryListId = primaryRec ? reg(playable(primaryRec)) : null;
+  const primaryPlayLabel = d.group === "k" ? "تشغيل الخطب" : d.group === "m" ? "تشغيل الابتهالات" : "تشغيل المصحف المرتل";
+
+  // Build unified Videos panel (YouTube + Archive cleanly separated from audio)
+  let videosPanelHtml = "";
+  if (totalVideos) {
+    const who = ytWho(yk);
+    const ytTracks = ytRows.length ? ytRowsToTracks(ytRows, who) : [];
+    const ytL = ytTracks.length ? reg(ytTracks) : null;
+    const archTracks = d.videos.length ? d.videos.map((v) => ({ t: v[0], s: d.name, d: "فيديو", u: v[1], dur: v[2], img, v: true, th: thumbOf(v[3] || archiveId(v[1])) })) : [];
+    const archL = archTracks.length ? reg(archTracks) : null;
+
+    const vidCards = [];
+    if (ytTracks.length) {
+      ytTracks.slice(0, 24).forEach((t, i) => {
+        vidCards.push(`<div class="uq-vid-item" data-vsrc="yt" data-vtxt="${esc(norm(t.t + " " + (t.ch || "")))}">${ytCard(t, ytL, i, { sub: true })}</div>`);
+      });
+    }
+    if (archTracks.length) {
+      archTracks.slice(0, 24).forEach((t, i) => {
+        vidCards.push(`<div class="uq-vid-item" data-vsrc="arch" data-vtxt="${esc(norm(t.t))}">${videoCard(t, archL, i, { thumb: t.th })}</div>`);
+      });
+    }
+    const moreLinks = [];
+    if (ytTracks.length > 24) moreLinks.push(`<a class="uq-lg-btn-glass uq-lg-sm-btn" href="#/watch/${yk}">${icSm("video", 15)}فولدر يوتيوب كامل · ${n2a(ytTracks.length)}</a>`);
+    if (archTracks.length > 24) moreLinks.push(`<a class="uq-lg-btn-glass uq-lg-sm-btn" href="#/r/${id}/v">${icSm("video", 15)}أرشيف الفيديوهات · ${n2a(archTracks.length)}</a>`);
+
+    videosPanelHtml = `
+      <label class="uq-lg-search">${ic("search")}<input id="uqRecVidQ" type="search" placeholder="ابحث في مرئيات ${esc(d.name)}..." autocomplete="off"></label>
+      ${(ytTracks.length && archTracks.length) ? `<div class="uq-sub-filters" id="uqVidSrcF" role="group" aria-label="مصدر المرئيات">
+        <button class="uq-fchip active" type="button" data-vsrcf="all">الكل (${n2a(totalVideos)})</button>
+        <button class="uq-fchip" type="button" data-vsrcf="yt">يوتيوب (${n2a(ytTracks.length)})</button>
+        <button class="uq-fchip" type="button" data-vsrcf="arch">نوادر الأرشيف (${n2a(archTracks.length)})</button>
+      </div>` : ""}
+      <div class="vgrid uq-lg-vgrid" id="uqRecVidGrid">${vidCards.join("")}</div>
+      ${moreLinks.length ? `<div class="uq-lg-more-row">${moreLinks.join("")}</div>` : ""}`;
   }
-  const cardFor = (rec) => {
-    const kind = d.group === "q" ? kindOf(rec) : "rare";
-    const L = reg(playable(rec));
-    const riw = d.group === "q" ? riwayaOf(rec.name) : "";
-    return `<article class="rcard k-${kind}" data-riw="${esc(riw)}">
-      <a class="rcard-link" href="#/r/${id}/${rec.id}" aria-label="${esc(recTitle(rec))}"></a>
-      <div class="rcard-top"><span class="rcard-ic">${icSm(REC_KINDS[kind].ic, 20)}</span>${riw ? `<span class="pill">${esc(riw)}</span>` : ""}</div>
-      <h3>${esc(recTitle(rec))}</h3>
-      <div class="rcard-foot"><span>${n2a(rec.ch.length)} ${rec.audioParts ? "جزء" : word}</span>
-        <button class="rplay" data-play="${L}:0" aria-label="تشغيل ${esc(recTitle(rec))}">${icSm("play", 20)}</button></div>
-    </article>`;
-  };
-  if (d.group === "q") {
-    const groups = {};
-    d.recs.forEach((r) => (groups[kindOf(r)] ||= []).push(r));
-    const riws = [...new Set(d.recs.map((r) => riwayaOf(r.name)))];
-    if (riws.length > 1) {
-      body += `<div class="chips sticky-chips" role="group" aria-label="الرواية" id="riwF">
-        <button class="chip" aria-pressed="true" data-riwf="">كل الروايات</button>
-        ${riws.map((r) => `<button class="chip" aria-pressed="false" data-riwf="${esc(r)}">${esc(r)}</button>`).join("")}</div>`;
-    }
-    for (const k of Object.keys(REC_KINDS)) {
-      if (!groups[k]) continue;
-      body += `<section class="rgroup" data-kind="${k}"><div class="sec-h"><h2>${REC_KINDS[k].label}</h2><span class="count">${n2a(groups[k].length)}</span></div>
-        <div class="rgrid">${groups[k].map(cardFor).join("")}</div></section>`;
-    }
+
+  // Build Audio Panel (Grouped Liquid Glass List Rows — ZERO big/small square boxes!)
+  let audioPanelHtml = "";
+  if (d.recs.length === 1) {
+    audioPanelHtml = `<div class="uq-lg-pane uq-lg-tracks-pane">${trackList(playable(d.recs[0]))}</div>`;
   } else {
-    body += `<div class="sec-h"><h2>${d.group === "k" ? "أقسام الخطب" : "المجلدات"}</h2><span class="count">${n2a(d.recs.length)}</span></div>
-      <div class="rgrid">${d.recs.map(cardFor).join("")}</div>`;
-  }
-  if (d.videos.length) {
-    const vt = d.videos.map((v) => ({ t: v[0], s: d.name, d: "فيديو", u: v[1], dur: v[2], img, v: true, th: thumbOf(v[3] || archiveId(v[1])) }));
-    const VL = reg(vt);
-    body += `<section><div class="sec-h"><h2>الفيديوهات</h2>${vt.length > 6 ? `<a href="#/r/${id}/v">عرض الكل · ${n2a(vt.length)}</a>` : ""}</div>
-      <div class="vrow">${vt.slice(0, 12).map((t, i) => videoCard(t, VL, i, { thumb: t.th })).join("")}</div></section>`;
-  }
-  if (ytRows.length) body = d.group === "q" ? ytSection(yk, ytRows) + body : ytFolder(yk, ytRows) + body;
-  if (d.group === "q") {
-    const tabKinds = Object.keys(REC_KINDS).filter((k) => d.recs.some((r) => kindOf(r) === k));
-    const hasTabs = tabKinds.length + (ytRows.length ? 1 : 0) > 1;
-    if (hasTabs) {
-      const tabsHtml = `<div class="chips sticky-chips uq-rec-tabs" role="group" aria-label="تصفية التسجيلات" id="recKindF">
-        <button class="chip" aria-pressed="true" data-kindf="">الكل</button>
-        ${tabKinds.map((k) => `<button class="chip" aria-pressed="false" data-kindf="${k}">${esc(REC_KINDS[k].label)}</button>`).join("")}
-        ${ytRows.length ? `<button class="chip" aria-pressed="false" data-kindf="yt">المرئيات</button>` : ""}
+    const rowFor = (rec, kindKey) => {
+      const L = reg(playable(rec));
+      const riw = d.group === "q" ? riwayaOf(rec.name) : "";
+      const title = recTitle(rec);
+      const cnt = `${n2a(rec.ch.length)} ${rec.audioParts ? "جزء" : word}`;
+      return `<div class="uq-lg-row" data-riw="${esc(riw)}" data-kind="${esc(kindKey)}">
+        <a class="uq-lg-row-link" href="#/r/${id}/${rec.id}" aria-label="${esc(title)}"></a>
+        <span class="uq-lg-row-ic ic-${esc(kindKey)}">${icSm(REC_KINDS[kindKey]?.ic || "book", 19)}</span>
+        <div class="uq-lg-row-main">
+          <div class="uq-lg-row-title">${esc(title)}</div>
+          <div class="uq-lg-row-sub">${riw ? `<span class="uq-lg-row-riw">${esc(riw)}</span><span>·</span>` : ""}<span>${esc(cnt)}</span></div>
+        </div>
+        <div class="uq-lg-row-acts">
+          <button class="uq-lg-play-orb" type="button" data-play="${L}:0" aria-label="تشغيل ${esc(title)}">${icSm("play", 15)}</button>
+          <span class="uq-lg-chev" aria-hidden="true">${icSm("chev", 15).replace('class="icon"', 'class="icon flip"')}</span>
+        </div>
       </div>`;
-      body = tabsHtml + body;
+    };
+
+    if (d.group === "q") {
+      const groups = {};
+      d.recs.forEach((r) => (groups[kindOf(r)] ||= []).push(r));
+      const mainKinds = ["murattal", "mujawwad", "muallim", "rare"].filter((k) => groups[k]?.length);
+      const altRecs = groups.alt || [];
+      const riws = [...new Set(d.recs.map((r) => riwayaOf(r.name)))];
+
+      if (mainKinds.length > 1) {
+        audioPanelHtml += `<div class="uq-sub-filters" id="uqKindF" role="group" aria-label="تصنيف المصاحف">
+          <button class="uq-fchip active" type="button" data-kindf="">الكل</button>
+          ${mainKinds.map((k) => `<button class="uq-fchip" type="button" data-kindf="${k}">${esc(REC_KINDS[k].label)}</button>`).join("")}
+        </div>`;
+      }
+      if (riws.length > 1) {
+        audioPanelHtml += `<div class="uq-sub-filters uq-riw-filters" id="uqRiwF" role="group" aria-label="الرواية">
+          <button class="uq-fchip active" type="button" data-riwf="">كل الروايات</button>
+          ${riws.map((r) => `<button class="uq-fchip" type="button" data-riwf="${esc(r)}">${esc(r)}</button>`).join("")}
+        </div>`;
+      }
+
+      for (const k of mainKinds) {
+        audioPanelHtml += `<section class="uq-lg-group rgroup" data-kind="${k}">
+          <div class="uq-lg-group-head">
+            <h3 class="uq-lg-group-title"><span class="uq-lg-dot"></span>${esc(REC_KINDS[k].label)}</h3>
+            <span class="uq-lg-group-cnt">${n2a(groups[k].length)}</span>
+          </div>
+          <div class="uq-lg-pane uq-lg-list">${groups[k].map((r) => rowFor(r, k)).join("")}</div>
+        </section>`;
+      }
+
+      if (altRecs.length) {
+        audioPanelHtml += `<section class="uq-lg-group uq-lg-alt-group" id="uqAltGroup">
+          <div class="uq-lg-pane uq-lg-list">
+            <button class="uq-lg-alt-toggle" type="button" id="uqAltToggle" aria-expanded="false">
+              <span>${icSm("radio", 16)} مصادر بث بديلة (${n2a(altRecs.length)})</span>
+              <span class="uq-lg-alt-state">عرض ▾</span>
+            </button>
+            <div class="uq-lg-alt-body" id="uqAltBody" hidden>
+              ${altRecs.map((r) => rowFor(r, "alt")).join("")}
+            </div>
+          </div>
+        </section>`;
+      }
+    } else {
+      const grpLabel = d.group === "k" ? "أقسام الخطب" : "مجلدات الابتهالات";
+      audioPanelHtml += `<section class="uq-lg-group">
+        <div class="uq-lg-group-head">
+          <h3 class="uq-lg-group-title"><span class="uq-lg-dot"></span>${esc(grpLabel)}</h3>
+          <span class="uq-lg-group-cnt">${n2a(d.recs.length)}</span>
+        </div>
+        <div class="uq-lg-pane uq-lg-list">${d.recs.map((r) => rowFor(r, "rare")).join("")}</div>
+      </section>`;
     }
   }
+
+  const hasBio = !!(d.bio && d.bio.summary);
+  const tabs = [{ id: "audio", label: audioTabLabel, count: n2a(d.recs.length) }];
+  if (totalVideos) tabs.push({ id: "videos", label: "المرئيات", count: n2a(totalVideos) });
+  if (hasBio) tabs.push({ id: "bio", label: "السيرة", count: "" });
+
+  let body = "";
+  if (tabs.length > 1) {
+    body += `<nav class="uq-seg-wrap" role="tablist" aria-label="أقسام صفحة الشيخ" id="uqRecSeg" style="--cols:${tabs.length}">
+      ${tabs.map((t, idx) => `<button class="uq-seg-tab ${idx === 0 ? "active" : ""}" type="button" role="tab" aria-selected="${idx === 0 ? "true" : "false"}" data-rtab="${t.id}">
+        <span>${esc(t.label)}</span>${t.count ? `<span class="cnt">${esc(t.count)}</span>` : ""}
+      </button>`).join("")}
+    </nav>`;
+  }
+
+  body += `<div class="uq-rtab-panel active" id="uq-rpanel-audio">${audioPanelHtml}</div>`;
+  if (totalVideos) body += `<div class="uq-rtab-panel" id="uq-rpanel-videos" hidden>${videosPanelHtml}</div>`;
+  if (hasBio) body += `<div class="uq-rtab-panel" id="uq-rpanel-bio" hidden>${bioFullHTML(d.bio)}</div>`;
+
   after(() => {
-    const kf = $("#recKindF");
-    if (kf) {
-      kf.addEventListener("click", (e) => {
+    const switchTab = (tabId) => {
+      $$("#uqRecSeg [data-rtab]").forEach((b) => {
+        const on = b.dataset.rtab === tabId;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", String(on));
+      });
+      $$(".uq-rtab-panel").forEach((p) => {
+        const on = p.id === `uq-rpanel-${tabId}`;
+        p.classList.toggle("active", on);
+        p.hidden = !on;
+      });
+      const teaser = $("#uqBioTeaser");
+      if (teaser) teaser.hidden = tabId === "bio";
+    };
+
+    $("#uqRecSeg")?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-rtab]");
+      if (b) switchTab(b.dataset.rtab);
+    });
+
+    const jumpBioBtn = $('[data-act="jump-bio"]');
+    if (jumpBioBtn) {
+      jumpBioBtn.addEventListener("click", () => {
+        if ($("#uq-rpanel-bio")) {
+          switchTab("bio");
+          $("#uqRecSeg")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        } else {
+          const t = $("#uqBioTeaserText");
+          if (t) t.classList.remove("clamp");
+          $("#uqBioTeaser")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        }
+      });
+    }
+
+    const kindF = $("#uqKindF");
+    if (kindF) {
+      kindF.addEventListener("click", (e) => {
         const b = e.target.closest("[data-kindf]");
         if (!b) return;
         const val = b.dataset.kindf;
-        $$("[data-kindf]", kf).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-        $$(".rgroup").forEach((g) => { g.hidden = !!(val && g.dataset.kind !== val); });
-        $$(".ytsec").forEach((y) => { y.hidden = !!(val && val !== "yt"); });
+        $$("[data-kindf]", kindF).forEach((x) => x.classList.toggle("active", x === b));
+        $$(".uq-lg-group.rgroup").forEach((g) => { g.hidden = !!(val && g.dataset.kind !== val); });
+        const altG = $("#uqAltGroup");
+        if (altG) altG.hidden = !!val;
       });
     }
-    const f = $("#riwF");
-    if (!f) return;
-    f.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-riwf]");
+
+    const riwF = $("#uqRiwF");
+    if (riwF) {
+      riwF.addEventListener("click", (e) => {
+        const b = e.target.closest("[data-riwf]");
+        if (!b) return;
+        const r = b.dataset.riwf;
+        $$("[data-riwf]", riwF).forEach((x) => x.classList.toggle("active", x === b));
+        $$(".uq-lg-row").forEach((row) => { row.hidden = !!(r && row.dataset.riw !== r); });
+        $$(".uq-lg-group.rgroup").forEach((g) => { g.hidden = !$$(".uq-lg-row", g).some((row) => !row.hidden); });
+      });
+    }
+
+    const altBtn = $("#uqAltToggle");
+    if (altBtn) {
+      altBtn.addEventListener("click", () => {
+        const bodyEl = $("#uqAltBody");
+        if (!bodyEl) return;
+        const open = bodyEl.hidden;
+        bodyEl.hidden = !open;
+        altBtn.setAttribute("aria-expanded", String(open));
+        const st = $(".uq-lg-alt-state", altBtn);
+        if (st) st.textContent = open ? "إخفاء ▴" : "عرض ▾";
+      });
+    }
+
+    // Video tab search & source filter
+    let activeVSrc = "all";
+    const filterVids = () => {
+      const q = norm($("#uqRecVidQ")?.value || "");
+      $$("#uqRecVidGrid .uq-vid-item").forEach((item) => {
+        const matchSrc = activeVSrc === "all" || item.dataset.vsrc === activeVSrc;
+        const matchQ = !q || (item.dataset.vtxt || "").includes(q);
+        item.hidden = !(matchSrc && matchQ);
+      });
+    };
+    $("#uqRecVidQ")?.addEventListener("input", filterVids);
+    $("#uqVidSrcF")?.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-vsrcf]");
       if (!b) return;
-      const r = b.dataset.riwf;
-      $$("[data-riwf]", f).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      $$(".rcard").forEach((c) => { c.hidden = r && c.dataset.riw !== r; });
-      $$(".rgroup").forEach((g) => { g.hidden = !$$(".rcard", g).some((c) => !c.hidden); });
+      activeVSrc = b.dataset.vsrcf;
+      $$("[data-vsrcf]", $("#uqVidSrcF")).forEach((x) => x.classList.toggle("active", x === b));
+      filterVids();
     });
   });
-  return pageWithSide(heroHTML({ id, name: d.name, facts, stats }), d.bio, body);
+
+  const badge = d.group === "k" ? "خطب ودروس" : d.group === "m" ? "ابتهالات وتواشيح" : "قارئ القرآن الكريم";
+  return pageWithSide(heroHTML({
+    id, name: d.name, facts, stats, badge,
+    playRef: primaryListId ? `${primaryListId}:0` : "",
+    playLabel: primaryPlayLabel,
+    hasBio
+  }), d.bio, body);
 }
 
 function recTracks(d, rec, img) {
@@ -2421,7 +2627,7 @@ async function lib(parts) {
   let head;
   if (node === root) {
     if (root.bio) {
-      head = heroHTML({ id: posterId, src: img, name: root.bio.name, facts: [root.bio.born, root.bio.died].filter(Boolean).join(" · "), stats });
+      head = heroHTML({ id: posterId, src: img, name: root.bio.name, facts: [root.bio.born, root.bio.died].filter(Boolean).join(" · "), stats, badge: root.title, hasBio: !!root.bio.summary });
     } else {
       head = `<section class="shero"><span class="medal">${icSm(SEC_ICON[sec] || "star", 34)}</span>
         <h2>${esc(root.title)}</h2>${root.sub ? `<p>${esc(root.sub)}</p>` : ""}
@@ -5545,8 +5751,25 @@ document.addEventListener("click", async (e) => {
       break;
     }
     case "bio": {
-      const b = $("#bio"); b.classList.toggle("clamp");
+      const b = $("#bio"); if (!b) break; b.classList.toggle("clamp");
       el.textContent = b.classList.contains("clamp") ? "اقرأ السيرة كاملة" : "إخفاء";
+      break;
+    }
+    case "bio-teaser": {
+      const t = $("#uqBioTeaserText"); if (!t) break;
+      const cl = t.classList.toggle("clamp");
+      el.textContent = cl ? "اقرأ السيرة كاملة" : "إخفاء التفاصيل";
+      break;
+    }
+    case "jump-bio": {
+      if ($("#uq-rpanel-bio")) break;
+      const t = $("#uqBioTeaserText");
+      if (t) {
+        t.classList.remove("clamp");
+        const btn = $('[data-act="bio-teaser"]');
+        if (btn) btn.textContent = "إخفاء التفاصيل";
+      }
+      $("#uqBioTeaser")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
       break;
     }
     case "pg": goPage(+el.dataset.p); break;
