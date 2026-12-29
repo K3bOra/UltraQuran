@@ -69,6 +69,18 @@ final class OfflineDownloads {
             switch (action) {
                 case "enqueue": return enqueue(new JSONArray(arguments)).toString();
                 case "list": return list().toString();
+                case "verify": {
+                    String key = new JSONArray("[" + arguments + "]").getString(0);
+                    long id = findId(key);
+                    if (id < 0 || status(id) != DownloadManager.STATUS_SUCCESSFUL) return "false";
+                    try (ParcelFileDescriptor fd = manager.openDownloadedFile(id);
+                         Cursor c = manager.query(new DownloadManager.Query().setFilterById(id))) {
+                        if(c==null||!c.moveToFirst()) return "false";
+                        long size=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                        long total=c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+                        return String.valueOf(size>0&&fd.getStatSize()==size&&(total<=0||size==total));
+                    } catch(Exception e){return "false";}
+                }
                 case "remove": {
                     String key = new JSONArray("[" + arguments + "]").getString(0);
                     long id = findId(key);
@@ -115,6 +127,10 @@ final class OfflineDownloads {
                         .setAllowedOverRoaming(false)
                         .setDestinationInExternalFilesDir(context, Environment.DIRECTORY_MUSIC,
                                 "recitation-" + UUID.randomUUID() + ".audio");
+                if (track.optBoolean("uqWifiOnly")) {
+                    request.setAllowedNetworkTypes(DownloadManager.Request.NETWORK_WIFI);
+                    request.setAllowedOverMetered(false);
+                }
                 long id = manager.enqueue(request);
                 track.put("at", System.currentTimeMillis());
                 SharedPreferences.Editor edit = storage.edit().putString(Long.toString(id), track.toString());
@@ -159,7 +175,7 @@ final class OfflineDownloads {
                     if (track == null) continue;
                     long size = cursor.getLong(sizeCol);
                     String state = switch (cursor.getInt(stateCol)) {
-                        case DownloadManager.STATUS_SUCCESSFUL -> size > 0 ? "saved" : "failed";
+                        case DownloadManager.STATUS_SUCCESSFUL -> size > 0 && (cursor.getLong(totalCol)<=0||cursor.getLong(totalCol)==size) ? "saved" : "failed";
                         case DownloadManager.STATUS_RUNNING -> "active";
                         case DownloadManager.STATUS_PAUSED -> "paused";
                         case DownloadManager.STATUS_PENDING -> "queued";

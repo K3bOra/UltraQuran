@@ -98,6 +98,25 @@ let nativeSignature = "", downloadsUIFrame = 0;
 const WEB_CONCURRENCY = 1; // bounded memory; a batch is a durable queue
 
 let savedTerm = "";
+const downloadPrefs = () => (S.downloadPrefs ||= {wifi:false, after:0, paused:false});
+const nativeWifiCapable = () => typeof NATIVE?.wifiDownloadsSupported === "function" && NATIVE.wifiDownloadsSupported()===true;
+function wifiKnown(){const type=navigator.connection?.type;return type==="wifi"||type==="ethernet";}
+function downloadHold(){
+  const p=downloadPrefs();
+  if(navigator.onLine===false)return "في انتظار الإنترنت";
+  if(p.paused)return "التحميلات متوقفة مؤقتاً";
+  if(Number(p.after)>Date.now())return "التحميلات مجدولة";
+  if(p.wifi&&!wifiKnown())return "في انتظار شبكة Wi-Fi مؤكدة";
+  return "";
+}
+let downloadWake=0;
+function scheduleDownloadWake(){
+  clearTimeout(downloadWake);
+  const ms=Number(downloadPrefs().after)-Date.now();
+  if(ms>0)downloadWake=setTimeout(runWebDownloads, Math.min(ms+100,2147483647));
+}
+navigator.connection?.addEventListener?.("change",()=>{if(downloadHold()){for(const job of offlineJobs.values())if(!job.native&&job.state==="active"){job.userHold=true;job.controller?.abort();}}updateDownloadUI();runWebDownloads();});
+
 
 function nativeOffline(action, payload = null) {
   if (!NATIVE_OFFLINE) return null;
@@ -192,14 +211,14 @@ async function scanOfflineTracks(){
     const oldKeys=new Set(oldRequests.map(r=>offlineKey(r.url))),entries=new Map();
     const chunkCacheExists=await caches.has(UQAudio.CHUNKS);
     const chunkKeys=chunkCacheExists?new Set((await (await caches.open(UQAudio.CHUNKS)).keys()).map(r=>r.url)):new Set();
-    const knownIds=new Set();
+    
     // Read small metadata only. Never load 100+ MB audio while opening saved.
     for(const request of indexRequests){
       const key=offlineKey(request.url);
       try{
         const hit=await index.match(request),track=hit&&await hit.json();
         if(UQAudio.valid(track)){
-          knownIds.add(track.chunkId);let complete=true;
+          let complete=true;
           for(let i=0;i<track.chunkCount;i++)if(!chunkKeys.has(UQAudio.chunkURL(track.chunkId,i))){complete=false;break;}
           if(complete)entries.set(key,{...track,u:key});
           else if(oldKeys.has(key))entries.set(key,rememberedTrack(key,legacy));
@@ -218,15 +237,7 @@ async function scanOfflineTracks(){
     for(const [key,job] of offlineJobs)if(offlineTracks.has(key)&&!job.native&&job.state!=="active"){
       offlineJobs.delete(key);if(S.downloadPending)delete S.downloadPending[key];
     }
-    // Only abandoned temporary chunks older than 24 hours, not committed recordings.
-    if(chunkCacheExists){
-      const expired=Date.now()-86400000;
-      const orphans=[...chunkKeys].filter(url=>{
-        const id=new URL(url).pathname.split("/").at(-2);
-        return id&&!knownIds.has(id)&&parseInt(id.split("-")[0],36)<expired;
-      });
-      if(orphans.length)setTimeout(async()=>{const c=await caches.open(UQAudio.CHUNKS);for(const k of orphans)await c.delete(k).catch(()=>{});},1000);
-    }
+    // No automatic orphan deletion: partial transfers can be active in another tab.
     save(true);
   }catch(e){console.warn("Offline index unavailable:",e);}
 }
@@ -269,14 +280,11 @@ function mergePublishedAudio(path, value) {
   return value;
 }
 
-function getJSON(path, timeout = 0) {
+function getJSON(path, timeout = 10000) {
   const reciterFile = /^data\/r\/(\d+)\.json$/.exec(path);
   if (reciterFile && addedReciters.has(+reciterFile[1])) return Promise.resolve(addedReciters.get(+reciterFile[1]));
   if (path === "data/yt/dawla.json" || path === "data/lib/16.json") {
-    return fetch(path, { cache: "no-cache" }).then((r) => {
-      if (!r.ok) throw new Error(r.status);
-      return r.json();
-    });
+    return fetchJSON(path,timeout);
   }
   if (!memo.has(path)) {
     const request = fetchJSON(path, timeout)
@@ -541,7 +549,7 @@ function durOf(x) {
 let probeRun = 0;
 function probeQueueDurs() {
   const run = ++probeRun;
-  if (navigator.connection?.saveData || navigator.onLine === false || webDownloads || document.hidden) return;
+  if (navigator.connection?.saveData || navigator.onLine === false || webDownloads || document.hidden || S.lowData) return;
   const todo = [];
   for (let i = P.i; i < P.q.length && todo.length < 6; i++) { const x = P.q[i]; if (x && !x.live && !x.v && x.u && !offlineTracks.has(audioKey(x)) && !durOf(x)) todo.push([i, x]); }
   const next = () => {
@@ -572,11 +580,12 @@ let lastPersist = 0;
 A.addEventListener("timeupdate", () => {
   updateProgress();
   const now = Date.now();
+  listenTick105(now);
   if (now - lastPersist > 3000) { lastPersist = now; rememberPosition(); }
   if (NATIVE && typeof NATIVE.playbackStateEx === "function" && !A.paused && !cur()?.live && now - nativeLastPos > 12000) nativePlayback(cur(), true, true);
 });
-A.addEventListener("play", () => { stopDedication(); updatePlayerUI(); });
-A.addEventListener("pause", () => { updatePlayerUI(); rememberPosition(); });
+A.addEventListener("play", () => {statWall105=0; stopDedication(); updatePlayerUI(); });
+A.addEventListener("pause", () => { statWall105=0; updatePlayerUI(); rememberPosition(); });
 A.addEventListener("seeked", () => { rememberPosition(); nativePlayback(cur(), !A.paused, true); });
 A.addEventListener("loadedmetadata", () => { nativePlayback(cur(), !A.paused, true); });
 A.addEventListener("ratechange", () => nativePlayback(cur(), !A.paused, true));
@@ -622,6 +631,7 @@ A.addEventListener("error", () => {
     if (load !== P.load || !A.error) return;
     P.altOptions = options;
     updatePlayerUI(true);
+    if(S.autoAlternative&&options.length&&P.attempted.size<3&&location.hash!=="#/dedication")chooseAlternative();
   });
   toast(t0?.live ? "الإذاعة لا تستجيب الآن، جرّب إذاعة أخرى" : "تعذّر تشغيل المقطع من المصدر");
 });
@@ -911,7 +921,7 @@ function setSleep(min) {
 }
 
 function downloadLabel(job) {
-  if (job.state === "queued") return "في انتظار التحميل";
+  if (job.state === "queued") return (!job.native&&downloadHold()) || "في انتظار التحميل";
   if (job.state === "failed") return job.error || "التحميل محتاج إعادة محاولة";
   if (job.state === "paused") return "التحميل مستني الاتصال";
   if (job.state === "delete") return "جاري الحذف…";
@@ -931,6 +941,7 @@ function updateDownloadUI() {
     button.setAttribute("aria-pressed", String(saved));
     button.innerHTML = ic(saved ? "check" : "dl") + (job && job.state !== "failed" ? downloadLabel(job) : saved ? "محفوظ بدون نت" : "تحميل بدون نت");
   }
+  const hold=$("#uq105-download-hold");if(hold)hold.textContent=downloadHold()||"قائمة التحميل جاهزة";
   const status = $("#download-status");
   const usage=$("#uq-download-usage");if(usage){usage.textContent=n2a(offlineTracks.size)+" ملف محفوظ · "+sizeText([...offlineTracks.values()].reduce((n,t)=>n+(+t.size||0),0));}
   if (status) {
@@ -940,6 +951,10 @@ function updateDownloadUI() {
         row.dataset.key = key; row.dataset.state = job.state; row.className = "setting";
         row.innerHTML = `<span class="grow"><b>${esc(job.track.t)}</b><small data-progress></small></span>
           ${job.state === "failed" ? `<button class="chip" data-act="retryDownload">إعادة المحاولة</button><button class="btn-icon" data-act="dismissDownload" aria-label="إزالة من القائمة">${ic("x")}</button>` : ""}`;
+        if(job.state!=="failed"&&job.state!=="delete"){
+          if(job.state==="queued"&&!job.native){const btn=document.createElement("button");btn.className="chip";btn.dataset.act="prioritize105";btn.textContent="أولوية";row.append(btn);}
+          const btn=document.createElement("button");btn.className="chip";btn.dataset.act="cancel105";btn.textContent="إلغاء";row.append(btn);
+        }
       }
       $("[data-progress]", row).textContent = [job.track.s, downloadLabel(job)].filter(Boolean).join(" · ");
     }
@@ -980,8 +995,8 @@ function enqueueDownloads(tracks) {
   });
   if (!items.length) return;
   let accepted = new Set();
-  if (NATIVE_OFFLINE) {
-    const result = nativeOffline("enqueue", items.map(([key, t]) => ({ ...cleanTrack(t), u: key })));
+  if (NATIVE_OFFLINE && !downloadPrefs().paused && !(downloadPrefs().after>Date.now()) && (!downloadPrefs().wifi||nativeWifiCapable())) {
+    const result = nativeOffline("enqueue", items.map(([key, t]) => ({ ...cleanTrack(t), u: key, uqWifiOnly:!!downloadPrefs().wifi })));
     if (Array.isArray(result)) accepted = new Set(result);
     collectNativeDownloads(nativeOffline("list"));
     setTimeout(pollNativeDownloads,300);
@@ -1001,7 +1016,16 @@ function enqueueDownloads(tracks) {
 }
 
 function runWebDownloads(){
-  if(!offlineReady||navigator.onLine===false||webDownloads>=WEB_CONCURRENCY)return;
+  if(!offlineReady||webDownloads>=WEB_CONCURRENCY)return;
+  const prefs=downloadPrefs();
+  if(NATIVE_OFFLINE&&navigator.onLine!==false&&!prefs.paused&&!(prefs.after>Date.now())&&(!prefs.wifi||nativeWifiCapable())){
+    const queued=[...offlineJobs].filter(([,j])=>!j.native&&j.state==="queued");
+    if(queued.length){
+      const accepted=nativeOffline("enqueue",queued.map(([key,j])=>({...cleanTrack(j.track),u:key,uqWifiOnly:!!prefs.wifi})));
+      if(Array.isArray(accepted)&&accepted.length){for(const key of accepted){offlineJobs.delete(key);if(S.downloadPending)delete S.downloadPending[key];}save(true);collectNativeDownloads(nativeOffline("list"));}
+    }
+  }
+  if(downloadHold()){scheduleDownloadWake();updateDownloadUI();return;}
   const entry=[...offlineJobs].find(([,job])=>!job.native&&job.state==="queued");
   if(!entry)return;
   if(!webWorkerReady&&"serviceWorker" in navigator&&window.isSecureContext){
@@ -1043,10 +1067,11 @@ async function writeWebDownload(key,job){
     save(true);offlineJobs.delete(key);
     if(cur()&&audioKey(cur())===key)toast("اتحفظ ✓ تقدر تسمعه من غير نت من «محفوظاتي»");
   }catch(err){
-    job.state=navigator.onLine===false?"paused":job.networkInterrupted?"queued":"failed";job.networkInterrupted=false;
+    if(job.cancelled){await clearPartialSafely(key);return;}
+    job.state=navigator.onLine===false?"paused":job.networkInterrupted||job.userHold?"queued":"failed";job.networkInterrupted=false;job.userHold=false;
     if(err?.name==="QuotaExceededError")job.error="المساحة مش كفاية";
     if(cur()&&audioKey(cur())===key&&job.state==="failed")toast(job.error||"الحفظ مكملش، اتأكد من النت وجرّب تاني");
-  }finally{clearTimeout(timer);delete job.controller;}
+  }finally{clearTimeout(timer);delete job.controller;if(job.cancelled&&offlineJobs.get(key)===job)offlineJobs.delete(key);}
 }
 window.addEventListener("offline",()=>{
   for(const job of offlineJobs.values())if(!job.native){
@@ -1292,6 +1317,7 @@ async function route() {
   closeSheet(true); closeVideo(true); stopCompass();
   if(!location.hash.startsWith("#/search")&&voiceSession){try{voiceSession.abort();}catch{}voiceSession=null;}
   if (!location.hash.startsWith("#/hifz")) hifzStop();
+  if(!location.hash.startsWith("#/practice"))stopPractice105();
   if (LESSON_VOICE) LESSON_VOICE.pause();
   if (!location.hash.startsWith("#/mushaf")) { document.body.classList.remove("immersive"); BOOK = null; if (FOLLOW.on) stopFollow(); setWakeLock(false); setNightDim(0, false); }
   const hash = location.hash.replace(/^#\/?/, "");
@@ -1314,7 +1340,7 @@ async function route() {
   document.body.dataset.screenDetail = parts[1] || "";
   const R = {
     "": home, quran: quranGallery, r: reciter, mushaf, index: mushafIndex, radio, lib, quiz, saved, search, prayer, tv: dawla, watch,
-    hifz, khatma, zakat: zakatPage, listen: sharedListening, dedication: dedicationPage, tools:toolsPage, comfort:comfortPage, car:carPage, tadabbur:tadabburPage,
+    hifz, khatma, zakat: zakatPage, listen: sharedListening, dedication: dedicationPage, tools:toolsPage, comfort:comfortPage, car:carPage, tadabbur:tadabburPage, health:health105, packs:packs105, topics:topics105, stats:stats105, practice:practice105, myradio:myRadio105,
   }[parts[0] || ""] || home;
   try {
     const html = await R(parts.slice(1), new URLSearchParams(qs || ""));
@@ -3254,6 +3280,8 @@ document.addEventListener("visibilitychange",()=>{
 });
 function recordReadDay() {
   const d = calendarDay();
+  if(BOOK?.page){const stat=statDay105(d);if(!stat.pages.includes(BOOK.page)){stat.pages.push(BOOK.page);save();}}
+
   const days = Array.isArray(S.readDays) ? S.readDays : (S.readDays = []);
   if (!days.includes(d)) {
     days.push(d);
@@ -3564,13 +3592,20 @@ function fillLeaf(leaf, p) {
   img.decoding = "async";
   img.draggable = false;
   img.onload = () => { box.innerHTML = ""; box.appendChild(img); };
-  img.onerror = () => { k++; if (k < srcs.length) img.src = srcs[k](p); else fillText(box, p); };
+  img.onerror = () => { k++; if(k<srcs.length)img.src=srcs[k](p);else if(S.riwaya==="hafs")fillText(box,p);else{box.innerHTML='<p class="note">صفحة رواية ورش غير متاحة الآن. اتصل بالإنترنت وحاول مجدداً.</p>';delete leaf.dataset.done;} };
   img.src = srcs[0](p);
 }
 async function fillText(box, p) {
   box.classList.add("txt");
   try {
-    const d = await getJSON(`https://api.alquran.cloud/v1/page/${p}/quran-uthmani`);
+    if(S.riwaya!=="hafs")throw Error("riwaya");
+    let d;
+    try{
+      const cached=await (await caches.open("uq-data")).match(new URL("data/quran.json",location.href).href);
+      if(cached){QURAN ||= await cached.json();const rows=QURAN.filter(r=>r[2]===p);
+        if(rows.length)d={data:{ayahs:rows.map(r=>({text:r[3],numberInSurah:r[1],surah:{number:r[0]}}))}};}
+    }catch{}
+    d ||= await getJSON(`https://api.alquran.cloud/v1/page/${p}/quran-uthmani`);
     let html = "";
     for (const a of d.data.ayahs) {
       let txt = a.text;
@@ -3592,7 +3627,7 @@ async function fillText(box, p) {
 // S.mmode: "qpc" (default) / "img" / "text". The old S.mode only remembers a choice of plain text.
 const mushafMode = () => {
   const m = S.mmode || (S.mode === "text" ? "text" : "qpc");
-  return S.riwaya === "hafs" ? m : m === "text" ? "text" : "img";
+  return S.riwaya === "hafs" ? m : "img";
 };
 const QPC_FONT = (p) => `https://static.qurancdn.com/fonts/quran/hafs/v1/woff2/p${p}.woff2`;
 const QPC_FONTS = {};
@@ -3964,13 +3999,13 @@ async function saveMushaf() {
   if (!("caches" in window)) return toast("المتصفح ده مبيدعمش الحفظ بدون نت");
   if (navigator.storage?.persist) navigator.storage.persist();
   const cache = await caches.open("uq-pages");
-  const riw = S.riwaya;
+  const riw = S.riwaya, mode=mushafMode();
   let done = 0, fail = 0, i = 1;
   toast("جاري حفظ المصحف…", 600000);
   const worker = async () => {
     while (i <= 604) {
       const p = i++;
-      const urls = mushafMode() === "qpc" ? [QPC_FONT(p), new URL(`data/qpc/${p}.json`, location.href).href] : [PAGE_SRC[riw][0](p)];
+      const urls = mode === "qpc" ? [QPC_FONT(p), new URL(`data/qpc/${p}.json`, location.href).href] : mode==="text"?["https://api.alquran.cloud/v1/page/"+p+"/quran-uthmani"]:[PAGE_SRC[riw][0](p)];
       try {
         for (const url of urls) {
           const c = url.includes("/data/") ? await caches.open("uq-data") : cache;
@@ -3981,7 +4016,7 @@ async function saveMushaf() {
       if ((done + fail) % 8 === 0) toast(`جاري حفظ المصحف ${n2a(done + fail)} / ${n2a(604)}`, 600000);
     }
   };
-  await Promise.all([worker(), worker(), worker(), worker()]);
+  await Promise.all([worker(), worker()]);
   toast(fail ? `اتحفظ ${n2a(done)} صفحة، و${n2a(fail)} ماتحفظوش. جرّب تاني لما النت يتحسن.` : "المصحف كله اتحفظ ✓ يفتح من غير نت", 5000);
 }
 
@@ -5183,7 +5218,7 @@ function mergeBackup(parsed, restoreTheme=false) {
   if(incoming.dailyKhatma&&(!S.dailyKhatma||(S.dailyKhatma.first===incoming.dailyKhatma.first&&S.dailyKhatma.pace===incoming.dailyKhatma.pace&&incoming.dailyKhatma.next>S.dailyKhatma.next)))patch.dailyKhatma=incoming.dailyKhatma;
   if(incoming.hifz&&!S.hifz)patch.hifz=incoming.hifz;
   if(incoming.tasbih){patch.tasbih={...S.tasbih};for(const [k,v] of Object.entries(incoming.tasbih))patch.tasbih[k]=Math.max(patch.tasbih[k]||0,v);}
-  if(!S.readAt&&validInteger(d.page,1,604)){patch.page=d.page;patch.riwaya=d.riwaya==="warsh"?"warsh":"hafs";if(Number.isFinite(d.readAt))patch.readAt=d.readAt;}
+  if((!S.readAt||(Number.isFinite(d.readAt)&&d.readAt>S.readAt))&&validInteger(d.page,1,604)){patch.page=d.page;patch.riwaya=d.riwaya==="warsh"?"warsh":"hafs";if(Number.isFinite(d.readAt))patch.readAt=d.readAt;}
   // Persist first; in case of quota/invalid file no imported changes are applied.
   const merged={...S,...patch}; localStorage.setItem(KEY,JSON.stringify(merged)); Object.assign(S,patch);
   if(restoreTheme&&["royal","emerald","light"].includes(parsed.theme))window.UQ_ROYAL?.applyTheme(parsed.theme,false);
@@ -5455,7 +5490,8 @@ async function saved(parts) {
   }
   if (tab === "downloads") {
     after(()=>{updateDownloadUI();navigator.storage?.estimate?.().then(info=>{const el=$("#uq-storage-estimate");if(el&&Number.isFinite(info.quota)&&Number.isFinite(info.usage))el.textContent="المساحة المتبقية المتاحة للموقع تقريباً: "+sizeText(Math.max(0,info.quota-info.usage));}).catch(()=>{});});
-    return nav + `<section class="uq104-storage"><b id="uq-download-usage"></b><p id="uq-storage-estimate" class="note"></p><button class="chip" data-act="retryAllDownloads">إعادة محاولة جميع التحميلات المتوقفة</button></section><ol id="download-status" class="list personal-jobs"></ol><p id="download-empty" class="note">مفيش تحميلات جارية أو محتاجة إعادة محاولة.</p><div class="btn-row"><a class="btn ghost" href="#/saved">افتح الملفات المحفوظة</a></div>`;
+    after(bindDownloadPrefs105);
+    return nav + downloadPrefsHTML105()+`<section class="uq104-storage"><b id="uq-download-usage"></b><p id="uq-storage-estimate" class="note"></p><button class="chip" data-act="retryAllDownloads">إعادة محاولة جميع التحميلات المتوقفة</button></section><ol id="download-status" class="list personal-jobs"></ol><p id="download-empty" class="note">مفيش تحميلات جارية أو محتاجة إعادة محاولة.</p><div class="btn-row"><a class="btn ghost" href="#/saved">افتح الملفات المحفوظة</a></div>`;
   }
   const reader = parts[0] === "reader" ? parts[1] : "";
   const layout = reader ? "reader" : parts[0] === "files" ? "files" : "gallery";
@@ -5735,6 +5771,19 @@ document.addEventListener("click", async (e) => {
       break;
     }
     case "deleteHistory": historyItems().splice(+el.dataset.index, 1); save(true); route(); break;
+    case "prioritize105": {
+      const key=el.closest("[data-key]")?.dataset.key,j=offlineJobs.get(key);
+      if(j&&!j.native&&j.state==="queued"){const entries=[...offlineJobs];offlineJobs.clear();offlineJobs.set(key,j);for(const [k,v] of entries)if(k!==key)offlineJobs.set(k,v);const pending=Object.fromEntries([...offlineJobs].filter(([,v])=>!v.native).map(([k,v])=>[k,v.track]));S.downloadPending=pending;save(true);updateDownloadUI();runWebDownloads();}break;
+    }
+    case "cancel105": {
+      const key=el.closest("[data-key]")?.dataset.key,j=offlineJobs.get(key);
+      if(!j||offlineTracks.has(key)||!confirm("إلغاء هذا التحميل غير المكتمل؟"))break;
+      if(j.native&&nativeOffline("remove",key)!==true){toast("تعذر الإلغاء");break;}
+      j.cancelled=true;if(S.downloadPending)delete S.downloadPending[key];
+      if(j.controller){j.state="delete";j.controller.abort();}
+      else{offlineJobs.delete(key);if(!j.native)clearPartialSafely(key);}
+      save(true);updateDownloadUI();break;
+    }
     case "retryDownload":
     case "dismissDownload": {
       const key = el.closest("[data-key]").dataset.key, job = offlineJobs.get(key);
@@ -5743,7 +5792,7 @@ document.addEventListener("click", async (e) => {
       if (job.native && nativeOffline("remove", key) !== true) break;
       offlineJobs.delete(key);
       if (S.downloadPending) delete S.downloadPending[key];
-      if(!job.native&&"caches" in window)forgetPartial(key).catch(()=>{});
+      if(!job.native&&"caches" in window)clearPartialSafely(key);
       save(true); updateDownloadUI(); break;
     }
     case "sleep": {
@@ -6291,7 +6340,7 @@ function zakatPage() {
 /* Royal V104 — accessible listening and study, kept separate from the dedication. */
 function toolsPage() {
   setTop("أدوات ألترا قرآن");
-  const items=[["#/car","play","مشغّل السيارة","أزرار كبيرة واستماع متواصل"],["#/comfort","book","الوضع المبسّط","قراءة وتنقّل بحجم واضح"],["#/tadabbur","quote","تدبّر آية","الآية والتفسير والاستماع"],["#/khatma/family","people","ختمة عائلية","قسّم الأجزاء وتابع الإنجاز"],["#/saved/playlists","list","مكتبتي الشخصية","قوايم الاستماع الخاصة بك"],["#/saved/downloads","dl","مركز التحميل","إدارة الاستماع بدون إنترنت"],["#/search","mic","البحث بالصوت","البحث عن قارئ أو سورة"]];
+  const items=[["#/health","star","صحة التطبيق","فحص وحماية المحفوظات"],["#/packs","dl","مكتبة بدون نت","حزم النصوص والتفسير"],["#/topics","search","بحث بالموضوع","آيات مختارة حسب الموضوع"],["#/stats","book","إحصائياتي","تقدم شخصي محلي"],["#/practice","mic","التسميع الذاتي","سجل واستمع إلى تلاوتك"],["#/myradio","radio","إذاعتي الشخصية","استماع متتابع من قوائمك"],["#/car","play","مشغّل السيارة","أزرار كبيرة واستماع متواصل"],["#/comfort","book","الوضع المبسّط","قراءة وتنقّل بحجم واضح"],["#/tadabbur","quote","تدبّر آية","الآية والتفسير والاستماع"],["#/khatma/family","people","ختمة عائلية","قسّم الأجزاء وتابع الإنجاز"],["#/saved/playlists","list","مكتبتي الشخصية","قوايم الاستماع الخاصة بك"],["#/saved/downloads","dl","مركز التحميل","إدارة الاستماع بدون إنترنت"],["#/search","mic","البحث بالصوت","البحث عن قارئ أو سورة"]];
   return `<div class="uq104-grid">${items.map(([url,icon,title,sub])=>`<a class="uq104-tile" href="${url}"><span class="ic">${ic(icon)}</span><b>${title}</b><small>${sub}</small></a>`).join("")}</div>`;
 }
 function comfortPage(){
@@ -6421,6 +6470,17 @@ async function forgetPartial(key,part,remove=true){
   }
   await partial.delete(key).catch(()=>{});
 }
+async function clearPartialSafely(key){
+  if(!navigator.locks?.request||!("caches" in window))return;
+  try{await navigator.locks.request("uq-download:"+key,{ifAvailable:true},async lock=>{
+    if(!lock)return; // Another tab owns this download; do not touch its bytes.
+    const partial=await caches.open(RESUME_CACHE);
+    let p=null;try{p=await(await partial.match(key))?.json();}catch{}
+    const index=await caches.open(AUDIO_INDEX);let complete=null;
+    try{complete=await(await index.match(key))?.json();}catch{}
+    await forgetPartial(key,p,!p||!UQAudio.valid(complete)||complete.chunkId!==p.id);
+  });}catch{}
+}
 async function resumableDownload(key,track,progress,signal){
   const fallback=async()=>UQAudio.write(key,track,await fetch(key,{mode:"cors",signal}),progress,signal);
   // The existing writer remains the safe fallback for browsers without cross-tab locking.
@@ -6429,12 +6489,15 @@ async function resumableDownload(key,track,progress,signal){
     const partial=await caches.open(RESUME_CACHE),cache=await caches.open(UQAudio.CHUNKS),index=await caches.open(AUDIO_INDEX),B=UQAudio.CHUNK_SIZE;
     const already=await(await index.match(key))?.json().catch(()=>null);
     if(UQAudio.valid(already)){
-      let complete=true;for(let i=0;i<already.chunkCount;i++)if(!await cache.match(UQAudio.chunkURL(already.chunkId,i))){complete=false;break;}
+      let complete=await UQAudio.verify(already);
       if(complete){await forgetPartial(key,null,false);return already;}
     }
     let p=null;try{p=await(await partial.match(key))?.json();}catch{}
-    const usable=p&&/^[a-z0-9-]+$/.test(p.id)&&Number.isInteger(p.count)&&p.count>0&&p.count<=10000&&p.count*B<p.total&&/^"[^"]+"$/.test(p.etag)&&!p.encoding;
-    if(usable){for(let i=0;i<p.count;i++)if(!await cache.match(UQAudio.chunkURL(p.id,i))){await forgetPartial(key,p);p=null;break;}}
+    const usable=p&&/^[a-z0-9-]+$/.test(p.id)&&Number.isInteger(p.count)&&p.count>0&&p.count<=10000&&Number.isSafeInteger(p.total)&&p.total<=10000*B&&p.count*B<p.total&&/^"[^"]+"$/.test(p.etag)&&!p.encoding;
+    if(usable){for(let i=0;i<p.count;i++){
+      const part=await cache.match(UQAudio.chunkURL(p.id,i)),bytes=part&&new Uint8Array(await part.arrayBuffer());
+      if(!bytes||bytes.length!==B||(p.hashes?.[i]&&await UQAudio.digest(bytes)!==p.hashes[i])){await forgetPartial(key,p);p=null;break;}
+    }}
     else if(p){await forgetPartial(key,p);p=null;}
     let response;
     if(p){const offset=p.count*B;try{response=await fetch(key,{mode:"cors",headers:{Range:`bytes=${offset}-`,"If-Range":p.etag},signal});}catch(e){if(signal.aborted||navigator.onLine===false)throw e;response=null;}
@@ -6449,13 +6512,13 @@ async function resumableDownload(key,track,progress,signal){
       const total=Number(response.headers.get("Content-Length")),etag=response.headers.get("ETag"),mime=response.headers.get("Content-Type")||"audio/mpeg",encoding=response.headers.get("Content-Encoding");
       if(!response.ok||response.status!==200||!response.body||!Number.isSafeInteger(total)||total<=B||total>10000*B||!/^"[^"]+"$/.test(etag||"")||encoding||/^(text\/|application\/(json|xml|xhtml))/i.test(mime))
         return UQAudio.write(key,track,response,progress,signal);
-      p={id:Date.now().toString(36)+"-"+(crypto.randomUUID?.()||Math.random().toString(36).slice(2)),count:0,total,etag,mime};
+      p={id:Date.now().toString(36)+"-"+(crypto.randomUUID?.()||Math.random().toString(36).slice(2)),count:0,total,etag,mime,hashes:[]};
     }
     const reader=response.body.getReader();let used=0,total=p.count*B,buffer=new Uint8Array(B),last=0;
     const check=()=>{if(signal.aborted)throw new DOMException("download interrupted","AbortError");};
     const checkpoint=async(final=false)=>{
       check();if(!used)return;
-      await cache.put(UQAudio.chunkURL(p.id,p.count),new Response(buffer.slice(0,used)));p.count++;
+      const part=buffer.slice(0,used);await cache.put(UQAudio.chunkURL(p.id,p.count),new Response(part));(p.hashes||=[])[p.count]=await UQAudio.digest(part);p.count++;
       if(!final&&total<p.total)await partial.put(key,UQAudio.metadata(p));
       used=0;buffer=new Uint8Array(B);
     };
@@ -6466,11 +6529,191 @@ async function resumableDownload(key,track,progress,signal){
         if(Date.now()-last>500){last=Date.now();progress(total,p.total);}
       }
       check();if(total!==p.total)throw Error("incomplete range");if(used)await checkpoint(true);
-      const saved={...track,u:key,size:total,at:Date.now(),mime:p.mime,storage:"chunks-v1",chunkId:p.id,chunkCount:p.count};
+      const saved={...track,u:key,size:total,at:Date.now(),mime:p.mime,storage:"chunks-v1",chunkId:p.id,chunkCount:p.count,hashes:p.hashes};
       if(!UQAudio.valid(saved))throw Error("invalid final recording");
       await index.put(key,UQAudio.metadata(saved));await forgetPartial(key,p,false);progress(total,total);return saved;
     }catch(e){await reader.cancel().catch(()=>{});if(!p.count)await forgetPartial(key,p);throw e;}finally{reader.releaseLock();}
   });
+}
+
+/* V105 — local study tools and reliability. Existing stored data is never reset. */
+function downloadPrefsHTML105(){
+  const p=downloadPrefs(), after=Number(p.after)>Date.now()?new Date(p.after-60000*new Date(p.after).getTimezoneOffset()).toISOString().slice(0,16):"";
+  return '<section class="uq105-panel"><h2>خيارات التحميل الذكي</h2><label><input id="uq105-wifi" type="checkbox" '+(p.wifi?"checked":"")+'> Wi-Fi فقط (إذا أمكن التحقق من نوع الاتصال)</label><label><input id="uq105-pause" type="checkbox" '+(p.paused?"checked":"")+'> أوقف بدء التحميلات الجديدة مؤقتاً</label><label>تأجيل بدء التحميل<input id="uq105-after" type="datetime-local" value="'+esc(after)+'"></label><div class="btn-row"><button class="chip" id="uq105-clear-date">بدون تأجيل</button></div><p class="note" id="uq105-download-hold" aria-live="polite"></p><p class="note">المتصفح يحتاج أن يكون مفتوحاً عند الموعد. التحميلات التي سلّمت بالفعل لنظام أندرويد يديرها النظام؛ يمكنك إلغاء التحميل غير المكتمل من القائمة. إذا لم يعرف المتصفح نوع الاتصال، يتوقف وضع Wi-Fi احتياطياً.</p></section>';
+}
+function bindDownloadPrefs105(){
+  const p=downloadPrefs(),wifi=$("#uq105-wifi"),pause=$("#uq105-pause"),date=$("#uq105-after");
+  if(!wifi||!pause||!date)return;
+  const apply=()=>{
+    const t=date.value?new Date(date.value).getTime():0;
+    p.wifi=wifi.checked;p.paused=pause.checked;p.after=Number.isFinite(t)&&t>Date.now()?t:0;save(true);
+    if(downloadHold())for(const j of offlineJobs.values())if(!j.native&&j.state==="active"){j.userHold=true;j.controller?.abort();}
+    scheduleDownloadWake();updateDownloadUI();runWebDownloads();
+  };
+  wifi.onchange=pause.onchange=date.onchange=apply;
+  $("#uq105-clear-date").onclick=()=>{date.value="";apply();};updateDownloadUI();
+}
+async function verifySaved105(report){
+  await refreshOfflineTracks(true);
+  const entries=[...offlineTracks.values()];let good=0,bad=0,unknown=0;
+  for(const t of entries){
+    if(t.nativeId){const result=nativeOffline("verify",t.u);if(result===true)good++;else if(result===false)bad++;else unknown++;}
+    else if(UQAudio.valid(t)){try{if(await UQAudio.verify(t))good++;else bad++;}catch{unknown++;}}
+    else {
+      try{const res=await (await caches.open(AUDIO_CACHE)).match(t.u);if(!res){bad++;continue;}const len=Number(res.headers.get("Content-Length"));if(!len){unknown++;continue;}
+        let count=0;const reader=res.body?.getReader();if(!reader){unknown++;continue;}try{while(true){const {done,value}=await reader.read();if(done)break;count+=value.byteLength;}}finally{reader.releaseLock();}
+        if(count===len)good++;else bad++;
+      }catch{unknown++;}
+    }
+    report(good,bad,unknown,entries.length);
+    await new Promise(r=>setTimeout(r,0));
+  }
+  // A scan can flag incomplete indexed audio even if it is no longer shown as saved.
+  const damaged=[...offlineJobs.values()].filter(j=>j.state==="failed"&&j.error?.includes("غير مكتمل")).length;
+  return {good,bad,unknown,damaged,total:entries.length};
+}
+function health105(){
+  setTop("صحة التطبيق");
+  after(()=>{
+    const bind=(id,k)=>{$(id).checked=!!S[k];$(id).onchange=e=>{S[k]=e.target.checked;save(true);};};
+    bind("#uq105-lite","lowData");bind("#uq105-alts","autoAlternative");
+    const report=$("#uq105-health-result");
+    $("#uq105-check").onclick=async()=>{
+      const btn=$("#uq105-check");btn.disabled=true;report.textContent="جاري فحص فهرس الملفات ثم محتواها…";
+      try{const result=await verifySaved105((ok,bad,unknown,total)=>{report.textContent="فُحص "+n2a(ok+bad+unknown)+" / "+n2a(total);});
+        if(report.isConnected)report.textContent="سليمة بالحجم/البصمة المتاحة: "+n2a(result.good)+" · ناقصة: "+n2a(result.bad+result.damaged)+" · تعذّر التحقق الكامل: "+n2a(result.unknown)+". لم يُحذف أي ملف.";
+      }catch{report.textContent="تعذر إكمال الفحص. لم يُحذف أي ملف.";}finally{btn.disabled=false;}
+    };
+    $("#uq105-storage").onclick=async()=>{
+      try{const ok=await navigator.storage?.persist?.();report.textContent=ok?"المتصفح وافق على طلب التخزين المستمر.":"المتصفح لم يمنح الحماية الإضافية؛ احتفظ بنسخة احتياطية من بياناتك.";}catch{report.textContent="هذا المتصفح لا يدعم الطلب.";}
+    };
+    $("#uq105-refresh").onclick=async()=>{
+      try{await refreshOfflineTracks(true);await prepareOfflineWorker();const reg=await navigator.serviceWorker?.getRegistration();await reg?.update();report.textContent="تم تجديد الفهرس وطلب تحديث التطبيق. افتحه مجدداً عند انتهاء التحميلات. لم تُمسح البيانات.";}catch{report.textContent="تعذر طلب التحديث الآن. البيانات لم تتغير.";}
+    };
+    $("#uq105-report").onclick=()=>{
+      const data="UltraQuran Web V105 • "+(NATIVE?"Android "+String(NATIVE.version?.()||""):"Web")+" • "+(navigator.onLine?"online":"offline")+" • saved="+offlineTracks.size;
+      const url="https://github.com/K3bOra/UltraQuran/issues/new?title="+encodeURIComponent("مشكلة في ألترا قرآن")+"&body="+encodeURIComponent(data+"\n\nوصف المشكلة:\n");
+      const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
+    };
+  });
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+}
+const PACKS105={
+  quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},
+  tafsir:{title:"التفسير الميسّر",files:Array.from({length:31},(_,i)=>"data/tafsir/"+i+".json")},
+  adhkar:{title:"فهرس الأذكار",files:["data/lib/8.json"]},
+  hadith:{title:"فهرس البحث في الأحاديث",files:["data/hadith-index.json","data/lib/34.json"]}
+};
+let packing105=false,packAbort105=null;
+function validatePack105(path,j){
+  if(path==="data/quran.json")return Array.isArray(j)&&j.length===6236&&j.every(r=>Array.isArray(r)&&Number.isInteger(r[0])&&r[0]>=1&&r[0]<=114&&typeof r[3]==="string");
+  if(path.includes("/tafsir/"))return j&&typeof j==="object"&&Object.keys(j).length>0&&Object.values(j).every(x=>Array.isArray(x)&&x.length);
+  if(path==="data/hadith-index.json")return Array.isArray(j)&&j.length>0;
+  return j&&typeof j==="object"&&!Array.isArray(j);
+}
+async function packCount105(pack){
+  if(!window.caches)return 0;const c=await caches.open("uq-data");let n=0;for(const f of pack.files)if(await c.match(new URL(f,location.href).href))n++;return n;
+}
+async function loadPack105(key,report){
+  if(packing105)return;const pack=PACKS105[key];if(!pack||!window.caches)return;
+  if(downloadHold()){report.textContent=downloadHold();return;}
+  packing105=true;const c=await caches.open("uq-data"),ctrl=packAbort105=new AbortController();
+  let n=0,fails=0;
+  try{for(const path of pack.files){
+    if(ctrl.signal.aborted||downloadHold())break;
+    try{
+      const u=new URL(path,location.href).href,hit=await c.match(u);
+      let valid=false;if(hit){try{valid=validatePack105(path,await hit.json());}catch{}}
+      if(!valid){
+        const timeout=setTimeout(()=>ctrl.abort(),20000);
+        try{const res=await fetch(u,{signal:ctrl.signal,cache:"no-cache"});if(!res.ok||!validatePack105(path,await res.clone().json()))throw Error("invalid pack");
+          await c.put(u,res);
+        }finally{clearTimeout(timeout);}
+      }n++;
+    }catch{fails++;}
+    report.textContent=n2a(n)+" / "+n2a(pack.files.length)+" محفوظة، "+n2a(fails)+" تعذّر تحميلها";
+  }
+  }finally{packing105=false;packAbort105=null;report.textContent=n===pack.files.length?"الحزمة جاهزة ✓":n2a(n)+" / "+n2a(pack.files.length)+" · أعد المحاولة لاستكمال الباقي";}
+}
+function packs105(){
+  setTop("مكتبة بدون نت");
+  after(()=>{for(const [key,pack] of Object.entries(PACKS105)){
+    const status=$("#uq105-pack-"+key);packCount105(pack).then(n=>{if(status.isConnected&&!packing105)status.textContent=n2a(n)+" / "+n2a(pack.files.length)+" محفوظة";}).catch(()=>{});
+    $("#uq105-load-"+key).onclick=()=>loadPack105(key,status).catch(()=>{status.textContent="تعذر تجهيز الحزمة";});
+  }$("#uq105-stop-packs").onclick=()=>packAbort105?.abort();});
+  return '<section class="uq105-panel"><h2>تنزيل النصوص والفهارس</h2><p class="note">الحزم تستخدم نفس مصادر القرآن الموجودة بالمشروع. الأذكار والأحاديث هنا فهارس ونصوص متاحة، لا تتضمن جميع المجلدات الفرعية أو الصوت. المصحف المصوّر منفصل.</p>'+Object.entries(PACKS105).map(([key,p])=>'<div class="setting"><span class="grow"><b>'+p.title+'</b><small id="uq105-pack-'+key+'">جاري التحقق…</small></span><button class="chip" id="uq105-load-'+key+'">حفظ الحزمة</button></div>').join("")+'<div class="btn-row"><button class="chip" id="uq105-stop-packs">إيقاف تحميل الحزمة</button><a class="chip" href="#/mushaf">تحميل صفحات المصحف</a></div></section>';
+}
+const TOPICS105=[
+  ["الصبر",[[2,153],[2,155],[2,156],[2,157],[39,10]]],
+  ["الرحمة",[[7,156],[39,53],[21,107],[6,54]]],
+  ["الرزق",[[65,2],[65,3],[51,58],[29,60]]],
+  ["التوبة",[[39,53],[66,8],[25,70],[4,110]]],
+  ["بر الوالدين",[[17,23],[17,24],[31,14],[46,15]]],
+  ["الدعاء",[[2,186],[40,60],[3,8],[21,87]]],
+  ["الطمأنينة",[[13,28],[48,4],[94,5],[94,6]]],
+  ["الشكر",[[14,7],[2,152],[31,12],[27,19]]]
+];
+function topics105(parts){
+  setTop("البحث بالموضوع");
+  const active=parts.length?TOPICS105[Number(parts[0])]:null;
+  return '<section class="uq105-panel"><h2>موضوعات قرآنية</h2><p class="note">اختيارات دلالية محدودة، لا تمثل حصراً لكل الآيات. النص والتفسير من قسم التدبر المعتمد داخل التطبيق.</p><div class="chips">'+TOPICS105.map(([title],i)=>'<a class="chip" href="#/topics/'+i+'" aria-pressed="'+(active===TOPICS105[i])+'">'+title+'</a>').join("")+'</div></section>'+(active?'<section class="uq105-panel"><h2>'+active[0]+'</h2>'+active[1].map(([s,a])=>'<a class="setting" href="#/tadabbur?s='+s+'&amp;a='+a+'"><span class="grow">سورة '+esc(META.chapters[s-1])+' · الآية '+n2a(a)+'</span>'+ic("chev")+'</a>').join("")+'<a class="btn ghost" href="#/search?q='+encodeURIComponent(active[0])+'">ابحث في مكتبة الأحاديث</a></section>':'');
+}
+let statWall105=0,statSave105=0;
+function statDay105(day=calendarDay()){
+  if(!S.activity105||typeof S.activity105!=="object")S.activity105={};
+  const data=S.activity105;
+  for(const k of Object.keys(data))if(+k<day-366||+k>day)delete data[k];
+  return data[day]||=( {seconds:0,pages:[]} );
+}
+function listenTick105(now){
+  const t=cur(),last=statWall105;statWall105=now;
+  if(!last||A.paused||A.seeking||A.readyState<2||!t||t.adhan||t.live||P.source!==t||now-last>4000)return;
+  const stat=statDay105();stat.seconds=Math.min(86400,(+stat.seconds||0)+(now-last)/1000);
+  if(now-statSave105>15000){statSave105=now;save();}
+}
+function stats105(parts){
+  setTop("إحصائياتي");
+  const period=parts[0]==="30"?30:7,day=calendarDay(),rows=Array.from({length:period},(_,i)=>S.activity105?.[day-i]||{seconds:0,pages:[]});
+  const secs=rows.reduce((a,b)=>a+(+b.seconds||0),0),pages=rows.reduce((a,b)=>a+(b.pages?.length||0),0),days=rows.filter(x=>x.pages?.length||x.seconds>=10).length;
+  return '<section class="uq105-panel"><div class="chips"><a class="chip" href="#/stats" aria-pressed="'+(period===7)+'">آخر ٧ أيام</a><a class="chip" href="#/stats/30" aria-pressed="'+(period===30)+'">آخر ٣٠ يوماً</a></div><div class="uq105-metrics"><div><b>'+n2a(Math.floor(secs/60))+'</b><small>دقيقة استماع</small></div><div><b>'+n2a(pages)+'</b><small>صفحات تم عرضها</small></div><div><b>'+n2a(days)+'</b><small>أيام نشاط</small></div></div><p class="note">يبدأ القياس من هذا الإصدار. الصفحة تُحتسب بعد نحو ٣٠ ثانية من عرضها، والاستماع من وقت التشغيل الفعلي فقط؛ ليس مقياساً للعبادة أو الأجر. البيانات محلية على جهازك.</p></section>'+khatmaStreakHTML();
+}
+function myRadio105(){
+  setTop("إذاعتي الشخصية");
+  const sources=[{name:"المفضلة",tracks:S.fav||[]},...personalLists().map(l=>({name:l.name,tracks:l.tracks})),{name:"المحفوظات",tracks:[...offlineTracks.values()]}];
+  const playable=sources.map(x=>({...x,tracks:x.tracks.filter(t=>audioKey(t)&&!t.live&&!t.v)})).filter(x=>x.tracks.length);
+  after(()=>{$$("#uq105-radio-sources button").forEach(b=>b.onclick=()=>{let q=playable[+b.dataset.index]?.tracks.slice()||[];if($("#uq105-offline-radio").checked)q=q.filter(t=>offlineTracks.has(audioKey(t)));if(!q.length)return toast("لا توجد مقاطع جاهزة لهذا الاختيار");P.repeat=$("#uq105-radio-loop").checked?1:0;playList(q);});});
+  return '<section class="uq105-panel"><h2>استماع متتابع من مكتبتك</h2><label><input type="checkbox" id="uq105-offline-radio" '+(navigator.onLine===false?"checked":"")+'> المحفوظ فقط</label><label><input type="checkbox" id="uq105-radio-loop" checked> إعادة القائمة عند انتهائها</label><div id="uq105-radio-sources">'+(playable.length?playable.map((x,i)=>'<div class="setting"><span class="grow"><b>'+esc(x.name)+'</b><small>'+n2a(x.tracks.length)+' مقطع</small></span><button class="chip" data-index="'+i+'">تشغيل</button></div>').join(""):'<p class="note">أضف تلاوات للمفضلة أو كوّن قائمة استماع أولاً.</p>')+'</div><a class="chip" href="#/saved/playlists">قوائم الاستماع</a></section>';
+}
+let practiceRecorder105=null,practiceStream105=null,practiceTimer105=0,practiceURL105="",practiceGeneration105=0;
+function stopPractice105(clear=false){
+  if(clear)practiceGeneration105++;
+  clearTimeout(practiceTimer105);try{if(practiceRecorder105?.state==="recording")practiceRecorder105.stop();}catch{}
+  practiceStream105?.getTracks().forEach(t=>t.stop());practiceStream105=null;
+  if(!location.hash.startsWith("#/practice")||clear){practiceGeneration105++;if(practiceURL105)URL.revokeObjectURL(practiceURL105);practiceURL105="";}
+}
+window.addEventListener("pagehide",()=>{stopPractice105(true);save(true);});
+document.addEventListener("visibilitychange",()=>{if(document.hidden&&practiceRecorder105?.state==="recording")stopPractice105();});
+function practice105(){
+  setTop("التسميع الذاتي");
+  after(()=>{
+    const start=$("#uq105-record"),stop=$("#uq105-stop-record"),status=$("#uq105-record-status"),player=$("#uq105-record-player"),remove=$("#uq105-record-delete");
+    start.onclick=async()=>{
+      if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){status.textContent="التسجيل غير مدعوم في هذا المتصفح أو الإصدار. جرّب المتصفح الآمن.";return;}
+      stopPractice105(true);const token=++practiceGeneration105;start.disabled=true;player.hidden=true;remove.hidden=true;player.removeAttribute("src");
+      A.pause();stopDedication();
+      try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});if(token!==practiceGeneration105||!start.isConnected){stream.getTracks().forEach(t=>t.stop());return;}
+        practiceStream105=stream;const rec=new MediaRecorder(stream);practiceRecorder105=rec;const chunks=[];
+        rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};
+        rec.onstop=()=>{stream.getTracks().forEach(t=>t.stop());if(token!==practiceGeneration105||!start.isConnected)return;
+          start.disabled=false;stop.disabled=true;
+          if(!chunks.length){status.textContent="لم يتم تسجيل صوت";return;}practiceURL105=URL.createObjectURL(new Blob(chunks,{type:rec.mimeType}));player.src=practiceURL105;player.hidden=false;remove.hidden=false;status.textContent="استمع إلى تسجيلك وقارنه بالتلاوة. التسجيل محلي ومؤقت.";};
+        rec.start(1000);status.textContent="جاري التسجيل – الحد الأقصى دقيقتان";stop.disabled=false;practiceTimer105=setTimeout(()=>stopPractice105(),120000);
+      }catch{status.textContent="تعذر التسجيل. تحقق من إذن الميكروفون.";start.disabled=false;stopPractice105(true);}
+    };
+    stop.onclick=()=>stopPractice105();
+    remove.onclick=()=>{stopPractice105(true);player.pause();player.removeAttribute("src");player.hidden=true;remove.hidden=true;status.textContent="تم حذف التسجيل المؤقت.";};
+  });
+  return '<section class="uq105-panel"><h2>سجّل تلاوتك واستمع إليها</h2><p class="note">لا يتم رفع صوتك أو تقييم التجويد آلياً. التسجيل مؤقت في ذاكرة الجهاز حتى مغادرة الصفحة؛ الحد الأقصى دقيقتان.</p><div class="btn-row"><button class="btn" id="uq105-record">ابدأ التسجيل</button><button class="chip" id="uq105-stop-record" disabled>إنهاء</button><button class="chip" id="uq105-record-delete" hidden>حذف التسجيل</button></div><p id="uq105-record-status" role="status" class="note"></p><audio id="uq105-record-player" controls hidden></audio><a class="chip" href="#/hifz">الرجوع إلى برنامج الحفظ</a></section>';
 }
 
 (async function boot(){
@@ -6513,6 +6756,7 @@ async function resumableDownload(key,track,progress,signal){
     else showStartupError();
   }
   await offlineTask;
+  scheduleDownloadWake();
 })().catch(error=>{console.error(error);if($("#uq-startup"))showStartupError();});
 
 if ("serviceWorker" in navigator && window.isSecureContext) {

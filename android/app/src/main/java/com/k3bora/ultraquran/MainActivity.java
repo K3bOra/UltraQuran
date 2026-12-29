@@ -22,6 +22,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.GeolocationPermissions;
 import android.webkit.JsPromptResult;
+import android.webkit.PermissionRequest;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -52,7 +53,8 @@ public class MainActivity extends Activity {
     private static final int REQ_CARD_SAVE=14;
     private File pendingCard;
     private static final int REQ_BACKUP_SAVE=15, REQ_BACKUP_IMPORT=16;
-    private static final int REQ_VOICE_SEARCH=17;
+    private static final int REQ_VOICE_SEARCH=17, REQ_RECORD_AUDIO=18;
+    private PermissionRequest pendingMic;
     private String pendingBackup;
     private ValueCallback<Uri[]> fileCallback;
     private String geoOrigin;
@@ -177,6 +179,24 @@ public class MainActivity extends Activity {
             }
 
             @Override
+            public void onPermissionRequest(PermissionRequest request) {
+                runOnUiThread(() -> {
+                    if(!validMicRequest(request)){request.deny();return;}
+                    if(checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED){
+                        request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});return;
+                    }
+                    if(pendingMic!=null){request.deny();return;}
+                    pendingMic=request;
+                    requestPermissions(new String[]{Manifest.permission.RECORD_AUDIO},REQ_RECORD_AUDIO);
+                });
+            }
+
+            @Override
+            public void onPermissionRequestCanceled(PermissionRequest request) {
+                if(pendingMic==request)pendingMic=null;
+            }
+
+            @Override
             public void onGeolocationPermissionsShowPrompt(String origin, GeolocationPermissions.Callback callback) {
                 if (hasLocation()) { callback.invoke(origin, true, false); return; }
                 geoOrigin = origin; geoCallback = callback;
@@ -270,6 +290,15 @@ public class MainActivity extends Activity {
         }
         source.delete();
     }
+    private boolean validMicRequest(PermissionRequest request) {
+        if(web==null||request==null||web.getUrl()==null)return false;
+        Uri u=Uri.parse(web.getUrl()), origin=request.getOrigin();
+        String[] resources=request.getResources();
+        return OfflineDownloads.isWebsite(u) && "/practice".equals(u.getFragment()==null?"":u.getFragment())
+            && "https".equals(origin.getScheme()) && HOST.equals(origin.getHost())
+            && (origin.getPort()==-1||origin.getPort()==443)
+            && resources.length==1 && PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(resources[0]);
+    }
     private boolean hasLocation() {
         return checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
             || checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED;
@@ -277,6 +306,16 @@ public class MainActivity extends Activity {
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] results) {
+        if(code==REQ_RECORD_AUDIO){
+            super.onRequestPermissionsResult(code,perms,results);
+            PermissionRequest request=pendingMic;pendingMic=null;
+            if(request!=null){
+                if(validMicRequest(request)&&checkSelfPermission(Manifest.permission.RECORD_AUDIO)==PackageManager.PERMISSION_GRANTED)
+                    request.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                else request.deny();
+            }
+            return;
+        }
         if (code == REQ_LOCATION && geoCallback != null) {
             geoCallback.invoke(geoOrigin, hasLocation(), false);
             geoCallback = null;
@@ -340,6 +379,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if(pendingMic!=null){pendingMic.deny();pendingMic=null;}
         if(fileCallback!=null){fileCallback.onReceiveValue(null);fileCallback=null;}
         pendingBackup=null;
         if (current.get() == this) current = new WeakReference<>(null);
