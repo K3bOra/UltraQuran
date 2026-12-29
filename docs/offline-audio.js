@@ -14,6 +14,22 @@
   async function discard(cache, id, n) {
     for (let i=0;i<n;i++) await cache.delete(chunkURL(id,i)).catch(()=>{});
   }
+  async function digest(bytes) {
+    if(!root.crypto?.subtle)return null;
+    const hash=await root.crypto.subtle.digest("SHA-256",bytes);
+    return Array.from(new Uint8Array(hash),x=>x.toString(16).padStart(2,"0")).join("");
+  }
+  async function verify(t) {
+    if(!valid(t))return false;
+    const cache=await caches.open(CHUNKS);
+    for(let i=0;i<t.chunkCount;i++){
+      const res=await cache.match(chunkURL(t.chunkId,i));if(!res)return false;
+      const bytes=new Uint8Array(await res.arrayBuffer());
+      if(bytes.length!==Math.min(CHUNK_SIZE,t.size-i*CHUNK_SIZE))return false;
+      if(t.hashes?.[i]&&await digest(bytes)!==t.hashes[i])return false;
+    }
+    return true;
+  }
   async function write(key, track, response, onProgress, signal) {
     if (!response.ok || response.status === 206 || !response.body) throw new Error("invalid audio response");
     const mime = response.headers.get("Content-Type") || "audio/mpeg";
@@ -22,10 +38,10 @@
     const cache = await caches.open(CHUNKS), index = await caches.open(INDEX);
     const id = Date.now().toString(36) + "-" + (root.crypto?.randomUUID?.() || Math.random().toString(36).slice(2));
     const reader = response.body.getReader();
-    let count=0, total=0, used=0, buffer=new Uint8Array(CHUNK_SIZE), progressAt=0;
+    let count=0, total=0, used=0, buffer=new Uint8Array(CHUNK_SIZE), progressAt=0;const hashes=[];
     const check=()=>{if(signal?.aborted) throw new DOMException("download interrupted","AbortError");};
     const flush=async()=>{check();const part=used===buffer.length?buffer:buffer.slice(0,used);
-      await cache.put(chunkURL(id,count),new Response(part, {headers:{"Content-Type":"application/octet-stream"}}));
+      await cache.put(chunkURL(id,count),new Response(part, {headers:{"Content-Type":"application/octet-stream"}}));hashes.push(await digest(part));
       count++;buffer=new Uint8Array(CHUNK_SIZE);used=0;
     };
     try {
@@ -42,7 +58,7 @@
       if(used)await flush();
       check();
       if(!total || (expected && !response.headers.get("Content-Encoding") && total!==expected))throw new Error("incomplete audio");
-      const saved={...track,u:key,size:total,at:Date.now(),mime,storage:"chunks-v1",chunkId:id,chunkCount:count};
+      const saved={...track,u:key,size:total,at:Date.now(),mime,storage:"chunks-v1",chunkId:id,chunkCount:count,hashes};
       // Do not report success until the small authoritative index entry is durable.
       await index.put(key,metadata(saved));
       onProgress?.(total,total);
@@ -87,6 +103,8 @@
         try {
           const res=await c.match(chunkURL(track.chunkId,n));if(!res)throw new Error("Missing chunk");
           const bytes=new Uint8Array(await res.arrayBuffer());
+          if(bytes.length!==Math.min(CHUNK_SIZE,track.size-n*CHUNK_SIZE))throw new Error("Invalid chunk length");
+          if(track.hashes?.[n]&&await digest(bytes)!==track.hashes[n])throw new Error("Corrupt chunk checksum");
           const count=Math.min(bytes.length-offset,range.end-pos+1);
           if(count<=0)throw new Error("Corrupt chunk");
           ctrl.enqueue(bytes.subarray(offset,offset+count));pos+=count;
@@ -119,5 +137,5 @@
     },cancel(){return reader.cancel().catch(()=>{});}});
     return new Response(stream,{status:range.partial?206:200,headers:headersFor(old.headers.get("Content-Type"),size,range)});
   }
-  root.UQAudio={CHUNKS,INDEX,LEGACY,CHUNK_SIZE,valid,write,remove,serve,mediaURL,chunkURL,parseRange,metadata};
+  root.UQAudio={CHUNKS,INDEX,LEGACY,CHUNK_SIZE,valid,write,remove,serve,mediaURL,chunkURL,parseRange,metadata,verify,digest};
 })(typeof self!=="undefined"?self:globalThis);

@@ -1,8 +1,8 @@
 /* Ultra Quran service worker: app shell offline, data refreshed in the background,
    Mushaf pages and fonts cached after first view. Audio is not intercepted
    (offline audio is read from the "uq-audio" cache by the page itself). */
-importScripts("offline-audio.js?v=86");
-const VERSION = "uq-shell-104";
+importScripts("offline-audio.js?v=105");
+const VERSION = "uq-shell-105";
 // V87 carries CSS, boot catalogue and application code inside index.html.
 const SHELL = ["index.html"];
 const OPTIONAL_SHELL = [
@@ -26,7 +26,7 @@ self.addEventListener("install", (e) => {
     const light=OPTIONAL_SHELL.filter(url=>!url.startsWith("adhan/")&&!url.startsWith("data/"));
     await within(Promise.allSettled(light.map(url=>cache.add(new Request(url,{cache:"reload",signal:optional.signal})))),1200);
     optional.abort();
-    await self.skipWaiting();
+    // Activate naturally once old clients close; never interrupt an active reader/download.
   })());
 });
 self.addEventListener("activate", (e) => {
@@ -77,6 +77,7 @@ async function versionedAsset(req) {
 async function staleWhileRevalidate(req, name) {
   const c = await caches.open(name);
   const hit = await c.match(req);
+  if (hit && self.navigator.onLine === false) return hit;
   const net = fetch(req).then((res) => { if (res.ok) c.put(req, res.clone()); return res; }).catch(() => hit);
   return hit || net;
 }
@@ -91,7 +92,7 @@ self.addEventListener("fetch", (e) => {
   if (req.method === "GET" && url.href === new URL("dedication-recitation.m4a",self.registration.scope).href) {
     e.respondWith((async()=>{
       const cache = await caches.open(VERSION);
-      const full = await cache.match(url.href);
+      const full = await cache.match(url.href) || await caches.match(url.href);
       if (!full) {
         const res = await fetch(req);
         if (res.ok && res.status === 200 && !req.headers.has("range")) cache.put(url.href,res.clone()).catch(()=>{});
