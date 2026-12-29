@@ -750,8 +750,7 @@ function renderSheet(full) {
     <div class="cover${A.paused ? "" : " playing"}">${artHTML(t)}</div>
     <h2>${esc(t.t)}</h2>
     <div class="who">${esc(t.s || "")}</div>
-    <div class="det">${esc(t.d || "")}</div>
-    <div class="uq-sheet-wave${A.paused ? "" : " on"}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="det">${esc(t.d || "")}<div class="uq-sheet-wave${A.paused ? "" : " on"}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
     <div class="seek"><input id="seek" type="range" min="0" step="1" value="0" aria-label="موضع التشغيل" ${t.live ? "disabled" : ""}>
       <div class="times"><span id="tCur">0:00</span><span id="tDur">--:--</span></div></div>
     <div class="controls">
@@ -1421,14 +1420,26 @@ async function home() {
     <cite>سورة ${esc(ayah[1])} · الآية ${n2a(ayah[2])}</cite>
     <div class="royal-ayah-bar"><button type="button" class="chip royal-ayah-share" data-act="shareHomeAyah" data-text="${esc(ayah[0])}" data-cite="سورة ${esc(ayah[1])} · الآية ${n2a(ayah[2])}">${icSm("share", 14)} شارك كبطاقة</button></div>
   </section>
-  <div class="sec-h"><h2>الأقسام</h2></div>
-  <div class="tiles">
-    <a class="tile feature" href="#/quran">
-      <span class="feature-wall" aria-hidden="true">${faces.map((id) => `<img src="${portrait(id)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`).join("")}</span>
-      <span class="ic">${ic("book")}</span><b>القرآن الكريم</b><small>المصاحف المرتلة لـ ${n2a(RECITERS.filter((r) => r[2] === "q").length)} قارئاً بكل الروايات، وتسجيلات نادرة لأعلام التلاوة</small>
-      <span class="feature-go">تصفح القراء ${icSm("chev", 16).replace('class="icon"', 'class="icon flip"')}</span></a>
-    ${TILES.map(tile).join("")}
-  </div><div class="home-foot">${visitsHTML()}</div></div>`;
+  ${(() => {
+    const Q_SET = new Set(["#/mushaf", "#/hifz", "#/lib/23", "#/lib/2", "#/tv", "#/lib/1", "#/radio", "#/search?in=quran"]);
+    const W_SET = new Set(["#/lib/26", "#/lib/8", "#/lib/25", "#/zakat", "#/lib/33", "#/lib/7/7", "#/lib/13", "#/lib/27", "#/lib/28", "#/lib/30"]);
+    const qTiles = TILES.filter((x) => Q_SET.has(x.go));
+    const wTiles = TILES.filter((x) => W_SET.has(x.go));
+    const lTiles = TILES.filter((x) => !Q_SET.has(x.go) && !W_SET.has(x.go));
+    return `
+    <div class="sec-h uq-cat-h"><h2>القرآن والتلاوة</h2><span class="count">${n2a(qTiles.length + 1)}</span></div>
+    <div class="tiles">
+      <a class="tile feature" href="#/quran">
+        <span class="feature-wall" aria-hidden="true">${faces.map((id) => `<img src="${portrait(id)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`).join("")}</span>
+        <span class="ic">${ic("book")}</span><b>القرآن الكريم</b><small>المصاحف المرتلة لـ ${n2a(RECITERS.filter((r) => r[2] === "q").length)} قارئاً بكل الروايات، وتسجيلات نادرة لأعلام التلاوة</small>
+        <span class="feature-go">تصفح القراء ${icSm("chev", 16).replace('class="icon"', 'class="icon flip"')}</span></a>
+      ${qTiles.map(tile).join("")}
+    </div>
+    <div class="sec-h uq-cat-h"><h2>يوم المسلم والعبادات</h2><span class="count">${n2a(wTiles.length)}</span></div>
+    <div class="tiles">${wTiles.map(tile).join("")}</div>
+    <div class="sec-h uq-cat-h"><h2>المكتبة والتراث الإسلامي</h2><span class="count">${n2a(lTiles.length)}</span></div>
+    <div class="tiles">${lTiles.map(tile).join("")}</div>`;
+  })()}<div class="home-foot">${visitsHTML()}</div></div>`;
 }
 
 /* ---------------- A charitable dedication ---------------- */
@@ -1700,20 +1711,39 @@ async function reciter(parts) {
   if (d.videos.length) {
     const vt = d.videos.map((v) => ({ t: v[0], s: d.name, d: "فيديو", u: v[1], dur: v[2], img, v: true, th: thumbOf(v[3] || archiveId(v[1])) }));
     const VL = reg(vt);
-    body += `<section><div class="sec-h"><h2>الفيديوهات</h2>${vt.length > 6 ? `<a href="#/r/${id}/v">عرض الكل · ${n2a(vt.length)}</a>` : ""}</div>
+    body += `<section class="uq-rec-video"><div class="sec-h"><h2>الفيديوهات</h2>${vt.length > 6 ? `<a href="#/r/${id}/v">عرض الكل · ${n2a(vt.length)}</a>` : ""}</div>
       <div class="vrow">${vt.slice(0, 12).map((t, i) => videoCard(t, VL, i, { thumb: t.th })).join("")}</div></section>`;
   }
   if (ytRows.length) body = d.group === "q" ? ytSection(yk, ytRows) + body : ytFolder(yk, ytRows) + body;
-  after(() => {
-    const f = $("#riwF");
-    if (!f) return;
-    f.addEventListener("click", (e) => {
-      const b = e.target.closest("[data-riwf]");
-      if (!b) return;
-      const r = b.dataset.riwf;
-      $$("[data-riwf]", f).forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-      $$(".rcard").forEach((c) => { c.hidden = r && c.dataset.riw !== r; });
-      $$(".rgroup").forEach((g) => { g.hidden = !$$(".rcard", g).some((c) => !c.hidden); });
+  if (d.group === "q") {
+    const tabKinds=Object.keys(REC_KINDS).filter(k=>d.recs.some(r=>kindOf(r)===k));
+    const hasVideos=!!(ytRows.length||d.videos.length);
+    if(tabKinds.length+Number(hasVideos)>1)body=`<div class="chips uq-rec-tabs" role="group" aria-label="تصفية التسجيلات" id="recKindF">
+       <button class="chip" aria-pressed="true" data-kindf="">الكل</button>
+       ${tabKinds.map(k=>`<button class="chip" aria-pressed="false" data-kindf="${k}">${esc(REC_KINDS[k].label)}</button>`).join("")}
+       ${hasVideos?'<button class="chip" aria-pressed="false" data-kindf="yt">المرئيات</button>':""}
+     </div>`+body;
+  }
+  after(()=>{
+    const f=$("#riwF"),kf=$("#recKindF");
+    let kind="",riw="";
+    const update=()=>{
+      $$(".rgroup").forEach(g=>{
+        const cards=$$(".rcard",g);
+        cards.forEach(c=>{c.hidden=!!(riw&&c.dataset.riw!==riw);});
+        g.hidden=!!(kind&&g.dataset.kind!==kind)||!cards.some(c=>!c.hidden);
+      });
+      $$(".ytsec,.uq-rec-video").forEach(v=>{v.hidden=!!(kind&&kind!=="yt");});
+    };
+    kf?.addEventListener("click",e=>{
+      const b=e.target.closest("[data-kindf]");if(!b)return;kind=b.dataset.kindf;
+      $$("[data-kindf]",kf).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+      update();
+    });
+    f?.addEventListener("click",e=>{
+      const b=e.target.closest("[data-riwf]");if(!b)return;riw=b.dataset.riwf;
+      $$("[data-riwf]",f).forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+      update();
     });
   });
   return pageWithSide(heroHTML({ id, name: d.name, facts, stats }), d.bio, body);
@@ -1861,8 +1891,10 @@ async function ytRowsOf(key) {
   try { return await getJSON(`data/yt/s/${key}.json`); } catch { return []; }
 }
 function ytCard(t, L, i, opts = {}) {
+  const fallback=t.img&&t.img!==t.th?t.img:"";
+  const safeFallback=esc(fallback);
   return `<button class="vcard yt ${ytSeen(t.yt) ? "seen" : ""}" data-play="${L}:${i}" data-yt="${t.yt}" data-g="${esc(t.g || "")}">
-    <span class="vthumb"><img src="${esc(t.th)}" alt="" loading="lazy" decoding="async" onerror="this.remove()">
+    <span class="vthumb"><img src="${esc(t.th)}" data-fb="${safeFallback}" alt="" loading="lazy" decoding="async" onload="if(this.naturalWidth&lt;=120&amp;&amp;!this.dataset.tried&amp;&amp;this.dataset.fb){this.dataset.tried='1';this.src=this.dataset.fb;this.classList.add('fb-art')}" onerror="if(!this.dataset.tried&amp;&amp;this.dataset.fb){this.dataset.tried='1';this.src=this.dataset.fb;this.classList.add('fb-art')}else this.remove()">
       <span class="vplay">${icSm("play", 20)}</span>${t.dur ? `<span class="vdur">${esc(t.dur)}</span>` : ""}${ytSeen(t.yt) ? `<span class="vseen">${icSm("check", 12)} شاهدتها</span>` : ""}</span>
     <span class="vt" dir="auto">${esc(t.t)}</span>${opts.sub && t.ch ? `<span class="vs" dir="auto">${esc(t.ch)}</span>` : ""}</button>`;
 }
