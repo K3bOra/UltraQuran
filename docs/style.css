@@ -3268,3 +3268,426 @@ html .uq-note-top a {color:var(--theme-gold);}
 .uq-note-top a{overflow-wrap:anywhere;}
 .uq-sw-item .avatar{width:62px;height:62px;}
 @media(prefers-reduced-motion:reduce){.uq-sheet-wave.on i{animation:none;transform:scaleY(.6);} .uq-mood-pill{transition:none;}}
+
+/* ============================================================================
+   ROYAL V96 — LIQUID SMOKED GLASS LUXURY (Audited Across All 3 Themes)
+   ============================================================================ */
+:root {
+  --glass-bg: linear-gradient(155deg, rgba(34, 39, 43, 0.74) 0%, rgba(16, 20, 23, 0.62) 100%);
+  --glass-bg-strong: linear-gradient(160deg, rgba(28, 33, 37, 0.86) 0%, rgba(11, 14, 17, 0.80) 100%);
+  --glass-border: rgba(217, 183, 123, 0.26);
+  --glass-border-hi: rgba(238, 207, 146, 0.56);
+  --glass-rim: inset 0 1px 0 rgba(255, 243, 214, 0.18), inset 0 -1px 0 rgba(0, 0, 0, 0.28);
+  --glass-shadow: 0 14px 34px rgba(0, 0, 0, 0.40), 0 2px 8px rgba(0, 0, 0, 0.24);
+  --glass-glow: radial-gradient(110% 85% at 82% -10%, rgba(217, 183, 123, 0.14), transparent 56%);
+}
+
+html[data-theme="emerald"] {
+  --glass-bg: linear-gradient(155deg, rgba(20, 68, 62, 0.74) 0%, rgba(8, 34, 32, 0.64) 100%);
+  --glass-bg-strong: linear-gradient(160deg, rgba(16, 58, 53, 0.88) 0%, rgba(7, 29, 28, 0.82) 100%);
+  --glass-border: rgba(224, 191, 128, 0.28);
+  --glass-border-hi: rgba(242, 212, 152, 0.58);
+  --glass-rim: inset 0 1px 0 rgba(255, 245, 220, 0.20), inset 0 -1px 0 rgba(0, 18, 16, 0.34);
+  --glass-shadow: 0 14px 34px rgba(2, 16, 15, 0.45), 0 2px 8px rgba(2, 16, 15, 0.26);
+  --glass-glow: radial-gradient(110% 85% at 82% -10%, rgba(224, 191, 128, 0.16), transparent 56%);
+}
+
+html[data-theme="light"] {
+  --glass-bg: linear-gradient(155deg, rgba(255, 252, 244, 0.92) 0%, rgba(245, 235, 214, 0.84) 100%);
+  --glass-bg-strong: linear-gradient(160deg, rgba(255, 252, 245, 0.96) 0%, rgba(242, 231, 206, 0.92) 100%);
+  --glass-border: rgba(168, 126, 56, 0.34);
+  --glass-border-hi: rgba(145, 102, 32, 0.62);
+  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.94), inset 0 -1px 0 rgba(140, 99, 32, 0.12);
+  --glass-shadow: 0 12px 28px rgba(72, 50, 16, 0.11), 0 2px 6px rgba(72, 50, 16, 0.06);
+  --glass-glow: radial-gradient(110% 85% at 82% -10%, rgba(217, 179, 108, 0.16), transparent 58%);
+}
+
+/* Soft ambient depth behind glass surfaces (all 3 themes) */
+html:not([data-theme="light"]) body {
+  background-image:
+    radial-gradient(620px 420px at 88% 4%, rgba(217, 183, 123, 0.09), transparent 64%),
+    radial-gradient(520px 420px at 10% 28%, rgba(45, 110, 98, 0.08), transparent 65%),
+    radial-gradient(580px 460px at 78% 82%, rgba(217, 183, 123, 0.06), transparent 68%);
+
+}
+html[data-theme="emerald"] body {
+  background-image:
+    radial-gradient(640px 440px at 88% 4%, rgba(224, 191, 128, 0.11), transparent 64%),
+    radial-gradient(560px 440px at 12% 30%, rgba(40, 148, 124, 0.14), transparent 65%);
+
+}
+html[data-theme="light"] body {
+  background-image:
+    radial-gradient(620px 420px at 86% 4%, rgba(217, 179, 108, 0.16), transparent 62%),
+    radial-gradient(520px 420px at 12% 32%, rgba(255, 252, 244, 0.72), transparent 64%);
+
+}
+
+/* Unified Royal Glass Cards (preserves custom artwork tiles & Radio/Adhkar hero banners) */
+html[data-theme] .home .tile:not(.feature):not(.dawla):not(.has-p):not([href="#/mushaf"]):not([href="#/radio"]):not([href="#/lib/29"]):not([href="#/lib/8"]),
+html[data-theme] .royal-quick a,
+html[data-theme] .royal-ayah,
+html[data-theme] .royal-app-card,
+html[data-theme] .uq-mood-strip,
+html[data-theme] .uq-note-card,
+html[data-theme] .uq-zakat-res,
+html[data-theme] .kstr-card,
+html[data-theme] .uq-upd-card,
+html[data-theme] .person,
+html[data-theme] .fcard,
+html[data-theme] .rcard,
+html[data-theme] .ftile,
+html[data-theme] .mcard,
+html[data-theme] .bio,
+html[data-theme] .setting,
+html[data-theme] body:not([data-screen="radio"]):not([data-screen-detail="8"]) .shero,
+html[data-theme] .modal-card,
+html[data-theme] .personal-dialog {
+  background: var(--glass-glow), var(--glass-bg) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-rim), var(--glass-shadow) !important;
+  transition: transform .22s cubic-bezier(.2, .8, .2, 1), border-color .22s ease, box-shadow .22s ease;
+}
+
+/* Artwork-backed tiles & banners keep their illustrations + gain glass rim & elevation */
+html[data-theme] .home .tile.feature,
+html[data-theme] .home .tile.dawla,
+html[data-theme] .home .tile.has-p,
+html[data-theme] .home .tile[href="#/mushaf"],
+html[data-theme] .home .tile[href="#/radio"],
+html[data-theme] .home .tile[href="#/lib/29"],
+html[data-theme] .home .tile[href="#/lib/8"],
+html[data-theme] body[data-screen="radio"] .shero,
+html[data-theme] body[data-screen="lib"][data-screen-detail="8"] .shero,
+html[data-theme] .royal-hero,
+html[data-theme] .ppanel.lux {
+  border: 1px solid var(--glass-border-hi) !important;
+  box-shadow: var(--glass-rim), var(--glass-shadow) !important;
+  transition: transform .22s cubic-bezier(.2, .8, .2, 1), border-color .22s ease, box-shadow .22s ease;
+}
+
+/* Static smoked glass: no expensive blur on repeated cards/mobile. */
+@media (min-width:1024px) and (hover:hover) {
+  html:not([data-standalone="yes"]):not([data-theme="light"]) .top,
+  html:not([data-standalone="yes"]):not([data-theme="light"]) .tabs {
+    backdrop-filter:blur(8px);
+    -webkit-backdrop-filter:blur(8px);
+  }
+}
+
+/* Tactile hover & focus illumination */
+@media (hover: hover) {
+  html[data-theme] .home .tile:hover,
+  html[data-theme] .royal-quick a:hover,
+  html[data-theme] .person:hover,
+  html[data-theme] .fcard:hover,
+  html[data-theme] .rcard:hover,
+  html[data-theme] .ftile:hover,
+  html[data-theme] .mcard:hover,
+  html[data-theme] .scard:hover {
+    transform: translateY(-2px);
+    border-color: var(--glass-border-hi) !important;
+    box-shadow: var(--glass-rim), 0 18px 38px rgba(0, 0, 0, 0.44), 0 0 0 1px rgba(217, 183, 123, 0.16) !important;
+  }
+  html[data-theme="light"] .home .tile:hover,
+  html[data-theme="light"] .royal-quick a:hover,
+  html[data-theme="light"] .person:hover,
+  html[data-theme="light"] .fcard:hover,
+  html[data-theme="light"] .rcard:hover,
+  html[data-theme="light"] .ftile:hover,
+  html[data-theme="light"] .mcard:hover,
+  html[data-theme="light"] .scard:hover {
+    box-shadow: var(--glass-rim), 0 14px 30px rgba(72, 50, 16, 0.16), 0 0 0 1px rgba(154, 111, 37, 0.22) !important;
+  }
+}
+
+/* Floating Glass Topbar, Bottom Dock & Mini-Player (explicit theme specificity parity) */
+html[data-theme] .top {
+  background: var(--glass-bg-strong) !important;
+  border-bottom: 1px solid var(--glass-border) !important;
+  box-shadow: inset 0 -1px 0 rgba(217, 183, 123, 0.14), 0 10px 28px rgba(0, 0, 0, 0.24) !important;
+}
+html[data-theme="light"] .top {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), 0 8px 22px rgba(72, 50, 16, 0.10) !important;
+}
+html[data-theme] .tabs {
+  background: var(--glass-bg-strong) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-rim), 0 16px 40px rgba(0, 0, 0, 0.48) !important;
+}
+html[data-theme="light"] .tabs {
+  box-shadow: var(--glass-rim), 0 12px 28px rgba(72, 50, 16, 0.14) !important;
+}
+html[data-theme] .mini {
+  background: var(--glass-glow), var(--glass-bg-strong) !important;
+  border: 1px solid var(--glass-border-hi) !important;
+  box-shadow: var(--glass-rim), 0 16px 42px rgba(0, 0, 0, 0.46) !important;
+}
+html[data-theme="light"] .mini {
+  box-shadow: var(--glass-rim), 0 12px 28px rgba(72, 50, 16, 0.15) !important;
+}
+
+/* Beveled Gold-Glass Icon Medallions */
+html[data-theme] .tile .ic,
+html[data-theme] .shero .medal {
+  background: radial-gradient(circle at 30% 20%, rgba(244, 214, 152, 0.28), rgba(217, 183, 123, 0.08) 72%) !important;
+  border: 1px solid rgba(217, 183, 123, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 246, 224, 0.32), 0 6px 16px rgba(0, 0, 0, 0.22);
+}
+html[data-theme="light"] .tile .ic,
+html[data-theme="light"] .shero .medal {
+  background: radial-gradient(circle at 30% 20%, rgba(224, 185, 110, 0.30), rgba(184, 137, 58, 0.10) 75%) !important;
+  border-color: rgba(154, 111, 37, 0.36);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 12px rgba(72, 50, 16, 0.08);
+}
+
+/* Illuminated Glass Sanctuary: Ayah of the Day */
+html[data-theme] .royal-ayah {
+  position: relative;
+  overflow: hidden;
+  border-radius: 24px !important;
+}
+html[data-theme] .royal-ayah::before {
+  content: "";
+  position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 0%, rgba(228, 193, 122, 0.18), transparent 62%);
+}
+
+/* Reciter Cards: Beveled Glass Pedestal */
+html[data-theme] .gallery .person {
+  border-radius: 20px !important;
+}
+html[data-theme] .gallery .person .avatar {
+  border-bottom: 1px solid var(--glass-border-hi) !important;
+  box-shadow: inset 0 -18px 28px rgba(0, 0, 0, 0.26);
+}
+
+/* Active Playing Track Gilded Glass Highlight */
+html[data-theme] .scard.now,
+html[data-theme] .row.now,
+html[data-theme] .rad.now {
+  background: linear-gradient(135deg, rgba(217, 183, 123, 0.20), rgba(217, 183, 123, 0.06)) !important;
+  border-color: var(--glass-border-hi) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 243, 214, 0.26), 0 8px 22px rgba(0, 0, 0, 0.28) !important;
+}
+html[data-theme="light"] .scard.now,
+html[data-theme="light"] .row.now,
+html[data-theme="light"] .rad.now {
+  background: linear-gradient(135deg, rgba(232, 206, 150, 0.50), rgba(246, 232, 198, 0.36)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.88), 0 6px 16px rgba(72, 50, 16, 0.10) !important;
+}
+
+/* Acoustic Glass Lounge Player Sheet (All 3 Themes) */
+html[data-theme="royal"] .sheet {
+  background:
+    radial-gradient(ellipse at 50% 6%, rgba(217, 183, 123, 0.22) 0%, transparent 48%),
+    linear-gradient(180deg, rgba(24, 28, 32, 0.95) 0%, rgba(10, 13, 16, 0.98) 100%) !important;
+
+}
+html[data-theme="emerald"] .sheet {
+  background:
+    radial-gradient(ellipse at 50% 6%, rgba(224, 191, 128, 0.22) 0%, transparent 48%),
+    linear-gradient(180deg, rgba(16, 56, 52, 0.95) 0%, rgba(7, 28, 27, 0.98) 100%) !important;
+
+}
+html[data-theme="light"] .sheet {
+  background:
+    radial-gradient(ellipse at 50% 6%, rgba(217, 179, 108, 0.24) 0%, transparent 50%),
+    linear-gradient(180deg, #fcf6e8 0%, #efe2c6 100%) !important;
+  color: #221c12;
+}
+html[data-theme] .sheet .extras,
+html[data-theme] .sheet .vol {
+  background: var(--glass-bg) !important;
+  border: 1px solid var(--glass-border) !important;
+  box-shadow: var(--glass-rim) !important;
+  border-radius: 20px !important;
+}
+html[data-theme] .sheet .big-pp,
+html[data-theme] .mini .pp {
+  background: linear-gradient(145deg, #fff1c9 0%, #e0ba72 48%, #b6883c 100%) !important;
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.65), 0 10px 26px rgba(0, 0, 0, 0.45), 0 0 0 5px rgba(217, 183, 123, 0.16) !important;
+}
+html[data-theme="light"] .sheet .big-pp,
+html[data-theme="light"] .mini .pp {
+  box-shadow: inset 0 1.5px 1px rgba(255, 255, 255, 0.72), 0 8px 20px rgba(72, 50, 16, 0.24), 0 0 0 5px rgba(184, 137, 58, 0.16) !important;
+}
+
+/* Chips & Pills: Sleek Glass Tactile Feel */
+html[data-theme] .chip {
+  box-shadow: inset 0 1px 0 rgba(255, 245, 224, 0.12);
+  transition: background .18s ease, border-color .18s ease, transform .15s ease;
+}
+html[data-theme="light"] .chip {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.80);
+}
+html[data-theme] .chip[aria-pressed="true"] {
+  box-shadow: inset 0 1px 0 rgba(255, 245, 224, 0.35), 0 4px 14px rgba(217, 183, 123, 0.20);
+}
+
+/* Balanced responsive grid for .sheet .extras (6-7 actions) on mobile & desktop */
+html[data-theme] .sheet .extras {
+  grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)) !important;
+  gap: 6px !important;
+}
+html[data-theme] .sheet .extras button + button::before { display: none !important; }
+
+
+/* ============================================================================
+   ROYAL V95 — STRUCTURAL CARD REDESIGN, SYMMETRICAL GRID & SAFE-AREA HEADER
+   ============================================================================ */
+/* 1. Symmetrical CSS Grid for .rgrid & .fgrid (eliminates stretched orphan cards) */
+html[data-theme] .rgrid,
+html[data-theme] .fgrid,
+html[data-theme] .rmain .rgrid,
+html[data-theme] .rmain .fgrid {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 12px !important;
+}
+@media (min-width: 680px) {
+  html[data-theme] .rgrid,
+  html[data-theme] .fgrid,
+  html[data-theme] .rmain .rgrid,
+  html[data-theme] .rmain .fgrid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 14px !important;
+  }
+}
+@media (min-width: 1080px) {
+  html[data-theme] .rgrid,
+  html[data-theme] .fgrid,
+  html[data-theme] .rmain .rgrid,
+  html[data-theme] .rmain .fgrid {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+}
+html[data-theme] .rgrid > :only-child,
+html[data-theme] .fgrid > :only-child {
+  grid-column: 1 / -1;
+}
+
+/* 2. Clean Luxury .rcard Redesign (unified 24K Gold accent — kills pink rare buttons & messy lines) */
+html[data-theme] .rcard,
+html[data-theme] .rcard.k-rare,
+html[data-theme] .rcard.k-mujawwad,
+html[data-theme] .rcard.k-murattal {
+  --acc: var(--gold) !important;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 154px !important;
+  padding: 15px 14px 13px !important;
+  border-radius: 20px !important;
+  overflow: hidden;
+}
+/* Remove cluttered diagonal lines & clipped corner star that overlapped text */
+html[data-theme] .rcard::before,
+html[data-theme] .rcard::after {
+  display: none !important;
+  content: none !important;
+}
+html[data-theme] .rcard-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+html[data-theme] .rcard-ic {
+  width: 36px; height: 36px; border-radius: 12px;
+  background: radial-gradient(circle at 30% 20%, rgba(244, 214, 152, 0.28), rgba(217, 183, 123, 0.08) 72%) !important;
+  border: 1px solid rgba(217, 183, 123, 0.36);
+  color: var(--gold) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 246, 224, 0.30);
+}
+html[data-theme="light"] .rcard-ic {
+  background: radial-gradient(circle at 30% 20%, rgba(224, 185, 110, 0.28), rgba(184, 137, 58, 0.10) 75%) !important;
+  color: #805719 !important;
+  border-color: rgba(154, 111, 37, 0.34);
+}
+html[data-theme] .rcard h3 {
+  font-size: 14.5px !important;
+  line-height: 1.55 !important;
+  font-weight: 700 !important;
+  margin: 2px 0 0 !important;
+  -webkit-line-clamp: 3;
+}
+html[data-theme="light"] .rcard h3 { color: #221c12 !important; }
+html[data-theme] .rcard-foot {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--glass-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--theme-muted, var(--mist)) !important;
+}
+html[data-theme] .rcard .rplay {
+  position: relative;
+  z-index: 2;
+  width: 38px !important;
+  height: 38px !important;
+  border-radius: 50% !important;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(145deg, #fff1c9 0%, #e0ba72 50%, #b6883c 100%) !important;
+  color: #15120e !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.65), 0 6px 16px rgba(0, 0, 0, 0.34) !important;
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+html[data-theme] .rcard .rplay:active { transform: scale(0.93); }
+html[data-theme="light"] .rcard .rplay {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), 0 5px 14px rgba(72, 50, 16, 0.22) !important;
+}
+
+/* 3. YouTube Fallback Portrait Styling (replaces broken gray YouTube boxes) */
+.vcard .vthumb img.fb-art {
+  object-fit: cover;
+  object-position: 50% 18%;
+  filter: brightness(0.86) contrast(1.04);
+}
+.vcard .vthumb {
+  border-radius: 16px !important;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+}
+
+/* Safe-area mask keeps page content out of the phone status bar. */
+@media (max-width:1023px) {
+  html[data-theme] .top {top:calc(env(safe-area-inset-top) + 8px);}
+  html[data-theme] body:not(.immersive)::after {
+    content:""; position:fixed; top:0; left:0; right:0;
+    height:env(safe-area-inset-top); background:var(--night);
+    pointer-events:none; z-index:19;
+  }
+  html[data-theme="light"] body:not(.immersive)::after {background:#f3ead7;}
+  html[data-theme] .top:not(.home-top) h1 {font-size:18px;}
+}
+
+/* 5. Categorized Home Headings & Reciter Filter Tabs */
+.uq-cat-h {
+  margin-top: 22px !important;
+}
+.uq-rec-tabs {
+  margin-bottom: 12px;
+}
+
+/* V96 performance and theme protections. */
+html[data-theme] .rgrid > [hidden],html[data-theme] .fgrid > [hidden],html[data-theme] .rgroup[hidden],html[data-theme] .ytsec[hidden],html[data-theme] .uq-rec-video[hidden]{display:none!important;}
+html[data-theme] .uq-rec-tabs{gap:6px;flex-wrap:wrap;}
+html[data-theme] .rcard h3{overflow-wrap:anywhere;}
+html[data-theme] .rcard-foot .rplay{flex:none;}
+html[data-theme] .rmain .rgrid > :only-child,html[data-theme] .rmain .fgrid > :only-child {grid-column:auto;}
+@media(max-width:360px){html[data-theme] .rgrid,html[data-theme] .fgrid,html[data-theme] .rmain .rgrid,html[data-theme] .rmain .fgrid{gap:8px!important;}html[data-theme] .rcard{padding:10px!important;}.rcard h3{font-size:13px!important;}}
+@media(max-width:1023px),(hover:none){
+ html[data-theme] {--glass-shadow:0 6px 16px #0002;}
+ html[data-theme="light"]{--glass-shadow:0 6px 16px #48321012;}
+ html[data-theme] .top,html[data-theme] .tabs,html[data-theme] .mini,html[data-theme] .sheet,html[data-theme] .uq-mood-strip,html[data-theme] .royal-quick a,html[data-theme] .personal-dialog,html[data-theme] .modal-card{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+}
+html[data-standalone="yes"] .top,html[data-standalone="yes"] .tabs,html[data-standalone="yes"] .mini,html[data-standalone="yes"] .sheet{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;}
+@media(prefers-reduced-motion:reduce){html[data-theme] .home .tile,html[data-theme] .rcard,html[data-theme] .chip,html[data-theme] .rplay{transition:none!important;}}
