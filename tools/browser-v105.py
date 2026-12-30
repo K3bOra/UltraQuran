@@ -85,6 +85,7 @@ with sync_playwright() as p:
    stop(){} abort(){}
  };}""")
  page.click("#uq-voice-search")
+ page.wait_for_function("document.querySelector('#uq106-voice-status').textContent.includes('سمعت: شغل سورة البقرة بصوت المنشاوي') && document.querySelector('#uq-voice-search').getAttribute('aria-pressed') === 'false'",timeout=10000)
  page.wait_for_selector("#uq106-recordings button[aria-label*='محمد صديق المنشاوي']",timeout=4000)
  assert "تسجيلات مطابقة" in page.locator("#res").inner_text()
  assert "تلاوة رقم 2" not in page.locator("#uq106-recordings").inner_text()
