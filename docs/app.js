@@ -1531,13 +1531,13 @@ function dedicationPlayer() {
   </div>`;
 }
 function dedicationCard() {
-  return `<section class="uq-dedication-card"><a class="uq-dedication-main" href="#/dedication" aria-label="صدقة جارية عن روح المرحوم عادل الحضري، اقرأ الإهداء وادعُ له">
+  return `<section class="uq-dedication-card uq-memorial-v120"><a class="uq-dedication-main" href="#/dedication" aria-label="صدقة جارية عن روح المرحوم عادل الحضري، اقرأ الإهداء وادعُ له">
     ${dedicationPortrait()}
     <span class="uq-dedication-copy">
       <span class="uq-dedication-kicker">صدقة جارية عن روح المرحوم</span>
       <b>عادل الحضري</b>
       <span class="uq-dedication-blessing">رحمه الله وأسكنه فسيح جناته</span>
-      <span class="uq-dedication-link">ادعُ له بالرحمة ${icSm("chev",15)}</span>
+      <span class="uq-dedication-link">ادعُ له بالرحمة <svg class="icon" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><path d="M13 27H6l-3-8V9a1.5 1.5 0 0 1 3 0v7l1-10a1.5 1.5 0 0 1 3 .2l-.6 9.3 2-7a1.5 1.5 0 0 1 2.9.8L12 18l2.5-2.7a1.6 1.6 0 0 1 2.3 2.2l-3.8 5.1zM19 27h7l3-8V9a1.5 1.5 0 0 0-3 0v7l-1-10a1.5 1.5 0 0 0-3 .2l.6 9.3-2-7a1.5 1.5 0 0 0-2.9.8l2.3 8.7-2.5-2.7a1.6 1.6 0 0 0-2.3 2.2l3.8 5.1z"/></svg></span>
     </span>
   </a>${dedicationPlayer()}</section>`;
 }

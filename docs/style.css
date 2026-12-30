@@ -6797,3 +6797,230 @@ html, body {
     animation: none !important;
   }
 }
+
+/* V120 — Royal Memorial: scoped home-card redesign, three native themes. */
+.uq-dedication-card.uq-memorial-v120 {
+  --mem-bg: linear-gradient(136deg,#182823 0%,#111b19 24%,#0a1212 62%,#141b18 100%);
+  --mem-glow: radial-gradient(ellipse at 86% 10%,#c9a66c18 0%,transparent 57%);
+  --mem-ink:#fff2d9;
+  --mem-muted:#d5ccba;
+  --mem-gold:#e7c88b;
+  --mem-line:#b59357;
+  --mem-inner:#c9a86b5e;
+  --mem-player:linear-gradient(145deg,#25332e,#101817 72%);
+  --mem-track:#ddbe8050;
+  --mem-shadow:0 8px 22px #0004,inset 0 1px 0 #fff1;
+  --mem-cta:linear-gradient(180deg,#d7b36d12,#0c15151a);
+  direction:rtl;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:stretch;
+  padding:clamp(15px,4.3vw,22px);
+  gap:12px;
+  border-radius:25px;
+  margin:14px 0;
+  color:var(--mem-ink);
+  overflow:hidden;
+  isolation:isolate;
+}
+html[data-theme] .uq-dedication-card.uq-memorial-v120 {
+  background:var(--mem-glow),var(--mem-bg)!important;
+  border:1.4px solid var(--mem-line)!important;
+  box-shadow:var(--mem-shadow)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html[data-theme="emerald"] .uq-memorial-v120 {
+  --mem-bg:linear-gradient(140deg,#164841 0%,#10352e 35%,#092322 80%);
+  --mem-glow:radial-gradient(ellipse at 85% 8%,#dfbb8030,transparent 54%);
+  --mem-ink:#fff6df;
+  --mem-muted:#d1e0d7;
+  --mem-gold:#efce8c;
+  --mem-line:#c2a168;
+  --mem-inner:#d7bd7a68;
+  --mem-player:linear-gradient(145deg,#17423d,#0d2b29 85%);
+  --mem-track:#ead29948;
+  --mem-shadow:0 8px 22px #031a174d,inset 0 1px 0 #fff1;
+  --mem-cta:linear-gradient(180deg,#ebca881b,#06232222);
+}
+html[data-theme="light"] .uq-memorial-v120 {
+  --mem-bg:linear-gradient(140deg,#fffdf7,#fbf6e9 48%,#f2e6ce);
+  --mem-glow:radial-gradient(ellipse at 86% 10%,#fffdfa 0%,transparent 67%);
+  --mem-ink:#322617;
+  --mem-muted:#655339;
+  --mem-gold:#805719;
+  --mem-line:#af8c50;
+  --mem-inner:#b8965b70;
+  --mem-player:linear-gradient(145deg,#fffdf9,#f1e3c7);
+  --mem-track:#b5996590;
+  --mem-shadow:0 7px 18px #66503121,inset 0 1px 0 #fff;
+  --mem-cta:linear-gradient(180deg,#fffdf6,#f1e3c7);
+}
+.uq-memorial-v120::before {
+  inset:5px;
+  border:1px solid var(--mem-inner);
+  border-radius:20px;
+  opacity:1;
+  z-index:-1;
+}
+.uq-memorial-v120::after {
+  inset:6px;
+  border-radius:19px;
+  background:
+    url("img/lattice.svg") left top/54px 54px no-repeat,
+    url("img/lattice.svg") right bottom/54px 54px no-repeat;
+  opacity:.30;
+  z-index:-1;
+}
+html[data-theme="light"] .uq-memorial-v120::after {opacity:.22;}
+.uq-memorial-v120 .uq-dedication-main {
+  display:grid;
+  grid-template-columns:minmax(0,35%) minmax(0,1fr);
+  align-items:center;
+  gap:clamp(10px,3.1vw,20px);
+  border-radius:16px;
+  text-align:center;
+}
+.uq-memorial-v120 .uq-dedication-portrait {
+  width:100%;
+  max-width:180px;
+  aspect-ratio:3/4;
+  border:2px solid var(--mem-line);
+  border-radius:16px;
+  background:var(--mem-player);
+  box-shadow:0 0 0 1px var(--mem-inner),0 5px 12px #0002;
+  justify-self:center;
+  flex:none;
+}
+.uq-memorial-v120 .uq-dedication-portrait img {
+  width:100%;
+  height:100%;
+  object-fit:cover;
+  object-position:50% 41%;
+}
+.uq-memorial-v120 .uq-dedication-portrait.no-photo::after {color:var(--mem-gold);}
+.uq-memorial-v120 .uq-dedication-copy {
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  gap:2px;
+  min-width:0;
+}
+.uq-memorial-v120 .uq-dedication-kicker {
+  color:var(--mem-gold);
+  font-size:clamp(11px,3.15vw,15px);
+  line-height:1.62;
+  font-weight:600;
+}
+.uq-memorial-v120 .uq-dedication-copy>b {
+  display:block;
+  color:var(--mem-ink);
+  font-family:var(--quran);
+  font-size:clamp(27px,7.5vw,43px);
+  font-weight:700;
+  line-height:1.42;
+  margin:1px 0;
+  max-width:100%;
+  text-wrap:balance;
+}
+.uq-memorial-v120 .uq-dedication-copy>.uq-dedication-blessing {
+  font-size:clamp(11px,3.05vw,15px);
+  color:var(--mem-muted);
+  line-height:1.65;
+  margin:0;
+}
+.uq-memorial-v120 .uq-dedication-link {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:6px;
+  padding:4px 10px;
+  border:1px solid var(--mem-line);
+  border-radius:999px;
+  min-height:36px;
+  margin-top:5px;
+  max-width:100%;
+  color:var(--mem-gold);
+  background:var(--mem-cta);
+  font-size:clamp(11px,3.05vw,14px);
+  line-height:1.4;
+  font-weight:600;
+}
+.uq-memorial-v120 .uq-dedication-link .icon {width:18px;height:18px;flex:none;}
+html[data-theme] .uq-memorial-v120 .uq-dedication-player {
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:clamp(6px,2.1vw,13px);
+  min-width:0;
+  margin:9px 0 0;
+  padding:10px;
+  border-radius:16px;
+  background:var(--mem-player);
+  color:var(--mem-ink);
+  border:1px solid var(--mem-inner);
+  box-shadow:inset 0 1px 0 #ffffff0d;
+}
+.uq-memorial-v120 .uq-dedication-player::before {
+  content:"";
+  position:absolute;
+  top:-11px;
+  left:3%;
+  right:3%;
+  height:1px;
+  background:linear-gradient(90deg,transparent,var(--mem-line),transparent);
+  pointer-events:none;
+}
+.uq-memorial-v120 .uq-dedication-play {
+  width:clamp(44px,12vw,55px);
+  height:clamp(44px,12vw,55px);
+  flex:0 0 auto;
+  background:linear-gradient(145deg,#fff1cb 0%,#e8ca8b 48%,#c39b59 100%);
+  color:#342716;
+  border:1px solid #f5db9e;
+  box-shadow:inset 0 1px 1px #fff7,0 3px 8px #0002;
+}
+.uq-memorial-v120 .uq-dedication-audio-copy {gap:2px;text-align:right;}
+.uq-memorial-v120 .uq-dedication-audio-copy b {
+  color:var(--mem-ink);
+  font-size:clamp(12px,3.4vw,17px);
+  line-height:1.7;
+  font-weight:600;
+}
+.uq-memorial-v120 .uq-dedication-audio-copy small {
+  color:var(--mem-muted);
+  font-size:clamp(10px,2.9vw,13px);
+  line-height:1.55;
+}
+.uq-memorial-v120 .uq-dedication-progress {height:3px;background:var(--mem-track);margin-top:4px;}
+.uq-memorial-v120 .uq-dedication-progress i {background:var(--mem-gold);}
+.uq-memorial-v120 .uq-dedication-meter {color:var(--mem-gold);gap:5px;}
+.uq-memorial-v120 .uq-dedication-wave {height:22px;gap:3px;}
+.uq-memorial-v120 .uq-dedication-time {font-size:clamp(9px,2.55vw,11px);}
+.uq-memorial-v120 :is(.uq-dedication-main,.uq-dedication-play):focus-visible {
+  outline:2px solid var(--mem-gold);
+  outline-offset:3px;
+}
+@media (min-width:760px) {
+  .uq-memorial-v120 .uq-dedication-main {
+    grid-template-columns:minmax(130px,28%) minmax(0,1fr);
+    gap:25px;
+  }
+  html[data-theme] .uq-memorial-v120 .uq-dedication-player {
+    padding:13px 16px;
+  }
+}
+@media (max-width:360px) {
+  .uq-memorial-v120 {padding:13px;gap:10px;}
+  .uq-memorial-v120 .uq-dedication-main {gap:9px;grid-template-columns:minmax(0,34%) minmax(0,1fr);}
+  .uq-memorial-v120 .uq-dedication-portrait {border-radius:13px;}
+  .uq-memorial-v120 .uq-dedication-copy>b {font-size:26px;}
+  html[data-theme] .uq-memorial-v120 .uq-dedication-player {padding:8px;gap:6px;}
+  .uq-memorial-v120 .uq-dedication-link {padding-inline:8px;}
+}
+@media (hover:hover) {
+  .uq-memorial-v120 .uq-dedication-main:hover .uq-dedication-link {
+    border-color:var(--mem-gold);
+  }
+}
