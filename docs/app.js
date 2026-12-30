@@ -5670,7 +5670,13 @@ function smartIntent106(q){
   const v=smartNorm106(cleanText||text);
   const chapters=META.chapters.map((name,i)=>({name,i,n:smartNorm106(name)})).sort((a,b)=>b.n.length-a.n.length);
   const direct=readerMatches108(v);
-  let surah=chapters.find(x=>v===x.n);
+  // An explicit chapter marker is authoritative: names like محمد, يونس and إبراهيم
+  // inside the reader's name must never supersede the stated surah.
+  const explicitTail=explicitSurah?smartNorm106(text.replace(/^.*?(?:^| )سوره(?: |$)/,"")):"";
+  const beforeVoice=spoken?smartNorm106(text.split(/(?:^| )(?:بصوت|صوت|للقاري|للقارئ|للشيخ)(?: |$)/)[0]):"";
+  let surah=chapters.find(x=>explicitTail&&(explicitTail===x.n||explicitTail.startsWith(x.n+" ")))||
+    chapters.find(x=>beforeVoice&&(beforeVoice===x.n||beforeVoice.endsWith(" "+x.n)))||
+    chapters.find(x=>v===x.n);
   // Do not mistake a reader named محمد or إبراهيم for the corresponding surah.
   if(!surah){
     surah=chapters.find(x=>{
@@ -5732,7 +5738,7 @@ async function recordingSearch106(intent,el,alive){
       if(t){const i=tracks.indexOf(t);return `<li><button class="row" data-play="${L}:${i}" aria-label="تشغيل ${esc(t.t)} بصوت ${esc(t.s)}"><span class="ic">${ic("play")}</span><span class="grow"><span class="t">${esc(t.t)}</span><span class="s">${esc(t.s)} · ${esc(t.d||"")}${local?" · محفوظ بدون نت":""}</span></span></button></li>`;}
       return `<li><a class="row" href="#/r/${d.id}/${encodeURIComponent(rec.id)}"><span class="grow"><span class="t">${esc(recTitle(rec))}</span><span class="s">${esc(d.name)}</span></span></a></li>`;
     }).join("");
-    el.innerHTML=(rows.length?'<div class="sec-h"><h2>تسجيلات مطابقة</h2></div><ul class="list">'+renderRows+'</ul>':"")+
+    el.innerHTML=(navigator.onLine===false?'<p class="note">يمكن البحث بدون نت؛ التشغيل بدون إنترنت للتلاوات المحفوظة فقط.</p>':"")+(rows.length?'<div class="sec-h"><h2>تسجيلات مطابقة</h2></div><ul class="list">'+renderRows+'</ul>':"")+
       (pending.size?'<p class="note" role="status">جاري البحث عن المزيد من التلاوات…</p>':failures.size?'<p class="note" role="status">بعض بيانات القراء لم تصل. النتائج المتاحة معروضة.</p><button type="button" class="chip" data-search-retry>إعادة محاولة البحث عن التلاوات</button>':!rows.length?'<p class="note">لا توجد تلاوة مطابقة في الفهرس الحالي. اختر قارئًا أو رواية أخرى.</p>':"");
     const retry=el.querySelector("[data-search-retry]");
     if(retry)retry.onclick=()=>{if(current()&&gen===generation)recordingSearch106(intent,el,alive);};
