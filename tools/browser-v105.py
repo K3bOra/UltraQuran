@@ -57,4 +57,28 @@ with sync_playwright() as p:
  assert page.locator("#uq105-record-player").is_hidden()
  print("PASS local microphone record/stop/delete")
  assert not errors,errors
+ # V106: local catalogue is usable without loading remote indices; mock speech callbacks.
+ page.evaluate("location.hash='#/search'")
+ page.wait_for_selector("#uq-voice-search")
+ page.locator("#q").fill("سورة البقرة")
+ page.wait_for_selector("#res a[href='#/mushaf/2']")
+ page.locator("#q").fill("الشيخ محمد صديق المنشاوي")
+ page.wait_for_selector("#res a[href='#/r/112']")
+ assert "السور في المصحف" not in page.locator("#res").inner_text()
+ page.evaluate("""() => {
+   window.SpeechRecognition=class {
+     start(){this.onstart?.();setTimeout(()=>{const result=[{transcript:"سورة البقرة"}];result.isFinal=true;this.onresult?.({results:[result]});this.onend?.();},20);}
+     stop(){this.onend?.();}abort(){}
+   };
+ }""")
+ page.click("#uq-voice-search")
+ page.wait_for_function("document.querySelector('#uq106-voice-status').textContent.includes('سمعت: سورة البقرة')")
+ page.wait_for_selector("#res a[href='#/mushaf/2']")
+ page.evaluate("""() => {window.SpeechRecognition=class { start(){this.onstart?.();setTimeout(()=>this.onend?.(),20);} stop(){} abort(){} };}""")
+ page.click("#uq-voice-search")
+ page.wait_for_function("document.querySelector('#uq106-voice-status').textContent.includes('لم يصل نص واضح')")
+ assert not errors,errors
+ print("PASS V106 voice result and empty-result feedback, local catalogue")
+ import subprocess
+ subprocess.run(["node","tools/search-v106.cjs"],check=True)
  b.close()
