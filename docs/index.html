@@ -5039,6 +5039,14 @@ body.uq-senior #tabs a{font-size:.87rem}
 .uq105-metrics div{text-align:center;padding:10px 4px;border:1px solid var(--line,rgba(150,150,150,.25));border-radius:12px}
 .uq105-metrics b,.uq105-metrics small{display:block}.uq105-metrics b{font-size:1.4rem}
 
+/* V106 — theme-safe search and portable backups. */
+#uq106-voice-status:empty{display:none}
+#uq106-voice-status{color:var(--ink);overflow-wrap:anywhere;line-height:1.65}
+#uq-voice-search[aria-pressed="true"]{outline:2px solid var(--gold,#c9a96c);outline-offset:2px}
+#uq106-extra,#uq106-recordings{min-width:0}
+.uq106-pass-label{display:grid;gap:8px;text-align:start;margin:16px 0 10px;color:var(--ink)}
+.uq106-pass-label input{width:100%;min-width:0;padding:12px;border:1px solid var(--line,#bfa36e);border-radius:12px;background:var(--card,var(--bg,#fff));color:var(--ink);font:inherit}
+
 </style>
 <!-- UQ-INLINE-STYLE:END -->
 </head>
@@ -5924,10 +5932,13 @@ const S = Object.assign(
   { fav: [], saved: {}, last: null, riwaya: "hafs", page: 1, mode: "img", tafsir: true, quizBest: 0 },
   (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })()
 );
-let saveT = 0;
+let saveT = 0, saveFailure106 = false;
 function save(now) {
   clearTimeout(saveT);
-  const w = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+  const w = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); saveFailure106=false; }
+    catch { if(!saveFailure106){saveFailure106=true; if(document.querySelector("#view"))toast("تعذر حفظ الإعدادات الجديدة. افحص مساحة التخزين وخذ نسخة احتياطية.",5000);} }
+  };
   now ? w() : (saveT = setTimeout(w, 400));
 }
 
@@ -7163,7 +7174,7 @@ async function route() {
   if ((history.state?.sheet && $("#sheet").classList.contains("open")) ||
       (history.state?.video && $("#video").classList.contains("open"))) return;
   closeSheet(true); closeVideo(true); stopCompass();
-  if(!location.hash.startsWith("#/search")&&voiceSession){try{voiceSession.abort();}catch{}voiceSession=null;}
+  if(!location.hash.startsWith("#/search")) cancelVoice106();
   if (!location.hash.startsWith("#/hifz")) hifzStop();
   if(!location.hash.startsWith("#/practice"))stopPractice105();
   if (LESSON_VOICE) LESSON_VOICE.pause();
@@ -7680,14 +7691,14 @@ async function quranGallery(parts) {
   after(() => {
     const inp = $("#q");
     inp.addEventListener("input", () => {
-      const v = norm(inp.value);
+      const v = smartNorm106(inp.value);
       let shown = 0;
-      $$(".person").forEach((p) => { const ok = !v || norm(p.dataset.name).includes(v); p.hidden = !ok; shown += ok; });
+      $$(".person").forEach((p) => { const ok = !v || smartNorm106(p.dataset.name).includes(v); p.hidden = !ok; shown += ok; });
       $("#none").hidden = shown > 0;
     });
   });
   return `${chips}
-  <div class="uq104-search-row"><label class="search">${ic("search")}<input id="q" type="search" placeholder="${g === "m" ? "ابحث باسم المبتهل" : "ابحث باسم القارئ"}" autocomplete="off"></label>
+  <div class="uq104-search-row"><label class="search">${ic("search")}<input id="q" type="search" placeholder="${g === "m" ? "ابحث باسم المبتهل" : "ابحث باسم القارئ"}" autocomplete="off"></label></div>
   <div class="gallery">${people.map((r) => `<a class="person" href="#/r/${r[0]}" data-name="${esc(r[1])}">${avatar(r[0], r[1])}<b>${esc(r[1])}</b><small>${r[3] > 1 ? `${n2a(r[3])} تسجيلات` : `${n2a(r[4])} ${g === "m" ? "ابتهال" : "سورة"}`}</small></a>`).join("")}</div>
   <div class="empty" id="none" hidden><b>مفيش نتيجة</b>جرّب تكتب جزء من الاسم بس.</div>`;
 }
@@ -10978,18 +10989,42 @@ function personalDialog(title, content, label, action) {
 
 function personalLists() { return S.playlists ||= []; }
 const BACKUP_KEYS=["fav","bookmarks","notes","hifzReview","playlists","listenHistory","readDays","khatma","dailyKhatma","familyKhatma","hifz","tasbih","page","readAt","riwaya"];
-function exportBackup() {
+async function exportBackup(encrypted=false) {
   const data=Object.fromEntries(BACKUP_KEYS.filter(k=>S[k]!==undefined).map(k=>[k,S[k]]));
   data.bookmarks=bookmarks(); data.playlists=personalLists();
   const payload={app:"UltraQuran",schema:1,exportedAt:new Date().toISOString(),theme:window.UQ_ROYAL?.currentTheme?.()||"royal",data};
-  const raw=JSON.stringify(payload,null,2);
+  let raw=JSON.stringify(payload,null,2);
+  if(encrypted){
+    const pass=$("#uq106-backup-pass")?.value||"";
+    if(pass.length<10)return toast("اكتب كلمة مرور لا تقل عن 10 أحرف.");
+    try{raw=JSON.stringify(await encryptBackup106(raw,pass));}
+    catch{return toast("تعذر تشفير النسخة على هذا الجهاز.");}
+  }
   if(raw.length>2000000) return toast("النسخة كبيرة؛ قلّل قوائم الاستماع أولاً");
   if(NATIVE && typeof NATIVE.backupSupported==="function") {
     try { if(window.prompt("uq-backup:save",raw)==="ok") return; } catch {}
     return toast("لم يتم حفظ النسخة الاحتياطية");
   }
   const blob=new Blob([raw],{type:"application/json"}),url=URL.createObjectURL(blob),a=document.createElement("a");
-  a.href=url;a.download="UltraQuran-Backup.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  a.href=url;a.download=encrypted?"UltraQuran-Encrypted-Backup.json":"UltraQuran-Backup.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+// Portable end-to-end encrypted backup, no cloud service or password persistence.
+const b64Backup106=bytes=>{let out="";for(let i=0;i<bytes.length;i+=16384)out+=String.fromCharCode(...bytes.subarray(i,i+16384));return btoa(out);};
+const unb64Backup106=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+async function backupKey106(password,salt){
+  const key=await crypto.subtle.importKey("raw",new TextEncoder().encode(password),"PBKDF2",false,["deriveKey"]);
+  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:310000,hash:"SHA-256"},key,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
+}
+async function encryptBackup106(raw,password){
+  const salt=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12));
+  const bytes=await crypto.subtle.encrypt({name:"AES-GCM",iv},await backupKey106(password,salt),new TextEncoder().encode(raw));
+  return {app:"UltraQuran",schema:106,encrypted:true,salt:b64Backup106(salt),iv:b64Backup106(iv),ciphertext:b64Backup106(new Uint8Array(bytes))};
+}
+async function decryptBackup106(obj,password){
+  if(obj?.app!=="UltraQuran"||obj.schema!==106||obj.encrypted!==true||typeof obj.ciphertext!=="string"||obj.ciphertext.length>4000000)throw Error("format");
+  const salt=unb64Backup106(obj.salt),iv=unb64Backup106(obj.iv);if(salt.length!==16||iv.length!==12||password.length<10)throw Error("password");
+  const bytes=await crypto.subtle.decrypt({name:"AES-GCM",iv},await backupKey106(password,salt),unb64Backup106(obj.ciphertext));
+  return JSON.parse(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
 }
 const plainObject=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
 const stringLimit=(v,n=200)=>typeof v==="string"?v.slice(0,n):"";
@@ -11316,17 +11351,20 @@ async function saved(parts) {
         if (!f) return;
         try {
           if(f.size>4000000) throw Error("size");
-          const parsed=JSON.parse(await f.text());
+          let parsed=JSON.parse(await f.text());
+          if(parsed.encrypted)parsed=await decryptBackup106(parsed,$("#uq106-backup-pass")?.value||"");
           mergeBackup(parsed,!!$("#uq-backup-theme")?.checked);
           toast("تم دمج النسخة مع محفوظاتك بدون حذف ✓");
           route();
         } catch {
-          toast("ملف النسخة الاحتياطية غير صالح");
+          toast("تعذر استرجاع النسخة؛ تحقق من الملف وكلمة المرور والمساحة المتاحة.");
+          inp.value="";
         }
       };
     });
     return nav + `<section class="shero uq-backup-card">
-      <h2>نسخ احتياطي واسترجاع</h2>
+      <h2>نسخ احتياطي ونقل بين الأجهزة</h2>
+      <label class="uq106-pass-label">كلمة مرور النسخة المشفرة (اختيارية، 10 أحرف على الأقل)<input type="password" id="uq106-backup-pass" autocomplete="off" maxlength="256"></label><button class="chip" type="button" data-act="exportEncrypted106">تصدير نسخة مشفرة</button><p class="note">انقل الملف المشفر إلى جهازك الآخر واستورده بنفس كلمة المرور. لا يتم رفعه لأي خادم. لا يمكن استعادة كلمة المرور المفقودة.</p>
       <p>احفظ علامات المصحف والمفضلة وقوايم الاستماع وتقدم القراءة. الاسترجاع يدمج البيانات ويحافظ على الموجودة. ملفات الصوت المحمّلة تظل على جهازها ولا تُصدّر هنا.</p>
       <div class="stats"><span><b>${n2a(counts.fav)}</b>مفضلة</span><span><b>${n2a(counts.marks)}</b>علامة</span><span><b>${n2a(counts.lists)}</b>قايمة</span><span><b>${n2a(counts.days)}</b>يوم قراءة</span></div>
       <div class="btn-row" style="justify-content:center;margin-top:16px">
@@ -11339,7 +11377,7 @@ async function saved(parts) {
   if (tab === "downloads") {
     after(()=>{updateDownloadUI();navigator.storage?.estimate?.().then(info=>{const el=$("#uq-storage-estimate");if(el&&Number.isFinite(info.quota)&&Number.isFinite(info.usage))el.textContent="المساحة المتبقية المتاحة للموقع تقريباً: "+sizeText(Math.max(0,info.quota-info.usage));}).catch(()=>{});});
     after(bindDownloadPrefs105);
-    return nav + downloadPrefsHTML105()+`<section class="uq104-storage"><b id="uq-download-usage"></b><p id="uq-storage-estimate" class="note"></p><button class="chip" data-act="retryAllDownloads">إعادة محاولة جميع التحميلات المتوقفة</button></section><ol id="download-status" class="list personal-jobs"></ol><p id="download-empty" class="note">مفيش تحميلات جارية أو محتاجة إعادة محاولة.</p><div class="btn-row"><a class="btn ghost" href="#/saved">افتح الملفات المحفوظة</a></div>`;
+    return nav + downloadPrefsHTML105()+`<section class="uq104-storage"><a class="chip" href="#/health">فحص سلامة الملفات وحماية التخزين</a><b id="uq-download-usage"></b><p id="uq-storage-estimate" class="note"></p><button class="chip" data-act="retryAllDownloads">إعادة محاولة جميع التحميلات المتوقفة</button></section><ol id="download-status" class="list personal-jobs"></ol><p id="download-empty" class="note">مفيش تحميلات جارية أو محتاجة إعادة محاولة.</p><div class="btn-row"><a class="btn ghost" href="#/saved">افتح الملفات المحفوظة</a></div>`;
   }
   const reader = parts[0] === "reader" ? parts[1] : "";
   const layout = reader ? "reader" : parts[0] === "files" ? "files" : "gallery";
@@ -11392,12 +11430,15 @@ async function saved(parts) {
 }
 
 /* ---------------- SEARCH ---------------- */
-let LIBINDEX = null;
+let LIBINDEX = null, LIBINDEX_PENDING = null;
 async function buildIndex() {
   if (LIBINDEX) return LIBINDEX;
+  if(LIBINDEX_PENDING)return LIBINDEX_PENDING;
+  LIBINDEX_PENDING=(async()=>{
   const secs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 15, 16, 17, 18, 23, 24, 25, 26, 27, 28, 29, 30, 33];
   const out = [];
-  const roots = await Promise.all(secs.map((s) => getJSON(`data/lib/${s}.json`).catch(() => null)));
+  const roots = []; // bound requests and avoid a startup burst
+  for(let i=0;i<secs.length;i+=5)roots.push(...await Promise.all(secs.slice(i,i+5).map(x=>getJSON(`data/lib/${x}.json`,4500).catch(()=>null))));
   roots.forEach((root, k) => {
     if (!root) return;
     const walk = (n, path) => {
@@ -11410,8 +11451,10 @@ async function buildIndex() {
     };
     walk(root, "");
   });
-  LIBINDEX = out;
+  if(roots.every(Boolean))LIBINDEX=out;
   return out;
+  })().finally(()=>{LIBINDEX_PENDING=null;});
+  return LIBINDEX_PENDING;
 }
 let QURAN = null;
 const qnorm = (t) => String(t || "").replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g, "")
@@ -11441,6 +11484,49 @@ function ayahHTML(r) {
     <span class="ayah-m">سورة ${esc(META.chapters[r[0] - 1])} · الآية ${n2a(r[1])} <i>صفحة ${n2a(r[2])} ${icSm("chev", 14).replace('class="icon"', 'class="icon flip"')}</i></span></a>`;
 }
 
+// V106: speech-friendly names, local catalogue first; no automatic fuzzy playback.
+function smartNorm106(v){
+  return qnorm(v).replace(/[ـ،؛؟!.,:()]/g," ").replace(/\s+/g," ").trim().split(" ").map(w=>w.replace(/^ال(?=.{2})/,"")).join(" ");
+}
+function smartIntent106(q){
+  const text=qnorm(q).replace(/[ـ،؛؟!.,:()]/g," ").replace(/\s+/g," ").trim();
+  const kind=/مجود/.test(text)?"mujawwad":/مرتل/.test(text)?"murattal":/معلم/.test(text)?"muallim":null;
+  const clean=text.replace(/(?:^|\s)(?:عايز|اريد|ممكن|لو سمحت|شغل|شغلي|اسمع|استمع|افتح|ابحث عن|بحث عن|بصوت|بصوت الشيخ|صوت|الشيخ|شيخ|القارئ|قارئ|سوره|سورة|المصحف|مصحف|المجود|مجود|المرتل|مرتل|المعلم|معلم)(?=\s|$)/g," ").replace(/\s+/g," ").trim();
+  let v=smartNorm106(clean||text);
+  let chapters=META.chapters.map((name,i)=>({name,i,n:smartNorm106(name)})).sort((a,b)=>b.n.length-a.n.length);
+  const match=(name,term)=>{const n=smartNorm106(name).replace(/\s+/g," ").replace(/عبد\s*(?:ال)?/g,"عبد");return !!term&&term.replace(/عبد\s*(?:ال)?/g,"عبد").split(/\s+/).every(w=>n.includes(w));};
+  const direct=RECITERS.filter(r=>match(r[1],v));
+  let surah=chapters.find(x=>v===x.n);
+  if(!surah&&(!direct.length||/(?:سوره|بصوت|صوت)\s/.test(text)))surah=chapters.find(x=>x.n.length>2&&(" "+v+" ").includes(" "+x.n+" "));
+  // Do not interpret a reader named محمد or إبراهيم as a surah unless requested.
+  let readerTerm=surah?v.replace(new RegExp("(^| )"+surah.n+"(?= |$)")," ").replace(/(^| )لل(?=.{3})/g,"$1").trim():v;
+  const people=readerTerm?RECITERS.filter(r=>match(r[1],readerTerm)).slice(0,24):[];
+  const surahs=surah?[[surah.name,surah.i]]:people.length?[]:META.chapters.map((n,i)=>[n,i]).filter(([n])=>match(n,v)).slice(0,6);
+  const quick=[["اذكار الصباح","#/lib/8"],["اذكار المساء","#/lib/8"],["شعراوي","#/lib/1"],["دوله التلاوه","#/tv"],["اذاعات","#/radio"],["محفوظاتي","#/saved"],["الصلاه","#/prayer"],["قبله","#/prayer/qibla"],["ختمه","#/khatma"]].filter(([n])=>smartNorm106(n)===v);
+  return {v,people,surahs,surah,kind,quick};
+}
+function localSearch106(intent){
+  const {people,surahs,quick}=intent;
+  return `${people.length?`<div class="sec-h"><h2>القراء والمشايخ</h2></div><div class="gallery">${people.map(r=>`<a class="person" href="#/r/${r[0]}">${avatar(r[0],r[1])}<b>${esc(r[1])}</b></a>`).join("")}</div>`:""}
+  ${surahs.length?`<div class="sec-h"><h2>السور في المصحف</h2></div><ul class="list">${surahs.map(([n,i])=>`<li><a class="row" href="#/mushaf/${META.spages[i]}"><span class="num">${n2a(i+1)}</span><span class="grow"><span class="t">سورة ${esc(n)}</span><span class="s">صفحة ${n2a(META.spages[i])}</span></span></a></li>`).join("")}</ul>`:""}
+  ${quick.length?`<div class="btn-row">${quick.map(([n,url])=>`<a class="btn" href="${url}">${esc(n)}</a>`).join("")}</div>`:""}`;
+}
+async function recordingSearch106(intent,el,alive){
+  if(!intent.people.length||(!intent.surah&&!intent.kind))return;
+  const hits=await Promise.all(intent.people.slice(0,3).map(async(r)=>{
+    try{
+      const d=await getJSON("data/r/"+r[0]+".json",4500);
+      return d.recs.filter(rec=>(!intent.kind||kindOf(rec)===intent.kind)&&(!intent.surah||rec.ch.includes(intent.surah.i+1)&&!rec.audioParts&&(!rec.urls||rec.siteAudio))).slice(0,6).flatMap(rec=>{
+        if(intent.surah){return recTracks(d,rec,portrait(d.id)).filter(t=>t.ch===intent.surah.i+1).map(t=>({t,rec,d}));}
+        return [{rec,d}];
+      });
+    }catch{return [];}
+  }));
+  if(!alive()||!el.isConnected)return;
+  const rows=hits.flat();
+  if(!rows.length){el.innerHTML='<p class="note">لم نجد تسجيلًا مطابقًا متاحًا الآن. يمكنك فتح صفحة القارئ.</p>';return;}
+  el.innerHTML='<div class="sec-h"><h2>تسجيلات مطابقة</h2></div><ul class="list">'+rows.map(({rec,d,t})=>t?`<li><button class="row" data-play="${reg([t])}:0"><span class="ic">${ic("play")}</span><span class="grow"><b>${esc(t.t)}</b><small>${esc(d.name)} · ${esc(recTitle(rec))}</small></span></button></li>`:`<li><a class="row" href="#/r/${d.id}/${encodeURIComponent(rec.id)}"><span class="grow"><b>${esc(recTitle(rec))}</b><small>${esc(d.name)}</small></span></a></li>`).join("")+'</ul>';
+}
 async function search(parts, qs) {
   const onlyQuran = qs.get("in") === "quran", onlyHadith = qs.get("in") === "hadith";
   setTop(onlyQuran ? "البحث في القرآن" : onlyHadith ? "البحث في الأحاديث" : "بحث");
@@ -11452,14 +11538,26 @@ async function search(parts, qs) {
     inp.value = q0;
     inp.focus();
     let t = 0;
-    inp.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => run(inp.value), 260); });
+    inp.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => {if(inp.isConnected)run(inp.value);}, 180); });
     if (q0) run(q0);
   });
-  async function run(q) {
+  async function run(q, deep=false) {
+    if(!location.hash.startsWith("#/search"))return;
     history.replaceState(history.state, "", `#/search?${onlyQuran ? "in=quran&" : onlyHadith ? "in=hadith&" : ""}q=${encodeURIComponent(q)}`);
     const v = norm(q), box = $("#res");
     if (qnorm(q).length < 2 && !(onlyHadith && /^[0-9٠-٩]+$/.test(q.trim()))) { box.innerHTML = `<p class="note">${hint}</p>`; return; }
-    box.innerHTML = `<p class="note">جاري البحث…</p>`;
+    const stamp=renderToken, alive=()=>stamp===renderToken&&box.isConnected&&$("#q")?.value===q;
+    const intent=!onlyQuran&&!onlyHadith?smartIntent106(q):null;
+    const local=intent?localSearch106(intent):"";
+    box.innerHTML = local+'<div id="uq106-recordings"></div><div id="uq106-extra"><p class="note" role="status">جاري البحث في باقي الأقسام…</p></div>';
+    const extra=$("#uq106-extra");
+    if(intent)recordingSearch106(intent,$("#uq106-recordings"),alive).catch(()=>{});
+    if(!deep&&intent&&(intent.people.length||intent.surahs.length||intent.quick.length)){
+      // Local matches never block on a complete library fetch. Explicit action for deeper search.
+      extra.innerHTML='<button type="button" class="chip" id="uq106-deep">ابحث أيضًا في الدروس والآيات والإذاعات</button>';
+      $("#uq106-deep").onclick=()=>{if(alive())run(q,true);};
+      return;
+    }
     if (onlyHadith) {
       let hits = [];
       try { hits = await hadithSearch(q); } catch { box.innerHTML = `<div class="empty"><b>البحث مشتغلش</b>غالباً النت فصل. جرّب تاني.</div>`; return; }
@@ -11473,30 +11571,33 @@ async function search(parts, qs) {
         : `<div class="empty"><b>مفيش أحاديث فيها «${esc(q)}»</b>جرّب كلمة واحدة، أو اكتبها من غير تشكيل.</div>`;
       return;
     }
-    let ay;
-    try { ay = await ayahSearch(q, onlyQuran ? 300 : 3); } catch { ay = { list: [], total: 0 }; }
+    let ay, ayUnavailable=false;
+    const pendingExtra=onlyQuran?null:Promise.all([getJSON("data/radios.json",4500).catch(()=>null),buildIndex().catch(()=>null)]);
+    try { ay = await ayahSearch(q, onlyQuran ? 300 : 3); } catch { ay = { list: [], total: 0 }; ayUnavailable=true; }
     if ($("#q")?.value !== q || !box?.isConnected) return;
     const ayHTML = ay.total ? `<div class="sec-h"><h2>في آيات القرآن</h2><span class="count">${n2a(ay.total)}</span></div>
       <div class="ayahs">${ay.list.map(ayahHTML).join("")}</div>
       ${!onlyQuran && ay.total > ay.list.length ? `<div class="btn-row"><a class="btn ghost" href="#/search?in=quran&q=${encodeURIComponent(q)}">كل الآيات · ${n2a(ay.total)}</a></div>` : ""}
       ${onlyQuran && ay.total > ay.list.length ? `<p class="note">ظاهر أول ${n2a(ay.list.length)} آية. زوّد كلمة عشان تضيّق البحث.</p>` : ""}` : "";
     if (onlyQuran) {
-      box.innerHTML = ayHTML || `<div class="empty"><b>مفيش آيات فيها «${esc(q)}»</b>جرّب كلمة واحدة، أو اكتبها من غير تشكيل.</div>`;
+      box.innerHTML = ayUnavailable?'<p class="note">نص الآيات غير متاح الآن. احفظ حزمة القرآن أو اتصل بالإنترنت.</p>':ayHTML || `<div class="empty"><b>مفيش آيات فيها «${esc(q)}»</b>جرّب كلمة واحدة، أو اكتبها من غير تشكيل.</div>`;
       return;
     }
-    const [rs,idx]=await Promise.all([getJSON("data/radios.json",4500).catch(()=>[]),buildIndex().catch(()=>[])]);
-    const people = RECITERS.filter((r) => norm(r[1]).includes(v)).slice(0, 24);
-    const surahs = META.chapters.map((n, i) => [n, i]).filter(([n]) => norm(n).includes(v)).slice(0, 6);
-    const radios = rs.filter((r) => norm(r[0]).includes(v)).slice(0, 10);
-    const libs = idx.filter((x) => x.n.includes(v)).slice(0, 80);
+    const [rs,idx]=await pendingExtra;
+    if(!alive())return;
+    const people=[],surahs=[];
+    const term=intent?.v||v;
+    const matches=n=>smartNorm106(n).includes(term)||norm(n).includes(v);
+    const radios = (rs||[]).filter((r) => matches(r[0])).slice(0, 10);
+    const libs = (idx||[]).filter((x) => matches(x.t)).slice(0, 80);
     const rT = radios.map((r) => ({ t: r[0], s: "إذاعة القرآن الكريم", d: "بث مباشر", u: r[1], live: true }));
     const RL = reg(rT);
     const lT = libs.filter((x) => x.audio).map((x) => ({ t: x.t, s: x.s, d: x.d, u: x.audio, v: x.v }));
     const LL = reg(lT);
     let j = 0;
     if ($("#q")?.value !== q || !box?.isConnected) return;
-    box.innerHTML = (people.length + surahs.length + radios.length + libs.length + ay.total) === 0
-      ? `<div class="empty"><b>مفيش نتايج لـ «${esc(q)}»</b>جرّب كلمة أقصر أو اسم من غير «الشيخ».</div>`
+    extra.innerHTML = (radios.length + libs.length + ay.total) === 0
+      ? `<div class="empty"><b>مفيش نتايج لـ «${esc(q)}»</b>جرّب كلمة أقصر أو ابحث في قسم محدد.</div>`
       : `${people.length ? `<div class="sec-h"><h2>القراء والمشايخ</h2></div><div class="gallery">${people.map((r) => `<a class="person" href="#/r/${r[0]}">${avatar(r[0], r[1])}<b>${esc(r[1])}</b></a>`).join("")}</div>` : ""}
         ${surahs.length ? `<div class="sec-h"><h2>السور في المصحف</h2></div><ul class="list">${surahs.map(([n, i]) => `<li><a class="row" href="#/mushaf/${META.spages[i]}"><span class="num">${n2a(i + 1)}</span><span class="grow"><span class="t">سورة ${esc(n)}</span><span class="s">صفحة ${n2a(META.spages[i])}</span></span></a></li>`).join("")}</ul>` : ""}
         ${ayHTML}
@@ -11505,13 +11606,14 @@ async function search(parts, qs) {
           if (x.audio) { const k = j++; return `<li><button class="row" data-play="${LL}:${k}" data-u="${esc(x.audio)}"><span class="num">${ic(x.v ? "video" : "play").replace('class="icon"', 'class="icon" style="width:16px;height:16px"')}</span><span class="grow"><span class="t">${esc(x.t)}</span><span class="s">${esc(x.s)}</span></span></button></li>`; }
           return `<li><a class="row folder" href="${x.path}"><span class="ic">${ic(x.folder ? "folder" : "text")}</span><span class="grow"><span class="t">${esc(x.t)}</span><span class="s">${esc(x.s)}</span></span></a></li>`;
         }).join("")}</ul>` : ""}`;
+    if(ayUnavailable||!rs||!LIBINDEX)extra.insertAdjacentHTML("beforeend",'<p class="note">بعض الفهارس لم تُحمَّل. النتائج المتوفرة معروضة؛ جرّب مرة أخرى عند اتصال أفضل.</p>');
     updatePlayerUI(false);
   }
   return `<div class="chips" role="group" aria-label="نطاق البحث">
       <a class="chip" href="#/search${q0 ? `?q=${encodeURIComponent(q0)}` : ""}" aria-pressed="${!onlyQuran && !onlyHadith}">كل الأقسام</a>
       <a class="chip" href="#/search?in=quran${q0 ? `&q=${encodeURIComponent(q0)}` : ""}" aria-pressed="${onlyQuran}">آيات القرآن</a>
       <a class="chip" href="#/search?in=hadith${q0 ? `&q=${encodeURIComponent(q0)}` : ""}" aria-pressed="${onlyHadith}">الأحاديث</a></div>
-    <label class="search">${ic("search")}<input id="q" type="search" placeholder="${onlyQuran ? "ابحث بكلمة من الآية" : onlyHadith ? "ابحث بكلمة من الحديث أو رقمه" : "ابحث في كل الأقسام"}" autocomplete="off" enterkeyhint="search"></label><button type="button" class="btn-icon uq104-voice" id="uq-voice-search" data-act="voiceSearch" aria-label="بحث بالصوت" aria-pressed="false" title="بحث بالصوت">${ic("mic")}</button></div><div id="res"><p class="note">${hint}</p></div>`;
+    <div class="uq104-search-row"><label class="search">${ic("search")}<input id="q" type="search" placeholder="${onlyQuran ? "ابحث بكلمة من الآية" : onlyHadith ? "ابحث بكلمة من الحديث أو رقمه" : "ابحث في كل الأقسام"}" autocomplete="off" enterkeyhint="search"></label><button type="button" class="btn-icon uq104-voice" id="uq-voice-search" data-act="voiceSearch" aria-label="بحث بالصوت" aria-pressed="false" title="بحث بالصوت">${ic("mic")}</button></div><p id="uq106-voice-status" class="note" role="status" aria-live="polite"></p><div id="res"><p class="note">${hint}</p></div>`;
 }
 
 /* ======================================================================
@@ -11558,6 +11660,12 @@ document.addEventListener("click", async (e) => {
     case "familyDone": {const p=S.familyKhatma,n=+el.dataset.part;if(p&&Number.isInteger(n)&&n>=1&&n<=30){p.done=p.done.includes(n)?p.done.filter(x=>x!==n):[...p.done,n];save(true);sessionStorage.setItem("keep-scroll","1");route();}break;}
     case "familyShare": if(S.familyKhatma){const p=cleanFamily(S.familyKhatma);shareLink("#/khatma/family?plan="+encodeURIComponent(JSON.stringify(p)),p.title);}break;
     case "voiceSearch": voiceSearch();break;
+    case "exportEncrypted106": await exportBackup(true);break;
+    case "remoteOutput106": {
+      if(!cur()) {toast("شغّل تلاوة أولاً، ثم اختر جهاز التشغيل.");break;}
+      try{if(typeof A.webkitShowPlaybackTargetPicker==="function"){A.webkitShowPlaybackTargetPicker();break;}if(A.remote?.prompt){await A.remote.prompt();break;}}catch{}
+      toast("اختيار جهاز خارجي غير متاح هنا. استخدم اختيار مخرج الصوت من النظام (بلوتوث أو AirPlay إن كان مدعوماً).",5000);break;
+    }
     case "shareClip": if(t)shareClip(t);break;
     case "highlightMode": S.highlightMode=S.highlightMode==="verse"?"word":"verse";save(true);markWord();el.textContent=S.highlightMode==="verse"?"تظليل الآية":"تظليل الكلمة";el.setAttribute("aria-pressed",String(S.highlightMode==="verse"));break;
     case "studyMore": {const box=$("#uq-study-more");if(!box)break;box.textContent="جاري جلب التفسير…";try{const m=await externalTafsirSurah("ar-tafsir-al-jalalayn",+el.dataset.s);if(box.isConnected)box.textContent=m.get(+el.dataset.a)||"غير متاح";}catch{if(box.isConnected)box.textContent="لم يتوفر التفسير الآن.";}break;}
@@ -12202,7 +12310,7 @@ function carPage(){
   after(updateCar);
   return `<section class="uq104-car"><span id="carArt" class="uq104-car-art">${ic("play")}</span><h2 id="carTitle">اختر تلاوة</h2><p id="carReader"></p><progress id="carProgress" max="100" value="0" aria-label="تقدّم التشغيل"></progress><p id="carTime"></p>
     <div class="uq104-car-controls"><button class="btn ghost" data-act="prev" aria-label="المقطع السابق">${ic("prev")}<span>السابق</span></button><button class="btn" data-act="carPlay" id="carPlay">${ic("play")} تشغيل</button><button class="btn ghost" data-act="next" aria-label="المقطع التالي">${ic("next")}<span>التالي</span></button></div>
-    <div class="uq104-car-links"><a class="btn ghost" href="#/saved">${ic("dl")} المحفوظات</a><a class="btn ghost" href="#/radio">${ic("radio")} الإذاعات</a><a class="btn ghost" href="#/saved/playlists">${ic("list")} قوايمي</a></div><p class="note">جهّز قائمة التشغيل قبل القيادة. استخدم أزرار السيارة أو اطلب من الراكب التحكم أثناء السير.</p></section>`;
+    <div class="btn-row"><button class="chip" data-act="remoteOutput106">اختيار جهاز تشغيل خارجي</button></div><div class="uq104-car-links"><a class="btn ghost" href="#/saved">${ic("dl")} المحفوظات</a><a class="btn ghost" href="#/radio">${ic("radio")} الإذاعات</a><a class="btn ghost" href="#/saved/playlists">${ic("list")} قوايمي</a></div><p class="note">جهّز قائمة التشغيل قبل القيادة. استخدم أزرار السيارة أو اطلب من الراكب التحكم أثناء السير.</p></section>`;
 }
 function updateCar(){
   const title=$("#carTitle");if(!title)return;
@@ -12231,10 +12339,10 @@ function familyPage(parts,qs){
       if(!names.length||names.length>30||names.some(x=>x.length>40))return toast("اكتب من اسم إلى 30 اسماً، كل اسم في سطر");
       if(plan&&!confirm("تبدأ ختمة عائلية جديدة؟ لن تتأثر ختمتك الشخصية."))return;
       S.familyKhatma=familyPlan(names,f.get("title"));save(true);location.hash="#/khatma/family";route();};
-    $("#uq-family-import")?.addEventListener("click",()=>{if(!preview)return;if(plan&&!confirm("استبدال الختمة العائلية الحالية بهذه الخطة؟"))return;S.familyKhatma=preview;save(true);location.hash="#/khatma/family";});
+    $("#uq-family-import")?.addEventListener("click",()=>{if(!preview)return;const same=plan&&plan.title===preview.title&&JSON.stringify(plan.names)===JSON.stringify(preview.names);if(plan&&!same&&!confirm("استبدال الختمة العائلية الحالية بهذه الخطة؟"))return;S.familyKhatma=same?{...plan,done:[...new Set([...plan.done,...preview.done])].sort((a,b)=>a-b)}:preview;save(true);location.hash="#/khatma/family";});
   });
   const rows=plan?familyAssignments(plan.names).map(({part,person})=>`<div class="setting uq104-family-row"><div class="grow"><b>الجزء ${n2a(part)} · ${esc(person)}</b><small>من صفحة ${n2a(META.jpages[part-1])}</small></div><a class="chip" href="#/mushaf/${META.jpages[part-1]}?riwaya=hafs">اقرأ</a><button class="chip" data-act="familyDone" data-part="${part}" aria-pressed="${plan.done.includes(part)}">${plan.done.includes(part)?"تمّ ✓":"لم يتمّ"}</button></div>`).join(""):"";
-  return khatmaNav(false, true)+`<section class="shero"><h2>${esc(plan?.title||"ختمة العائلة")}</h2><p>قسّم الثلاثين جزءًا بالتساوي على أفراد الأسرة. الإنجاز يُحفظ على جهازك؛ شارك الخطة أو التقدم كرابط، ولا توجد مزامنة لحظية.</p>${plan?`<progress class="uq104-progress" max="30" value="${plan.done.length}"></progress><b>${n2a(plan.done.length)} من 30 جزءًا</b><div class="btn-row"><button class="btn" data-act="familyShare">${ic("share")} مشاركة الخطة</button></div>`:""}</section>
+  return khatmaNav(false, true)+`<section class="shero"><h2>${esc(plan?.title||"ختمة العائلة")}</h2><p>قسّم الثلاثين جزءًا بالتساوي على أفراد الأسرة. الإنجاز يُحفظ على جهازك. شارك رابط التقدم مع الأسرة؛ استيراد نفس الخطة يدمج الإنجاز دون فقد الأجزاء السابقة. لا توجد مزامنة لحظية.</p>${plan?`<progress class="uq104-progress" max="30" value="${plan.done.length}"></progress><b>${n2a(plan.done.length)} من 30 جزءًا</b><div class="btn-row"><button class="btn" data-act="familyShare">${ic("share")} مشاركة الخطة</button></div>`:""}</section>
     ${preview?`<div class="setting"><span class="grow"><b>خطة واردة: ${esc(preview.title)}</b><small>${n2a(preview.names.length)} مشارك · ${n2a(preview.done.length)} جزء مكتمل</small></span><button class="btn" id="uq-family-import">استيراد</button></div>`:""}
     ${rows}<form id="uq-family-form" class="personal-form daily-setup"><h2>${plan?"خطة جديدة":"ابدأ ختمة عائلية"}</h2><label>اسم الختمة<input name="title" maxlength="80" value="ختمة العائلة" required></label><label>أسماء المشاركين (كل اسم في سطر)<textarea name="names" rows="4" maxlength="1250" placeholder="مثلاً: أحمد، محمد، مريم" required></textarea></label><button class="btn" type="submit">قسّم الأجزاء</button></form>`;
 }
@@ -12260,27 +12368,62 @@ async function tadabburPage(parts,qs){
     <article class="uq104-study"><h2>معنى الآية · التفسير الميسّر</h2><p>${esc(explain||"التفسير غير متاح الآن؛ أعد فتحه بالإنترنت.")}</p><button class="chip" data-act="studyMore" data-s="${s}" data-a="${a}">تفسير الجلالين · شرح إضافي</button><div id="uq-study-more"></div><button class="chip" data-act="studyNote" data-page="${row[2]}">أضف ملاحظة لدفتر تدبّري</button></article>`:'<p class="note">تعذّر جلب نص الآية حالياً. اتصل بالإنترنت وحاول مرة أخرى.</p>'}
     <div class="btn-row">${a>1?`<a class="btn ghost" href="${nav(s,a-1)}">الآية السابقة</a>`:s>1?`<a class="btn ghost" href="${nav(s-1,META.verses[s-2])}">الآية السابقة</a>`:""}${a<META.verses[s-1]?`<a class="btn" href="${nav(s,a+1)}">الآية التالية</a>`:s<114?`<a class="btn" href="${nav(s+1,1)}">الآية التالية</a>`:""}</div>`;
 }
-let voiceSession=null;
-function voiceResult(value){
-  if(!location.hash.startsWith("#/search")||!$("#q"))return;
-  const text=String(value||"").trim().slice(0,160);if(!text)return;
-  $("#q").value=text;$("#q").dispatchEvent(new Event("input",{bubbles:true}));
+let voiceSession=null, voiceTimer106=0, nativeVoice106=false, voiceInput106=null;
+function voiceStatus106(msg,active=false){
+  const el=$("#uq106-voice-status");if(el)el.textContent=msg;
+  $("#uq-voice-search")?.setAttribute("aria-pressed",String(active));
 }
-window.__uqVoiceResult=voiceResult;
+function cancelVoice106(){
+  clearTimeout(voiceTimer106);nativeVoice106=false;voiceInput106=null;
+  const rec=voiceSession;voiceSession=null;try{rec?.abort();}catch{}
+}
+function voiceResult(value){
+  if(!location.hash.startsWith("#/search")||!voiceInput106?.isConnected||$("#q")!==voiceInput106)return;
+  const text=String(value||"").trim().slice(0,160);
+  if(!text){voiceStatus106("لم يصل نص واضح. جرّب ثانية أو ميكروفون لوحة المفاتيح.");return;}
+  voiceInput106.value=text;voiceInput106.dispatchEvent(new Event("input",{bubbles:true}));
+  voiceStatus106("سمعت: "+text);
+}
+window.__uqVoiceResult=(value,error)=>{
+  if(!nativeVoice106)return;
+  nativeVoice106=false;clearTimeout(voiceTimer106);
+  if(error)voiceStatus106("لم يكتمل التعرف على الصوت. جرّب مرة أخرى أو استخدم ميكروفون لوحة المفاتيح.");
+  else voiceResult(value);
+  voiceInput106=null;
+};
 function voiceSearch(){
-  if(!$("#q"))return;
-  if(navigator.onLine===false)return toast("البحث الصوتي يحتاج اتصالاً في معظم الأجهزة.");
-  if(NATIVE?.voiceSearchSupported?.()){try{const accepted=window.prompt("uq-voice:search","");if(accepted==="ok")return;}catch{}}
+  const input=$("#q");if(!input)return;
+  if(voiceSession||nativeVoice106){cancelVoice106();voiceStatus106("تم إيقاف البحث الصوتي.");return;}
+  voiceInput106=input;
+  if(navigator.onLine===false){voiceStatus106("التعرف الصوتي قد يحتاج الإنترنت. يمكنك البحث كتابةً بدون نت.");return;}
+  if(NATIVE?.voiceSearchSupported?.()){
+    try{nativeVoice106=true;voiceStatus106("جارٍ الاستماع عبر خدمة التعرف على الصوت…",true);
+      const accepted=window.prompt("uq-voice:search","");
+      if(accepted==="ok"){voiceTimer106=setTimeout(()=>{nativeVoice106=false;voiceInput106=null;voiceStatus106("لم تصل نتيجة. جرّب ميكروفون لوحة المفاتيح.");},45000);return;}
+    }catch{}nativeVoice106=false;
+  }
   const Recognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!Recognition)return toast("البحث بالصوت غير مدعوم في هذا المتصفح؛ استخدم ميكروفون لوحة المفاتيح.");
-  if(voiceSession){voiceSession.stop();return;}
-  try{const rec=new Recognition();voiceSession=rec;rec.lang="ar-EG";rec.interimResults=false;rec.maxAlternatives=1;
-    const button=$("#uq-voice-search");button?.setAttribute("aria-pressed","true");
-    rec.onresult=e=>voiceResult(e.results?.[0]?.[0]?.transcript);
-    rec.onerror=()=>toast("تعذّر البحث بالصوت. تأكد من السماح باستخدام الميكروفون.");
-    rec.onend=()=>{voiceSession=null;button?.setAttribute("aria-pressed","false");};
-    rec.start();toast("اتكلم الآن باسم القارئ أو السورة");
-  }catch{voiceSession=null;toast("البحث الصوتي غير متاح الآن");}
+  if(!Recognition){voiceStatus106("المتصفح لا يدعم البحث الصوتي هنا. اضغط الميكروفون في لوحة المفاتيح وأملِ النص.");return;}
+  try{
+    const rec=new Recognition();voiceSession=rec;rec.lang="ar-EG";rec.interimResults=true;rec.maxAlternatives=3;rec.continuous=false;
+    let heard="",finalText="",failure="";
+    voiceStatus106("بانتظار الميكروفون…",true);
+    rec.onstart=()=>{if(voiceSession===rec)voiceStatus106("اتكلم الآن باسم القارئ أو السورة…",true);};
+    rec.onresult=e=>{
+      if(voiceSession!==rec)return;
+      heard=Array.from(e.results||[]).map(r=>r[0]?.transcript||"").join(" ").trim();
+      finalText=Array.from(e.results||[]).filter(r=>r.isFinal).map(r=>r[0]?.transcript||"").join(" ").trim();
+      if(heard)voiceStatus106("سمعت: "+heard,true);
+    };
+    rec.onnomatch=()=>{failure="لم أتعرف على الكلمات. كرّر اسم القارئ أو السورة.";};
+    rec.onerror=e=>{failure=({"not-allowed":"اسمح للمتصفح باستخدام الميكروفون.","service-not-allowed":"خدمة البحث الصوتي غير متاحة لهذا المتصفح.","audio-capture":"تعذر الوصول إلى الميكروفون.","network":"تعذر الاتصال بخدمة التعرف الصوتي.","no-speech":"لم يُسمع كلام واضح."})[e.error]||"تعذر التعرف على الصوت.";};
+    rec.onend=()=>{if(voiceSession!==rec)return;voiceSession=null;clearTimeout(voiceTimer106);
+      if(finalText||(!failure&&heard))voiceResult(finalText||heard);
+      else voiceStatus106((failure||"لم يصل نص واضح.")+" يمكنك استخدام ميكروفون لوحة المفاتيح.");
+      voiceInput106=null;};
+    rec.start();
+    voiceTimer106=setTimeout(()=>{if(voiceSession!==rec)return;try{rec.stop();}catch{};setTimeout(()=>{if(voiceSession===rec){cancelVoice106();voiceStatus106("انتهت مهلة الاستماع. جرّب مرة أخرى.");}},1200);},15000);
+  }catch{cancelVoice106();voiceStatus106("تعذر تشغيل البحث الصوتي. استخدم ميكروفون لوحة المفاتيح.");}
 }
 function shareTrackParams(t){
   const qs=new URLSearchParams();
@@ -12426,6 +12569,11 @@ function health105(){
     const bind=(id,k)=>{$(id).checked=!!S[k];$(id).onchange=e=>{S[k]=e.target.checked;save(true);};};
     bind("#uq105-lite","lowData");bind("#uq105-alts","autoAlternative");
     const report=$("#uq105-health-result");
+    const storage=$("#uq106-storage-details");
+    if(storage)navigator.storage?.estimate?.().then(x=>{if(storage.isConnected&&Number.isFinite(x.quota)&&Number.isFinite(x.usage))storage.textContent="مساحة الموقع: "+sizeText(x.usage)+" مستخدمة · "+sizeText(Math.max(0,x.quota-x.usage))+" متاحة تقريباً.";}).catch(()=>{});
+    if(saveFailure106)report.textContent="تعذر حفظ بعض الإعدادات الجديدة. خذ نسخة احتياطية.";
+    const update=$("#uq106-update-state");
+    if(update&&navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(reg=>{if(update.isConnected)update.textContent=reg?.waiting?"تحديث جاهز. أغلق كل نوافذ التطبيق وافتحه بعد انتهاء التحميلات.":"الإصدار الحالي V106 · التحديثات تُطبّق عند إغلاق النوافذ القديمة.";}).catch(()=>{});
     $("#uq105-check").onclick=async()=>{
       const btn=$("#uq105-check");btn.disabled=true;report.textContent="جاري فحص فهرس الملفات ثم محتواها…";
       try{const result=await verifySaved105((ok,bad,unknown,total)=>{report.textContent="فُحص "+n2a(ok+bad+unknown)+" / "+n2a(total);});
@@ -12439,12 +12587,12 @@ function health105(){
       try{await refreshOfflineTracks(true);await prepareOfflineWorker();const reg=await navigator.serviceWorker?.getRegistration();await reg?.update();report.textContent="تم تجديد الفهرس وطلب تحديث التطبيق. افتحه مجدداً عند انتهاء التحميلات. لم تُمسح البيانات.";}catch{report.textContent="تعذر طلب التحديث الآن. البيانات لم تتغير.";}
     };
     $("#uq105-report").onclick=()=>{
-      const data="UltraQuran Web V105 • "+(NATIVE?"Android "+String(NATIVE.version?.()||""):"Web")+" • "+(navigator.onLine?"online":"offline")+" • saved="+offlineTracks.size;
+      const data="UltraQuran Web V106 • "+(NATIVE?"Android "+String(NATIVE.version?.()||""):"Web")+" • "+(navigator.onLine?"online":"offline")+" • saved="+offlineTracks.size;
       const url="https://github.com/K3bOra/UltraQuran/issues/new?title="+encodeURIComponent("مشكلة في ألترا قرآن")+"&body="+encodeURIComponent(data+"\n\nوصف المشكلة:\n");
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V106</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},

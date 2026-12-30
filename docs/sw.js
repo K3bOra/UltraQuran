@@ -1,8 +1,8 @@
 /* Ultra Quran service worker: app shell offline, data refreshed in the background,
    Mushaf pages and fonts cached after first view. Audio is not intercepted
    (offline audio is read from the "uq-audio" cache by the page itself). */
-importScripts("offline-audio.js?v=105");
-const VERSION = "uq-shell-105";
+importScripts("offline-audio.js?v=106");
+const VERSION = "uq-shell-106";
 // V87 carries CSS, boot catalogue and application code inside index.html.
 const SHELL = ["index.html"];
 const OPTIONAL_SHELL = [
