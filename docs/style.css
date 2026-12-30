@@ -4999,3 +4999,11 @@ body.uq-senior #tabs a{font-size:.87rem}
 .uq105-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
 .uq105-metrics div{text-align:center;padding:10px 4px;border:1px solid var(--line,rgba(150,150,150,.25));border-radius:12px}
 .uq105-metrics b,.uq105-metrics small{display:block}.uq105-metrics b{font-size:1.4rem}
+
+/* V106 — theme-safe search and portable backups. */
+#uq106-voice-status:empty{display:none}
+#uq106-voice-status{color:var(--ink);overflow-wrap:anywhere;line-height:1.65}
+#uq-voice-search[aria-pressed="true"]{outline:2px solid var(--gold,#c9a96c);outline-offset:2px}
+#uq106-extra,#uq106-recordings{min-width:0}
+.uq106-pass-label{display:grid;gap:8px;text-align:start;margin:16px 0 10px;color:var(--ink)}
+.uq106-pass-label input{width:100%;min-width:0;padding:12px;border:1px solid var(--line,#bfa36e);border-radius:12px;background:var(--card,var(--bg,#fff));color:var(--ink);font:inherit}

@@ -124,7 +124,7 @@ public class MainActivity extends Activity {
                         Intent speech=new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL,android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                             .putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE,"ar-EG")
-                            .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS,1)
+                            .putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS,3)
                             .putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT,"ابحث عن قارئ أو سورة");
                         startActivityForResult(speech,REQ_VOICE_SEARCH);result.confirm("ok");
                     }catch(Exception e){result.cancel();}
@@ -252,15 +252,17 @@ public class MainActivity extends Activity {
     @Override protected void onActivityResult(int requestCode,int resultCode,Intent data){
         super.onActivityResult(requestCode,resultCode,data);
         if(requestCode==REQ_VOICE_SEARCH){
-            if(resultCode==RESULT_OK&&data!=null&&web!=null){
+            if(web==null)return;
+            String url=web.getUrl();
+            if(url==null||!OfflineDownloads.isWebsite(Uri.parse(url)))return;
+            String text="";
+            if(resultCode==RESULT_OK&&data!=null){
                 java.util.ArrayList<String> results=data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
-                String url=web.getUrl();
-                if(results!=null&&!results.isEmpty()&&url!=null&&OfflineDownloads.isWebsite(Uri.parse(url))){
-                    String text=results.get(0);
-                    if(text!=null){text=text.substring(0,Math.min(160,text.length()));
-                        web.evaluateJavascript("window.__uqVoiceResult&&window.__uqVoiceResult("+Bridge.quote(text)+")",null);}
-                }
+                if(results!=null)for(String value:results){if(value!=null&&!value.trim().isEmpty()){text=value.trim();break;}}
             }
+            text=text.substring(0,Math.min(160,text.length()));
+            String error=text.isEmpty()?"empty-or-cancelled":"";
+            web.evaluateJavascript("window.__uqVoiceResult&&window.__uqVoiceResult("+Bridge.quote(text)+","+Bridge.quote(error)+")",null);
             return;
         }
         if(requestCode==REQ_BACKUP_IMPORT){
