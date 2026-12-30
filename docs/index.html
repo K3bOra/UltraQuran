@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="121">
+<html lang="ar" dir="rtl" data-build="122">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -6903,16 +6903,6 @@ html[data-theme="light"] .uq-memorial-v120 {
   opacity:1;
   z-index:-1;
 }
-.uq-memorial-v120::after {
-  inset:6px;
-  border-radius:19px;
-  background:
-    url("img/lattice.svg") left top/54px 54px no-repeat,
-    url("img/lattice.svg") right bottom/54px 54px no-repeat;
-  opacity:.30;
-  z-index:-1;
-}
-html[data-theme="light"] .uq-memorial-v120::after {opacity:.22;}
 .uq-memorial-v120 .uq-dedication-main {
   display:grid;
   grid-template-columns:minmax(0,35%) minmax(0,1fr);
@@ -7094,15 +7084,6 @@ html[data-theme] .uq-dedication-card.uq-memorial-v120 {
   border-radius:19px;
   border:1px solid var(--mem-inner);
 }
-.uq-memorial-v120::after {
-  inset:6px;
-  border-radius:18px;
-  background:
-    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%23dbb67a%22%20stroke-width%3D%22.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M1%2030V27A26%2026%200%200%201%2027%201h3M5%2031V28A23%2023%200%200%201%2028%205h3M1%2034l9-9%207%207V19l12-2-7-7%209-9M9%2023V15l8%202%201-8%209%201M6%2029l9-9%207%207-9%209M12%2012l13%2013%209-9M19%204l6%206-6%206-6-6zM4%2019l6-6%206%206-6%206zM16%2033l8-8%208%208M25%2017l8-8%208%208%22%2F%3E%0A%3Cpath%20d%3D%22M1%2038l12-12M38%201L26%2013M3%2013c3-4%206-7%2010-10M14%202l7%207M2%2014l7%207M10%2031l4%204M31%2010l4%204%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") left top/44px 44px no-repeat,
-    url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2048%2048%22%3E%3Cg%20transform%3D%22translate%2848%2048%29%20rotate%28180%29%22%20fill%3D%22none%22%20stroke%3D%22%23dbb67a%22%20stroke-width%3D%22.8%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M1%2030V27A26%2026%200%200%201%2027%201h3M5%2031V28A23%2023%200%200%201%2028%205h3M1%2034l9-9%207%207V19l12-2-7-7%209-9M9%2023V15l8%202%201-8%209%201M6%2029l9-9%207%207-9%209M12%2012l13%2013%209-9M19%204l6%206-6%206-6-6zM4%2019l6-6%206%206-6%206zM16%2033l8-8%208%208M25%2017l8-8%208%208%22%2F%3E%0A%3Cpath%20d%3D%22M1%2038l12-12M38%201L26%2013M3%2013c3-4%206-7%2010-10M14%202l7%207M2%2014l7%207M10%2031l4%204M31%2010l4%204%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") right bottom/44px 44px no-repeat;
-  opacity:.78;
-}
-html[data-theme="light"] .uq-memorial-v120::after {opacity:.72;}
 /* The portrait is the original photo: closer framing without altering the source. */
 .uq-memorial-v120 .uq-dedication-main {
   grid-template-columns:minmax(0,34%) minmax(0,1fr);
@@ -7184,8 +7165,15 @@ html[data-theme="royal"] .uq-memorial-v120 .uq-dedication-player {
   .uq-memorial-v120 .uq-dedication-main {grid-template-columns:minmax(0,34%) minmax(0,1fr);gap:9px;}
   .uq-memorial-v120 .uq-dedication-copy>b {font-size:26px;}
   .uq-memorial-v120 .uq-dedication-portrait {border-radius:12px;}
-  .uq-memorial-v120::after {background-size:35px 35px;}
   html[data-theme] .uq-memorial-v120 .uq-dedication-player {padding:8px;gap:6px;}
+}
+
+/* V122 — clean royal frame: no corner artwork in any of the three themes. */
+html[data-theme] .uq-dedication-card.uq-memorial-v120::after,
+.uq-dedication-card.uq-memorial-v120::after {
+  content:none!important;
+  display:none!important;
+  background:none!important;
 }
 
 </style>
