@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="109">
+<html lang="ar" dir="rtl" data-build="110">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -5116,6 +5116,526 @@ html[data-theme] footer.credit::before,html[data-theme] footer.credit::after {di
   }
 }
 
+
+/* =====================================================================
+   ROYAL V110 (built on V109) — ILLUMINATED 24K SURAH CARDS & LIST TOGGLE
+   ===================================================================== */
+.uq-tracks-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 12px;
+}
+.uq-tracks-search { flex: 1; min-width: 0; margin: 0 !important; }
+.uq-tracks-search input { min-width: 0; }
+.uq-tracks-count {
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(240, 211, 140, 0.78);
+  letter-spacing: 0.2px;
+}
+.uq-view-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 14px;
+  background: rgba(16, 15, 18, 0.74);
+  border: 1px solid rgba(240, 211, 140, 0.2);
+  flex-shrink: 0;
+}
+.uq-view-toggle button {
+  width: 44px;
+  height: 44px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(247, 242, 231, 0.80);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+.uq-view-toggle button.on {
+  background: linear-gradient(145deg, rgba(240, 211, 140, 0.26), rgba(143, 100, 30, 0.16));
+  border-color: rgba(240, 211, 140, 0.5);
+  color: #fceec7;
+  box-shadow: inset 0 1px 0 rgba(255, 249, 232, 0.24);
+}
+html[data-theme="light"] .uq-view-toggle {
+  background: rgba(255, 255, 255, 0.88);
+  border-color: rgba(154, 118, 52, 0.24);
+}
+html[data-theme="light"] .uq-view-toggle button { color: #62533c; }
+html[data-theme="light"] .uq-view-toggle button.on {
+  background: rgba(184, 138, 52, 0.16);
+  border-color: rgba(154, 118, 52, 0.45);
+  color: #6f4e14;
+}
+html[data-theme="light"] .uq-tracks-count { color: #7a581c; }
+
+/* Spacious 2-Column Royal Grid on Mobile */
+.scard-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 11px !important;
+  margin-top: 6px !important;
+}
+@media (min-width: 640px) {
+  .scard-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 13px !important; }
+}
+@media (min-width: 1024px) {
+  .scard-grid { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)) !important; gap: 14px !important; }
+}
+
+/* Royal Card Shell */
+.scard.royal-v110 {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 22px !important;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 158px;
+  border: 1px solid rgba(240, 211, 140, 0.19) !important;
+  background:
+    linear-gradient(155deg, rgba(255, 244, 214, 0.068) 0%, rgba(19, 17, 15, 0.82) 42%, rgba(9, 9, 12, 0.95) 100%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 249, 232, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.45),
+    0 5px 12px rgba(0, 0, 0, 0.29) !important;
+  transition: transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.26s ease;
+}
+/* Simulated glass uses a gradient, not 114 independently blurred surfaces. */
+.scard.royal-v110 { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+.scard-grid > li { min-width: 0; }
+.scard.royal-v110::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important;
+  bottom: auto !important;
+  left: 14% !important;
+  right: 14% !important;
+  inset-inline-end: 14% !important;
+  width: auto !important;
+  height: 1px !important;
+  opacity: 1 !important;
+  z-index: 2 !important;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 210, 0.52), transparent) !important;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  html[data-theme] .scard.royal-v110:hover {
+    box-shadow: inset 0 1px 0 rgba(255,249,232,.16), 0 5px 12px rgba(0,0,0,.29) !important;
+    border-color: rgba(240, 211, 140, 0.42) !important;
+    transform: translateY(-2px);
+  }
+}
+.scard.royal-v110:active { transform: scale(0.975); }
+
+/* Filigree Corners */
+.scard-filigree {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  pointer-events: none;
+  opacity: 0.42;
+  z-index: 2;
+  transition: opacity 0.25s ease;
+}
+.scard-filigree.tr {
+  top: 6px;
+  right: 6px;
+  border-top: 1.25px solid #f0d38c;
+  border-right: 1.25px solid #f0d38c;
+  border-top-right-radius: 7px;
+}
+.scard-filigree.bl {
+  bottom: 6px;
+  left: 6px;
+  border-bottom: 1.25px solid #f0d38c;
+  border-left: 1.25px solid #f0d38c;
+  border-bottom-left-radius: 7px;
+}
+.scard.royal-v110.now .scard-filigree { opacity: 0.92; }
+
+/* Calligraphic Translucent Watermark */
+.scard-wm {
+  position: absolute;
+  inset-inline-end: 12px;
+  bottom: 30px;
+  font-family: "Amiri Quran", "Amiri", "Traditional Arabic", var(--ui);
+  font-size: 54px;
+  font-weight: 700;
+  line-height: 1;
+  color: rgba(240, 211, 140, 0.055);
+  pointer-events: none;
+  user-select: none;
+  z-index: 0;
+  transition: color 0.28s ease;
+}
+.scard.royal-v110.now .scard-wm { color: rgba(247, 224, 162, 0.11); }
+
+/* Inner Layout */
+.scard.royal-v110 .scard-main {
+  position: relative;
+  z-index: 1;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  justify-content: space-between !important;
+  text-align: right !important;
+  gap: 8px !important;
+  width: 100%;
+  height: auto !important;
+  min-width: 0;
+  flex: 1 1 auto;
+  padding: 13px 12px 8px !important;
+}
+.scard-top {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-height: 34px;
+}
+.scard.royal-v110 .scard-num {
+  position: relative !important;
+  width: 34px !important;
+  height: 34px !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: rgba(240, 211, 140, 0.54) !important;
+  display: grid !important;
+  place-items: center !important;
+  flex-shrink: 0;
+}
+.scard-rub-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+}
+.scard-num-txt {
+  position: relative;
+  z-index: 1;
+  font-family: "Amiri Quran", "Amiri", "Traditional Arabic", var(--ui);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: #fceec7;
+  padding-top: 1px;
+}
+.scard.royal-v110.now .scard-num { color: rgba(255, 243, 205, 0.92) !important; }
+.scard.royal-v110.now .scard-num-txt {
+  color: #fffaf0;
+  text-shadow: 0 0 10px rgba(247, 224, 162, 0.65);
+}
+
+/* Typography */
+.scard-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 2px 0 4px;
+}
+.scard-kicker {
+  font-size: 12px;
+  font-weight: 600;
+  color: #dfbf84;
+  line-height: 1.1;
+}
+.scard.royal-v110 .scard-t {
+  font-family: "Amiri Quran", "Amiri", "Traditional Arabic", var(--ui) !important;
+  font-size: 25px !important;
+  font-weight: 700 !important;
+  line-height: 1.18 !important;
+  background: linear-gradient(180deg, #fffdf7 0%, #f1e7d0 78%, #d9c28c 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  text-align: right;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.scard.royal-v110.now .scard-t {
+  background: linear-gradient(180deg, #fffaf0 0%, #f5da98 65%, #cfa042 100%) !important;
+  -webkit-background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  filter: drop-shadow(0 2px 10px rgba(223, 183, 96, 0.24));
+}
+.scard.royal-v110 .scard-s {
+  display: block !important;
+  overflow-wrap: anywhere;
+  font-size: 12px !important;
+  color: #c9c0ae !important;
+  line-height: 1.35 !important;
+  margin-top: 2px;
+}
+.scard-dot { color: rgba(223, 183, 96, 0.56); font-size: 7px; }
+
+/* Footer: pill-free duration + frosted jewel play orb */
+.scard.royal-v110 .scard-foot {
+  margin-top: auto !important;
+  padding-top: 9px !important;
+  border-top: 1px solid rgba(240, 211, 140, 0.11);
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  width: 100%;
+}
+.scard.royal-v110.now .scard-foot { border-top-color: rgba(240, 211, 140, 0.28); }
+.scard.royal-v110 .scard-dur {
+  padding: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border: none !important;
+  border-radius: 0 !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: rgba(247, 242, 231, 0.68) !important;
+  font-variant-numeric: tabular-nums;
+  direction: ltr;
+}
+.scard.royal-v110.now .scard-dur { color: #fceec7 !important; }
+
+.scard.royal-v110 .scard-play {
+  width: 40px !important;
+  height: 40px !important;
+  border-radius: 50% !important;
+  background: radial-gradient(circle at 35% 25%, rgba(255, 245, 214, 0.16), rgba(18, 16, 13, 0.90) 75%) !important;
+  color: #fceec7 !important;
+  border: 1px solid rgba(240, 211, 140, 0.34) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 249, 232, 0.22), 0 4px 12px rgba(0, 0, 0, 0.45) !important;
+  transition: border-color 0.24s ease, box-shadow 0.24s ease, background 0.24s ease;
+}
+@media (hover: hover) {
+  .scard.royal-v110:hover .scard-play {
+    border-color: rgba(247, 224, 162, 0.66) !important;
+    box-shadow: 0 0 14px rgba(223, 183, 96, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.3) !important;
+  }
+}
+.scard.royal-v110.now .scard-play {
+  background: linear-gradient(145deg, #fff1c9 0%, #e4be67 48%, #b28029 100%) !important;
+  color: #161006 !important;
+  border-color: rgba(255, 249, 232, 0.85) !important;
+  box-shadow: 0 0 0 3px rgba(223, 183, 96, 0.20), 0 6px 20px rgba(207, 163, 77, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+}
+
+html[data-theme] .scard.royal-v110.now {
+  background:
+    radial-gradient(ellipse 95% 75% at 80% 0%, rgba(223, 183, 96, 0.22) 0%, transparent 62%),
+    linear-gradient(155deg, rgba(46, 35, 18, 0.92) 0%, rgba(18, 15, 12, 0.94) 55%, rgba(9, 9, 12, 0.98) 100%) !important;
+  border-color: rgba(247, 224, 162, 0.62) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 249, 232, 0.34),
+    inset 0 0 28px rgba(223, 183, 96, 0.12),
+    0 5px 14px rgba(207, 163, 77, 0.16),
+    0 4px 10px rgba(0, 0, 0, 0.30) !important;
+}
+
+.scard-progress {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2.5px;
+  background: rgba(240, 211, 140, 0.12);
+  overflow: hidden;
+  z-index: 3;
+  pointer-events: none;
+}
+/* Actual position, updated by the media element. No simulated animation. */
+.scard.royal-v110.now.has-progress .scard-progress { display: block; }
+.scard-progress span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: linear-gradient(90deg, #b8872f, #fce6a8);
+  transform-origin: right center;
+  transform: scaleX(0);
+  animation: none;
+}
+.scard.royal-v110.now .scard-play { animation: none !important; }
+.scard.royal-v110.is-playing .scard-play { border-color: #fff1c9 !important; }
+
+/* The action strip is in normal flow, outside the play button. No overlapping
+   touch targets when a recording also has a text link or a download badge. */
+.scard.royal-v110 .scard-tools {
+  position: static !important;
+  display: flex;
+  flex-direction: row !important;
+  flex-wrap: wrap;
+  justify-content: space-evenly;
+  align-items: center;
+  gap: 0 !important;
+  padding: 2px 1px;
+  margin: 0 5px;
+  border-top: 1px solid rgba(240, 211, 140, 0.12);
+  flex-shrink: 0;
+}
+.scard.royal-v110 .scard-tools > *,
+.scard.royal-v110 .scard-tools > .direct-download {
+  position: static !important;
+  transform: none !important;
+  width: 44px !important;
+  min-width: 44px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  display: grid !important;
+  place-items: center !important;
+  background: transparent !important;
+  color: #d2c5ae !important;
+  border: none !important;
+  border-radius: 12px !important;
+  flex-shrink: 0;
+}
+.scard.royal-v110 .scard-tools .icon { width: 18px; height: 18px; }
+.scard.royal-v110 .scard-tools .on { color: #f0d38c !important; }
+.scard.royal-v110 .direct-download[data-state="saved"] {
+  color: #9ce7ba !important;
+  background: rgba(108, 198, 145, 0.10) !important;
+  opacity: 1 !important;
+}
+.scard.royal-v110 .direct-download[data-state="busy"] { color: #e4bf75 !important; opacity: 1 !important; }
+.scard.royal-v110:has(.direct-download[data-state="saved"]) .download-badge { color: #9ce7ba; }
+.scard.royal-v110 .download-badge { font-size: 12px; text-align: center; padding: 2px 8px 7px; }
+.scard.royal-v110 .download-pick:not([hidden]) { display: flex; margin-inline: 5px; }
+.scard.royal-v110 .scard-main:focus-visible,
+.scard.royal-v110 .scard-tools > *:focus-visible,
+.uq-view-toggle button:focus-visible { outline: 2px solid var(--theme-gold); outline-offset: -3px; }
+
+/* Horizontal List Mode (.scard-grid.is-list) */
+.scard-grid.is-list {
+  grid-template-columns: 1fr !important;
+  gap: 9px !important;
+}
+.scard-grid.is-list .scard.royal-v110 {
+  min-height: 0 !important;
+  border-radius: 20px !important;
+}
+.scard-grid.is-list .scard-filigree,
+.scard-grid.is-list .scard-wm,
+.scard-grid.is-list .scard-kicker { display: none !important; }
+.scard-grid.is-list .scard.royal-v110 .scard-main {
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  padding: 11px 13px !important;
+  gap: 11px !important;
+}
+.scard-grid.is-list .scard-body { flex: 1; min-width: 0; margin: 0 !important; }
+.scard-grid.is-list .scard.royal-v110 .scard-t {
+  font-size: 21px !important;
+  -webkit-line-clamp: 1 !important;
+}
+.scard-grid.is-list .scard.royal-v110 .scard-foot {
+  width: auto !important;
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+  border-top: none !important;
+  gap: 10px !important;
+  padding-inline-end: 0;
+  flex-shrink: 0;
+}
+/* On narrow screens the action row stays below the title. On wider screens 
+   the list uses a true compact horizontal layout with the same 44px targets. */
+.scard-grid.is-list .scard.royal-v110 .scard-tools { justify-content: flex-end; }
+@media (min-width: 640px) {
+  .scard-grid.is-list .scard.royal-v110 {
+    display: grid; grid-template-columns: minmax(0,1fr) auto;
+    align-items: center;
+  }
+  .scard-grid.is-list .scard.royal-v110 .scard-tools {
+    margin: 0 5px; border-top: 0; border-inline-start: 1px solid rgba(240,211,140,.12);
+    flex-wrap: nowrap;
+  }
+  .scard-grid.is-list .scard.royal-v110 .download-badge,
+  .scard-grid.is-list .scard.royal-v110 .download-pick { grid-column: 1 / -1; }
+}
+/* Light & Emerald Theme Adaptations (Accessible Contrast) */
+html[data-theme="light"] .scard.royal-v110 {
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.96), rgba(246, 240, 228, 0.94)) !important;
+  border-color: rgba(154, 118, 52, 0.28) !important;
+  box-shadow: 0 4px 12px rgba(24, 18, 8, 0.08), inset 0 1px 0 #fff !important;
+}
+@media (hover: hover) {
+  html[data-theme="light"] .scard.royal-v110:hover { box-shadow: 0 5px 12px rgba(24,18,8,.12), inset 0 1px 0 #fff !important; }
+}
+html[data-theme="light"] .scard.royal-v110 .scard-t {
+  background: none !important;
+  -webkit-text-fill-color: #1f1910 !important;
+  color: #1f1910 !important;
+}
+html[data-theme="light"] .scard.royal-v110 .scard-s,
+html[data-theme="light"] .scard.royal-v110 .scard-dur { color: #5c503d !important; }
+html[data-theme="light"] .scard.royal-v110 .scard-num-txt { color: #6f4e14 !important; }
+html[data-theme="light"] .scard.royal-v110 .scard-num { color: rgba(154, 118, 52, 0.72) !important; }
+html[data-theme="light"] .scard.royal-v110 .scard-play {
+  background: rgba(184, 138, 52, 0.14) !important;
+  color: #6f4e14 !important;
+  border-color: rgba(154, 118, 52, 0.4) !important;
+}
+html[data-theme="light"] .scard.royal-v110 .scard-tools > *,
+html[data-theme="light"] .scard.royal-v110 .scard-tools > .direct-download { color: #62533c !important; }
+html[data-theme="light"] .scard.royal-v110 .scard-tools .on { color: #885b13 !important; }
+html[data-theme="light"] .scard.royal-v110 .direct-download[data-state="saved"] {
+  color: #246747 !important; background: #e2f0e5 !important;
+}
+html[data-theme="light"] .scard.royal-v110 .direct-download[data-state="busy"] { color: #80530e !important; }
+html[data-theme="light"] .scard.royal-v110:has(.direct-download[data-state="saved"]) .download-badge { color: #246747 !important; }
+html[data-theme="light"] .scard.royal-v110 .scard-kicker { color: #79551b; }
+html[data-theme="light"] .scard.royal-v110 .scard-dot { color: #946e2d; }
+html[data-theme="light"] .scard.royal-v110 .scard-tools { border-color: rgba(154,118,52,.20); }
+html[data-theme="light"] .scard.royal-v110.now {
+  background: linear-gradient(145deg,#fffaf0,#efdfb8) !important;
+  border-color: #ae8136 !important;
+  box-shadow: inset 0 1px 0 #fff, 0 4px 12px rgba(24,18,8,.10) !important;
+}
+html[data-theme="light"] .scard.royal-v110.now .scard-play {
+  background: linear-gradient(145deg,#fff2ce,#d6ac58) !important;
+  color: #31210d !important;
+  border-color: #b08434 !important;
+  box-shadow: inset 0 1px 0 #fff,0 3px 8px #aa803c33 !important;
+}
+html[data-theme="light"] .scard.royal-v110.now .scard-num-txt { text-shadow: none; }
+html[data-theme="light"] .scard.royal-v110 .scard-wm { color: rgba(154, 118, 52, 0.08); }
+
+html[data-theme="emerald"] .scard.royal-v110 {
+  background: linear-gradient(155deg, rgba(16, 46, 38, 0.78), rgba(7, 22, 18, 0.92)) !important;
+  border-color: rgba(217, 179, 108, 0.24) !important;
+}
+html[data-theme="emerald"] .scard.royal-v110.now {
+  background:
+    radial-gradient(ellipse 95% 75% at 80% 0%, rgba(223, 183, 96, 0.20) 0%, transparent 62%),
+    linear-gradient(155deg, rgba(22, 58, 46, 0.94), rgba(8, 24, 19, 0.97)) !important;
+}
+@media (max-width: 390px) {
+  .scard.royal-v110 .scard-t { font-size: 22px !important; }
+  .scard-grid.is-list .scard.royal-v110 .scard-t { font-size: 19px !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .scard.royal-v110, .scard.royal-v110 .scard-play { transition: none !important; transform: none !important; }
+  .scard-progress span { animation: none !important; }
+}
+
+@media (max-width: 359px) {
+  .uq-tracks-bar { flex-wrap: wrap; }
+  .uq-tracks-search { flex-basis: 100%; }
+  .scard.royal-v110 .scard-main { padding-inline: 9px !important; }
+  .scard-grid.is-list .scard.royal-v110 .scard-main { gap: 6px !important; }
+  .scard-grid.is-list .scard.royal-v110 .scard-foot { gap: 5px !important; }
+}
+
 </style>
 <!-- UQ-INLINE-STYLE:END -->
 </head>
@@ -6371,6 +6891,7 @@ A.preload = "metadata";
 const P = { q: [], i: -1, repeat: 0, rate: 1, sleepT: 0, sleepEnd: false, obj: null, resumeAt: 0,
   load: 0, source: null, altOptions: [], attempted: new Set() };
 const RATES = [1, 1.25, 1.5, 0.75];
+let activeTrackCards110 = [];
 
 function cur() { return P.q[P.i]; }
 
@@ -6514,10 +7035,11 @@ A.addEventListener("timeupdate", () => {
 });
 A.addEventListener("play", () => {statWall105=0; stopDedication(); updatePlayerUI(); });
 A.addEventListener("pause", () => { statWall105=0; updatePlayerUI(); rememberPosition(); });
-A.addEventListener("seeked", () => { rememberPosition(); nativePlayback(cur(), !A.paused, true); });
-A.addEventListener("loadedmetadata", () => { nativePlayback(cur(), !A.paused, true); });
+A.addEventListener("seeked", () => { updateTrackProgress110(); rememberPosition(); nativePlayback(cur(), !A.paused, true); });
+A.addEventListener("loadedmetadata", () => { updateTrackProgress110(); nativePlayback(cur(), !A.paused, true); });
 A.addEventListener("ratechange", () => nativePlayback(cur(), !A.paused, true));
 A.addEventListener("ended", () => {
+  syncTrackCards110();
   if (cur()?.adhan) { closePlayer(); return; }
   rememberPosition();
   if (P.sleepEnd) { P.sleepEnd = false; updatePlayerUI(); return; }
@@ -6636,9 +7158,10 @@ function updatePlayerUI(full) {
   updateCar();
   const t = cur();
   const mini = $("#mini");
+  syncTrackCards110(t);
   nativePlayback(t && !t.adhan ? t : null, !A.paused);
   $(".rail-live")?.classList.toggle("on", !!(t && t.cairo && !A.paused));
-  if (!t) { mini.classList.remove("show"); document.body.style.setProperty("--mini", "0px"); return; }
+  if (!t) { $$(".row.now[data-u], .rad.now[data-u]").forEach(r => r.classList.remove("now")); mini.classList.remove("show"); document.body.style.setProperty("--mini", "0px"); return; }
   mini.classList.add("show");
   document.body.style.setProperty("--mini", "70px");
   if (full) {
@@ -6650,10 +7173,43 @@ function updatePlayerUI(full) {
   $("#miniPP").innerHTML = ic(playing ? "pause" : "play");
   $("#miniPP").setAttribute("aria-label", playing ? "إيقاف مؤقت" : "تشغيل");
   if ($("#sheet").classList.contains("open")) renderSheet(full);
-  $$(".row[data-u], .rad[data-u], .scard[data-u]").forEach((r) => r.classList.toggle("now", r.dataset.u === t.u));
+  $$(".row[data-u], .rad[data-u]").forEach((r) => r.classList.toggle("now", r.dataset.u === t.u));
   if ("mediaSession" in navigator) navigator.mediaSession.playbackState = playing ? "playing" : "paused";
 }
+function syncTrackCards110(t = cur()) {
+  activeTrackCards110 = [];
+  const playing = !!t && P.source === t && !A.paused && !A.ended;
+  for (const card of $$(".scard.royal-v110[data-u]")) {
+    const current = !!t && card.dataset.u === t.u;
+    card.classList.toggle("now", current);
+    card.classList.toggle("is-playing", current && playing);
+    const main = $(".scard-main", card), play = $(".scard-play", card);
+    const list = main?.dataset.play?.split(":");
+    const track = list && LISTS[list[0]]?.[+list[1]];
+    const stopped = !current || !playing;
+    if (play && play.dataset.state !== (stopped ? "play" : "pause")) {
+      play.dataset.state = stopped ? "play" : "pause";
+      play.innerHTML = icSm(stopped ? "play" : "pause", 18);
+    }
+    if (main && track) main.setAttribute("aria-label", (stopped ? "تشغيل " : "إيقاف مؤقت ") + track.t);
+    if (current) activeTrackCards110.push(card);
+    else card.classList.remove("has-progress");
+  }
+  updateTrackProgress110();
+}
+function updateTrackProgress110() {
+  const t = cur(), d = A.duration, c = A.currentTime;
+  const known = !!t && !t.live && P.source === t && Number.isFinite(d) && d > 0 && Number.isFinite(c);
+  const pct = known ? Math.max(0, Math.min(1, c / d)) : 0;
+  for (const card of activeTrackCards110) {
+    if (!card.isConnected) continue;
+    card.classList.toggle("has-progress", known);
+    const bar = $(".scard-progress > span", card);
+    if (bar) bar.style.transform = "scaleX(" + pct + ")";
+  }
+}
 function updateProgress() {
+  updateTrackProgress110();
   updateCarTime();checkClip();
   const d = A.duration, c = A.currentTime;
   const pct = isFinite(d) && d > 0 ? (c / d) * 100 : 0;
@@ -8174,18 +8730,36 @@ function recTracks(d, rec, img) {
   });
 }
 
+function uqRubSVG() {
+  return `<svg class="scard-rub-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="7" y="7" width="26" height="26" rx="3.5" stroke="currentColor" stroke-width="1.25"/><rect x="7" y="7" width="26" height="26" rx="3.5" transform="rotate(45 20 20)" stroke="currentColor" stroke-width="1.25"/><circle cx="20" cy="20" r="11.5" stroke="currentColor" stroke-opacity=".42" stroke-width=".75"/></svg>`;
+}
 function trackCard(t, L, i, num) {
   const dur = t.dur ? (typeof t.dur === "number" ? fmtTime(t.dur) : t.dur) : "";
   const info = t.live ? "" : (t.info && t.info !== t.t ? t.info : "");
-  return `<li data-n="${esc(t.t)}"><div class="scard" data-u="${esc(t.u)}">
+  const isSurahTitle = /^سورة\s+/.test(t.t || "");
+  const shortTitle = isSurahTitle ? t.t.replace(/^سورة\s+/, "") : t.t;
+  const numAr = t.live ? "" : n2a(num);
+  const infoHtml = info ? String(info).split(" · ").map(esc).join(' <span class="scard-dot" aria-hidden="true">◆</span> ') : "";
+  const bodyHref = typeof t.bodyHref === "string" && t.bodyHref.startsWith("#/") ? esc(t.bodyHref) : "";
+  const downloadable = !!audioKey(t);
+  return `<li data-n="${esc(t.t)}" data-num="${t.live ? "" : esc(num)}"><div class="scard royal-v110" data-u="${esc(t.u)}">
+    <span class="scard-filigree tr" aria-hidden="true"></span>
+    <span class="scard-filigree bl" aria-hidden="true"></span>
+    ${!t.live ? `<span class="scard-wm" aria-hidden="true">${numAr}</span>` : ""}
     <button class="scard-main" data-play="${L}:${i}" aria-label="تشغيل ${esc(t.t)}">
-      <span class="scard-num">${t.live ? icSm("radio", 18) : n2a(num)}</span>
-      <span class="scard-t">${esc(t.t)}</span>
-      ${info ? `<span class="scard-s">${esc(info)}</span>` : ""}
-      <span class="scard-foot">${t.live ? `<span class="live-badge">مباشر</span>` : dur ? `<span class="scard-dur">${esc(dur)}</span>` : "<span></span>"}<span class="scard-play">${icSm("play", 16)}</span></span>
+      <span class="scard-top">
+        <span class="scard-num">${t.live ? icSm("radio", 16) : `${uqRubSVG()}<span class="scard-num-txt">${numAr}</span>`}</span>
+      </span>
+      <span class="scard-body">
+        ${isSurahTitle ? `<span class="scard-kicker">سورة</span>` : ""}
+        <span class="scard-t">${esc(shortTitle)}</span>
+        ${infoHtml ? `<span class="scard-s">${infoHtml}</span>` : ""}
+      </span>
+      <span class="scard-foot">${t.live ? `<span class="live-badge">مباشر</span>` : dur ? `<span class="scard-dur">${esc(dur)}</span>` : "<span></span>"}<span class="scard-play" aria-hidden="true">${icSm("play", 14)}</span></span>
     </button>
-    <span class="scard-tools">${t.bodyHref ? `<a href="${t.bodyHref}" aria-label="اقرأ النص">${icSm("text", 16)}</a>` : ""}<button data-fav="${L}:${i}" class="${isFav(t.u) ? "on" : ""}" aria-label="المفضلة">${icSm("heart", 16)}</button></span>
-    ${audioKey(t) ? `<button class="direct-download" data-act="downloadTrack" data-track-download data-list="${L}" data-index="${i}" aria-label="تحميل بدون نت" title="تحميل بدون نت">${icSm("dl",16)}</button><small class="download-badge" data-download-badge hidden></small><label class="download-pick" hidden><input type="checkbox" value="${i}" aria-label="تحديد ${esc(t.t)}"> تحديد</label>` : ""}
+    <span class="scard-tools">${bodyHref ? `<a href="${bodyHref}" aria-label="اقرأ النص" title="اقرأ النص">${icSm("text",18)}</a>` : ""}<button type="button" data-fav="${L}:${i}" class="${isFav(t.u) ? "on" : ""}" aria-label="المفضلة" title="المفضلة" aria-pressed="${isFav(t.u)}">${icSm("heart",18)}</button>${downloadable ? `<button type="button" class="direct-download" data-act="downloadTrack" data-track-download data-list="${L}" data-index="${i}" aria-label="تحميل بدون نت" title="تحميل بدون نت">${icSm("dl",18)}</button>` : ""}</span>
+    ${downloadable ? `<small class="download-badge" data-download-badge hidden></small><label class="download-pick" hidden><input type="checkbox" value="${i}" aria-label="تحديد ${esc(t.t)}"> تحديد</label>` : ""}
+    <span class="scard-progress" aria-hidden="true"><span></span></span>
   </div></li>`;
 }
 function updateBatchControls() {
@@ -8199,14 +8773,41 @@ function updateBatchControls() {
   $("#batch-download").textContent = total ? `حمّل ${n2a(total)}` : "حمّل المحدد";
 }
 
+function trackMatches110(title, num, value) {
+  const query = String(value || "").trim().replace(/[٠-٩۰-۹]/g, d => String("٠١٢٣٤٥٦٧٨٩".includes(d) ? d.charCodeAt(0) - 0x660 : d.charCodeAt(0) - 0x6f0));
+  const numeric = query.match(/^(?:(?:سورة|رقم)\s+)?([0-9]+)$/);
+  return !query || (numeric ? num !== "" && Number(num) === Number(numeric[1]) : norm(title).includes(norm(query)));
+}
 function trackList(tracks) {
   const list = reg(tracks);
   const downloadable = tracks.some(audioKey);
   after(() => {
     const filter = $("#tq"), grid = $("#tracks"), batch = $("#batch-controls");
+    const vToggle = $("#uq-view-toggle");
+    const applyTrackView = (mode) => {
+      if (!grid) return;
+      const isList = mode === "list";
+      grid.classList.toggle("is-list", isList);
+      if (vToggle) {
+        $$("button[data-tview]", vToggle).forEach((b) => {
+          const on = b.dataset.tview === (isList ? "list" : "grid");
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+      }
+      try { localStorage.setItem("uq_track_view", isList ? "list" : "grid"); } catch {}
+    };
+    let savedView = "grid";
+    try { savedView = localStorage.getItem("uq_track_view") || "grid"; } catch {}
+    applyTrackView(savedView);
+    if (vToggle) {
+      vToggle.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-tview]");
+        if (btn) applyTrackView(btn.dataset.tview);
+      });
+    }
     filter?.addEventListener("input", () => {
-      const query = norm(filter.value);
-      $$("li", grid).forEach((li) => { li.hidden = !!query && !norm(li.dataset.n).includes(query); });
+      $$("li", grid).forEach((li) => { li.hidden = !trackMatches110(li.dataset.n, li.dataset.num, filter.value); });
       updateBatchControls();
     });
     if (!batch) return;
@@ -8237,7 +8838,13 @@ function trackList(tracks) {
     ${downloadable ? `<button class="btn ghost" id="batch-toggle" aria-controls="batch-controls" aria-expanded="false">${ic("dl")}تحديد وتحميل</button>` : ""}
     </div>
     ${downloadable ? `<div class="btn-row personal-actions" id="batch-controls" hidden><button class="chip" id="batch-all">حدد الظاهر</button><button class="btn" id="batch-download" disabled>حمّل المحدد</button></div>` : ""}
-    ${tracks.length > 12 ? `<label class="search">${ic("search")}<input id="tq" type="search" placeholder="ابحث في القائمة" autocomplete="off"></label>` : ""}
+    <div class="uq-tracks-bar">
+      ${tracks.length > 1 ? `<label class="search uq-tracks-search">${ic("search")}<input id="tq" type="search" placeholder="ابحث عن سورة أو رقم..." autocomplete="off"></label>` : `<span class="uq-tracks-count">✦ ${n2a(tracks.length)} ${tracks.length === 1 ? "تسجيل" : tracks.length <= 10 ? "تسجيلات" : "تسجيلًا"}</span>`}
+      <div class="uq-view-toggle" id="uq-view-toggle" role="group" aria-label="نمط عرض السور">
+        <button type="button" data-tview="grid" class="on" aria-label="عرض كروت ملكية" title="كروت ملكية" aria-pressed="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+        <button type="button" data-tview="list" aria-label="عرض قائمة مذهّبة" title="قائمة مذهّبة" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
+      </div>
+    </div>
     <ul class="scard-grid" id="tracks">${tracks.map((t, i) => trackCard(t, list, i, t.custom || !t.ch ? i + 1 : t.ch)).join("")}</ul>`;
 }
 
@@ -11796,13 +12403,17 @@ document.addEventListener("click", async (e) => {
   if (el.dataset.play) {
     e.preventDefault();
     const [L, i] = el.dataset.play.split(":");
-    if (LISTS[L]) playList(LISTS[L], +i);
+    const track = LISTS[L]?.[+i];
+    if (track && el.classList.contains("scard-main") && !track.v && P.source === cur() && cur()?.u === track.u && !A.error) {
+      if (A.ended) A.currentTime = 0;
+      toggle();
+    } else if (track) playList(LISTS[L], +i);
     return;
   }
   if (el.dataset.fav) {
     const [L, i] = el.dataset.fav.split(":");
     const t = LISTS[L]?.[+i];
-    if (t) { toggleFav(t); el.classList.toggle("on", isFav(t.u)); }
+    if (t) { toggleFav(t); el.classList.toggle("on", isFav(t.u)); if (el.hasAttribute("aria-pressed")) el.setAttribute("aria-pressed", String(isFav(t.u))); }
     return;
   }
   if (el.dataset.qi) { rememberPosition(); P.i = +el.dataset.qi; loadCur(true); return; }
@@ -12746,7 +13357,7 @@ function health105(){
     if(storage)navigator.storage?.estimate?.().then(x=>{if(storage.isConnected&&Number.isFinite(x.quota)&&Number.isFinite(x.usage))storage.textContent="مساحة الموقع: "+sizeText(x.usage)+" مستخدمة · "+sizeText(Math.max(0,x.quota-x.usage))+" متاحة تقريباً.";}).catch(()=>{});
     if(saveFailure106)report.textContent="تعذر حفظ بعض الإعدادات الجديدة. خذ نسخة احتياطية.";
     const update=$("#uq106-update-state");
-    if(update&&navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(reg=>{if(update.isConnected)update.textContent=reg?.waiting?"تحديث جاهز. أغلق كل نوافذ التطبيق وافتحه بعد انتهاء التحميلات.":"الإصدار الحالي V108 · التحديثات تُطبّق عند إغلاق النوافذ القديمة.";}).catch(()=>{});
+    if(update&&navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(reg=>{if(update.isConnected)update.textContent=reg?.waiting?"تحديث جاهز. أغلق كل نوافذ التطبيق وافتحه بعد انتهاء التحميلات.":"الإصدار الحالي V110 · التحديثات تُطبّق عند إغلاق النوافذ القديمة.";}).catch(()=>{});
     $("#uq105-check").onclick=async()=>{
       const btn=$("#uq105-check");btn.disabled=true;report.textContent="جاري فحص فهرس الملفات ثم محتواها…";
       try{const result=await verifySaved105((ok,bad,unknown,total)=>{report.textContent="فُحص "+n2a(ok+bad+unknown)+" / "+n2a(total);});
@@ -12760,12 +13371,12 @@ function health105(){
       try{await refreshOfflineTracks(true);await prepareOfflineWorker();const reg=await navigator.serviceWorker?.getRegistration();await reg?.update();report.textContent="تم تجديد الفهرس وطلب تحديث التطبيق. افتحه مجدداً عند انتهاء التحميلات. لم تُمسح البيانات.";}catch{report.textContent="تعذر طلب التحديث الآن. البيانات لم تتغير.";}
     };
     $("#uq105-report").onclick=()=>{
-      const data="UltraQuran Web V109 • "+(NATIVE?"Android "+String(NATIVE.version?.()||""):"Web")+" • "+(navigator.onLine?"online":"offline")+" • saved="+offlineTracks.size;
+      const data="UltraQuran Web V110 • "+(NATIVE?"Android "+String(NATIVE.version?.()||""):"Web")+" • "+(navigator.onLine?"online":"offline")+" • saved="+offlineTracks.size;
       const url="https://github.com/K3bOra/UltraQuran/issues/new?title="+encodeURIComponent("مشكلة في ألترا قرآن")+"&body="+encodeURIComponent(data+"\n\nوصف المشكلة:\n");
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V109</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V110</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},

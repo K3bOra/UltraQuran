@@ -446,6 +446,7 @@ A.preload = "metadata";
 const P = { q: [], i: -1, repeat: 0, rate: 1, sleepT: 0, sleepEnd: false, obj: null, resumeAt: 0,
   load: 0, source: null, altOptions: [], attempted: new Set() };
 const RATES = [1, 1.25, 1.5, 0.75];
+let activeTrackCards110 = [];
 
 function cur() { return P.q[P.i]; }
 
@@ -589,10 +590,11 @@ A.addEventListener("timeupdate", () => {
 });
 A.addEventListener("play", () => {statWall105=0; stopDedication(); updatePlayerUI(); });
 A.addEventListener("pause", () => { statWall105=0; updatePlayerUI(); rememberPosition(); });
-A.addEventListener("seeked", () => { rememberPosition(); nativePlayback(cur(), !A.paused, true); });
-A.addEventListener("loadedmetadata", () => { nativePlayback(cur(), !A.paused, true); });
+A.addEventListener("seeked", () => { updateTrackProgress110(); rememberPosition(); nativePlayback(cur(), !A.paused, true); });
+A.addEventListener("loadedmetadata", () => { updateTrackProgress110(); nativePlayback(cur(), !A.paused, true); });
 A.addEventListener("ratechange", () => nativePlayback(cur(), !A.paused, true));
 A.addEventListener("ended", () => {
+  syncTrackCards110();
   if (cur()?.adhan) { closePlayer(); return; }
   rememberPosition();
   if (P.sleepEnd) { P.sleepEnd = false; updatePlayerUI(); return; }
@@ -711,9 +713,10 @@ function updatePlayerUI(full) {
   updateCar();
   const t = cur();
   const mini = $("#mini");
+  syncTrackCards110(t);
   nativePlayback(t && !t.adhan ? t : null, !A.paused);
   $(".rail-live")?.classList.toggle("on", !!(t && t.cairo && !A.paused));
-  if (!t) { mini.classList.remove("show"); document.body.style.setProperty("--mini", "0px"); return; }
+  if (!t) { $$(".row.now[data-u], .rad.now[data-u]").forEach(r => r.classList.remove("now")); mini.classList.remove("show"); document.body.style.setProperty("--mini", "0px"); return; }
   mini.classList.add("show");
   document.body.style.setProperty("--mini", "70px");
   if (full) {
@@ -725,10 +728,43 @@ function updatePlayerUI(full) {
   $("#miniPP").innerHTML = ic(playing ? "pause" : "play");
   $("#miniPP").setAttribute("aria-label", playing ? "إيقاف مؤقت" : "تشغيل");
   if ($("#sheet").classList.contains("open")) renderSheet(full);
-  $$(".row[data-u], .rad[data-u], .scard[data-u]").forEach((r) => r.classList.toggle("now", r.dataset.u === t.u));
+  $$(".row[data-u], .rad[data-u]").forEach((r) => r.classList.toggle("now", r.dataset.u === t.u));
   if ("mediaSession" in navigator) navigator.mediaSession.playbackState = playing ? "playing" : "paused";
 }
+function syncTrackCards110(t = cur()) {
+  activeTrackCards110 = [];
+  const playing = !!t && P.source === t && !A.paused && !A.ended;
+  for (const card of $$(".scard.royal-v110[data-u]")) {
+    const current = !!t && card.dataset.u === t.u;
+    card.classList.toggle("now", current);
+    card.classList.toggle("is-playing", current && playing);
+    const main = $(".scard-main", card), play = $(".scard-play", card);
+    const list = main?.dataset.play?.split(":");
+    const track = list && LISTS[list[0]]?.[+list[1]];
+    const stopped = !current || !playing;
+    if (play && play.dataset.state !== (stopped ? "play" : "pause")) {
+      play.dataset.state = stopped ? "play" : "pause";
+      play.innerHTML = icSm(stopped ? "play" : "pause", 18);
+    }
+    if (main && track) main.setAttribute("aria-label", (stopped ? "تشغيل " : "إيقاف مؤقت ") + track.t);
+    if (current) activeTrackCards110.push(card);
+    else card.classList.remove("has-progress");
+  }
+  updateTrackProgress110();
+}
+function updateTrackProgress110() {
+  const t = cur(), d = A.duration, c = A.currentTime;
+  const known = !!t && !t.live && P.source === t && Number.isFinite(d) && d > 0 && Number.isFinite(c);
+  const pct = known ? Math.max(0, Math.min(1, c / d)) : 0;
+  for (const card of activeTrackCards110) {
+    if (!card.isConnected) continue;
+    card.classList.toggle("has-progress", known);
+    const bar = $(".scard-progress > span", card);
+    if (bar) bar.style.transform = "scaleX(" + pct + ")";
+  }
+}
 function updateProgress() {
+  updateTrackProgress110();
   updateCarTime();checkClip();
   const d = A.duration, c = A.currentTime;
   const pct = isFinite(d) && d > 0 ? (c / d) * 100 : 0;
@@ -2249,18 +2285,36 @@ function recTracks(d, rec, img) {
   });
 }
 
+function uqRubSVG() {
+  return `<svg class="scard-rub-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="7" y="7" width="26" height="26" rx="3.5" stroke="currentColor" stroke-width="1.25"/><rect x="7" y="7" width="26" height="26" rx="3.5" transform="rotate(45 20 20)" stroke="currentColor" stroke-width="1.25"/><circle cx="20" cy="20" r="11.5" stroke="currentColor" stroke-opacity=".42" stroke-width=".75"/></svg>`;
+}
 function trackCard(t, L, i, num) {
   const dur = t.dur ? (typeof t.dur === "number" ? fmtTime(t.dur) : t.dur) : "";
   const info = t.live ? "" : (t.info && t.info !== t.t ? t.info : "");
-  return `<li data-n="${esc(t.t)}"><div class="scard" data-u="${esc(t.u)}">
+  const isSurahTitle = /^سورة\s+/.test(t.t || "");
+  const shortTitle = isSurahTitle ? t.t.replace(/^سورة\s+/, "") : t.t;
+  const numAr = t.live ? "" : n2a(num);
+  const infoHtml = info ? String(info).split(" · ").map(esc).join(' <span class="scard-dot" aria-hidden="true">◆</span> ') : "";
+  const bodyHref = typeof t.bodyHref === "string" && t.bodyHref.startsWith("#/") ? esc(t.bodyHref) : "";
+  const downloadable = !!audioKey(t);
+  return `<li data-n="${esc(t.t)}" data-num="${t.live ? "" : esc(num)}"><div class="scard royal-v110" data-u="${esc(t.u)}">
+    <span class="scard-filigree tr" aria-hidden="true"></span>
+    <span class="scard-filigree bl" aria-hidden="true"></span>
+    ${!t.live ? `<span class="scard-wm" aria-hidden="true">${numAr}</span>` : ""}
     <button class="scard-main" data-play="${L}:${i}" aria-label="تشغيل ${esc(t.t)}">
-      <span class="scard-num">${t.live ? icSm("radio", 18) : n2a(num)}</span>
-      <span class="scard-t">${esc(t.t)}</span>
-      ${info ? `<span class="scard-s">${esc(info)}</span>` : ""}
-      <span class="scard-foot">${t.live ? `<span class="live-badge">مباشر</span>` : dur ? `<span class="scard-dur">${esc(dur)}</span>` : "<span></span>"}<span class="scard-play">${icSm("play", 16)}</span></span>
+      <span class="scard-top">
+        <span class="scard-num">${t.live ? icSm("radio", 16) : `${uqRubSVG()}<span class="scard-num-txt">${numAr}</span>`}</span>
+      </span>
+      <span class="scard-body">
+        ${isSurahTitle ? `<span class="scard-kicker">سورة</span>` : ""}
+        <span class="scard-t">${esc(shortTitle)}</span>
+        ${infoHtml ? `<span class="scard-s">${infoHtml}</span>` : ""}
+      </span>
+      <span class="scard-foot">${t.live ? `<span class="live-badge">مباشر</span>` : dur ? `<span class="scard-dur">${esc(dur)}</span>` : "<span></span>"}<span class="scard-play" aria-hidden="true">${icSm("play", 14)}</span></span>
     </button>
-    <span class="scard-tools">${t.bodyHref ? `<a href="${t.bodyHref}" aria-label="اقرأ النص">${icSm("text", 16)}</a>` : ""}<button data-fav="${L}:${i}" class="${isFav(t.u) ? "on" : ""}" aria-label="المفضلة">${icSm("heart", 16)}</button></span>
-    ${audioKey(t) ? `<button class="direct-download" data-act="downloadTrack" data-track-download data-list="${L}" data-index="${i}" aria-label="تحميل بدون نت" title="تحميل بدون نت">${icSm("dl",16)}</button><small class="download-badge" data-download-badge hidden></small><label class="download-pick" hidden><input type="checkbox" value="${i}" aria-label="تحديد ${esc(t.t)}"> تحديد</label>` : ""}
+    <span class="scard-tools">${bodyHref ? `<a href="${bodyHref}" aria-label="اقرأ النص" title="اقرأ النص">${icSm("text",18)}</a>` : ""}<button type="button" data-fav="${L}:${i}" class="${isFav(t.u) ? "on" : ""}" aria-label="المفضلة" title="المفضلة" aria-pressed="${isFav(t.u)}">${icSm("heart",18)}</button>${downloadable ? `<button type="button" class="direct-download" data-act="downloadTrack" data-track-download data-list="${L}" data-index="${i}" aria-label="تحميل بدون نت" title="تحميل بدون نت">${icSm("dl",18)}</button>` : ""}</span>
+    ${downloadable ? `<small class="download-badge" data-download-badge hidden></small><label class="download-pick" hidden><input type="checkbox" value="${i}" aria-label="تحديد ${esc(t.t)}"> تحديد</label>` : ""}
+    <span class="scard-progress" aria-hidden="true"><span></span></span>
   </div></li>`;
 }
 function updateBatchControls() {
@@ -2274,14 +2328,41 @@ function updateBatchControls() {
   $("#batch-download").textContent = total ? `حمّل ${n2a(total)}` : "حمّل المحدد";
 }
 
+function trackMatches110(title, num, value) {
+  const query = String(value || "").trim().replace(/[٠-٩۰-۹]/g, d => String("٠١٢٣٤٥٦٧٨٩".includes(d) ? d.charCodeAt(0) - 0x660 : d.charCodeAt(0) - 0x6f0));
+  const numeric = query.match(/^(?:(?:سورة|رقم)\s+)?([0-9]+)$/);
+  return !query || (numeric ? num !== "" && Number(num) === Number(numeric[1]) : norm(title).includes(norm(query)));
+}
 function trackList(tracks) {
   const list = reg(tracks);
   const downloadable = tracks.some(audioKey);
   after(() => {
     const filter = $("#tq"), grid = $("#tracks"), batch = $("#batch-controls");
+    const vToggle = $("#uq-view-toggle");
+    const applyTrackView = (mode) => {
+      if (!grid) return;
+      const isList = mode === "list";
+      grid.classList.toggle("is-list", isList);
+      if (vToggle) {
+        $$("button[data-tview]", vToggle).forEach((b) => {
+          const on = b.dataset.tview === (isList ? "list" : "grid");
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", String(on));
+        });
+      }
+      try { localStorage.setItem("uq_track_view", isList ? "list" : "grid"); } catch {}
+    };
+    let savedView = "grid";
+    try { savedView = localStorage.getItem("uq_track_view") || "grid"; } catch {}
+    applyTrackView(savedView);
+    if (vToggle) {
+      vToggle.addEventListener("click", (ev) => {
+        const btn = ev.target.closest("button[data-tview]");
+        if (btn) applyTrackView(btn.dataset.tview);
+      });
+    }
     filter?.addEventListener("input", () => {
-      const query = norm(filter.value);
-      $$("li", grid).forEach((li) => { li.hidden = !!query && !norm(li.dataset.n).includes(query); });
+      $$("li", grid).forEach((li) => { li.hidden = !trackMatches110(li.dataset.n, li.dataset.num, filter.value); });
       updateBatchControls();
     });
     if (!batch) return;
@@ -2312,7 +2393,13 @@ function trackList(tracks) {
     ${downloadable ? `<button class="btn ghost" id="batch-toggle" aria-controls="batch-controls" aria-expanded="false">${ic("dl")}تحديد وتحميل</button>` : ""}
     </div>
     ${downloadable ? `<div class="btn-row personal-actions" id="batch-controls" hidden><button class="chip" id="batch-all">حدد الظاهر</button><button class="btn" id="batch-download" disabled>حمّل المحدد</button></div>` : ""}
-    ${tracks.length > 12 ? `<label class="search">${ic("search")}<input id="tq" type="search" placeholder="ابحث في القائمة" autocomplete="off"></label>` : ""}
+    <div class="uq-tracks-bar">
+      ${tracks.length > 1 ? `<label class="search uq-tracks-search">${ic("search")}<input id="tq" type="search" placeholder="ابحث عن سورة أو رقم..." autocomplete="off"></label>` : `<span class="uq-tracks-count">✦ ${n2a(tracks.length)} ${tracks.length === 1 ? "تسجيل" : tracks.length <= 10 ? "تسجيلات" : "تسجيلًا"}</span>`}
+      <div class="uq-view-toggle" id="uq-view-toggle" role="group" aria-label="نمط عرض السور">
+        <button type="button" data-tview="grid" class="on" aria-label="عرض كروت ملكية" title="كروت ملكية" aria-pressed="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button>
+        <button type="button" data-tview="list" aria-label="عرض قائمة مذهّبة" title="قائمة مذهّبة" aria-pressed="false"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg></button>
+      </div>
+    </div>
     <ul class="scard-grid" id="tracks">${tracks.map((t, i) => trackCard(t, list, i, t.custom || !t.ch ? i + 1 : t.ch)).join("")}</ul>`;
 }
 
@@ -5871,13 +5958,17 @@ document.addEventListener("click", async (e) => {
   if (el.dataset.play) {
     e.preventDefault();
     const [L, i] = el.dataset.play.split(":");
-    if (LISTS[L]) playList(LISTS[L], +i);
+    const track = LISTS[L]?.[+i];
+    if (track && el.classList.contains("scard-main") && !track.v && P.source === cur() && cur()?.u === track.u && !A.error) {
+      if (A.ended) A.currentTime = 0;
+      toggle();
+    } else if (track) playList(LISTS[L], +i);
     return;
   }
   if (el.dataset.fav) {
     const [L, i] = el.dataset.fav.split(":");
     const t = LISTS[L]?.[+i];
-    if (t) { toggleFav(t); el.classList.toggle("on", isFav(t.u)); }
+    if (t) { toggleFav(t); el.classList.toggle("on", isFav(t.u)); if (el.hasAttribute("aria-pressed")) el.setAttribute("aria-pressed", String(isFav(t.u))); }
     return;
   }
   if (el.dataset.qi) { rememberPosition(); P.i = +el.dataset.qi; loadCur(true); return; }
@@ -6821,7 +6912,7 @@ function health105(){
     if(storage)navigator.storage?.estimate?.().then(x=>{if(storage.isConnected&&Number.isFinite(x.quota)&&Number.isFinite(x.usage))storage.textContent="مساحة الموقع: "+sizeText(x.usage)+" مستخدمة · "+sizeText(Math.max(0,x.quota-x.usage))+" متاحة تقريباً.";}).catch(()=>{});
     if(saveFailure106)report.textContent="تعذر حفظ بعض الإعدادات الجديدة. خذ نسخة احتياطية.";
     const update=$("#uq106-update-state");
-    if(update&&navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(reg=>{if(update.isConnected)update.textContent=reg?.waiting?"تحديث جاهز. أغلق كل نوافذ التطبيق وافتحه بعد انتهاء التحميلات.":"الإصدار الحالي V108 · التحديثات تُطبّق عند إغلاق النوافذ القديمة.";}).catch(()=>{});
+    if(update&&navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(reg=>{if(update.isConnected)update.textContent=reg?.waiting?"تحديث جاهز. أغلق كل نوافذ التطبيق وافتحه بعد انتهاء التحميلات.":"الإصدار الحالي V110 · التحديثات تُطبّق عند إغلاق النوافذ القديمة.";}).catch(()=>{});
     $("#uq105-check").onclick=async()=>{
       const btn=$("#uq105-check");btn.disabled=true;report.textContent="جاري فحص فهرس الملفات ثم محتواها…";
       try{const result=await verifySaved105((ok,bad,unknown,total)=>{report.textContent="فُحص "+n2a(ok+bad+unknown)+" / "+n2a(total);});
@@ -6835,12 +6926,12 @@ function health105(){
       try{await refreshOfflineTracks(true);await prepareOfflineWorker();const reg=await navigator.serviceWorker?.getRegistration();await reg?.update();report.textContent="تم تجديد الفهرس وطلب تحديث التطبيق. افتحه مجدداً عند انتهاء التحميلات. لم تُمسح البيانات.";}catch{report.textContent="تعذر طلب التحديث الآن. البيانات لم تتغير.";}
     };
     $("#uq105-report").onclick=()=>{
-      const data="UltraQuran Web V109 • "+(NATIVE?"Android "+String(NATIVE.version?.()||""):"Web")+" • "+(navigator.onLine?"online":"offline")+" • saved="+offlineTracks.size;
+      const data="UltraQuran Web V110 • "+(NATIVE?"Android "+String(NATIVE.version?.()||""):"Web")+" • "+(navigator.onLine?"online":"offline")+" • saved="+offlineTracks.size;
       const url="https://github.com/K3bOra/UltraQuran/issues/new?title="+encodeURIComponent("مشكلة في ألترا قرآن")+"&body="+encodeURIComponent(data+"\n\nوصف المشكلة:\n");
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V109</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V110</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},
