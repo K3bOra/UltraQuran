@@ -5013,3 +5013,66 @@ body.uq-senior #tabs a{font-size:.87rem}
 .uq108-submit{display:grid;place-items:center;flex:0 0 auto;border:0;background:transparent;color:inherit;padding:4px;cursor:pointer}
 #uq106-recordings .row{text-align:start;width:100%}
 #uq106-recordings .row .s{white-space:normal;overflow-wrap:anywhere}
+
+/* V109 — refined royal surfaces; use theme tokens and inexpensive rims, not
+   a compositor layer for each reciter. Memorial and media artwork untouched. */
+html[data-theme] .uq-fchip.active {
+  background: linear-gradient(135deg,#fae6b0,#e6c67c 52%,#c59b50) !important;
+  color:#161108 !important;
+  border-color:#b68c3a !important;
+  box-shadow:0 2px 7px #0002;
+}
+html[data-theme] .uq-lg-bio-label { display:inline-flex;align-items:center;gap:6px; }
+html[data-theme] :is(.uq-lg-hero-badge,.uq-lg-bio-label) .icon { color:var(--theme-gold);flex-shrink:0; }
+html[data-theme] .uq-lg-page .uq-lg-hero {margin-top:6px;}
+html[data-theme] .uq-lg-share-btn {min-height:44px;color:var(--theme-ink);}
+html[data-theme] .uq-lg-share-btn:focus-visible,
+html[data-theme] .uq-fchip:focus-visible {outline:2px solid var(--theme-gold);outline-offset:3px;}
+html[data-theme] .gallery .person {
+  border-color:var(--glass-border-hi) !important;
+  box-shadow:var(--glass-rim),0 5px 14px #0002 !important;
+  backdrop-filter:none !important;
+  -webkit-backdrop-filter:none !important;
+}
+html[data-theme] .gallery .person .avatar {
+  box-shadow:inset 0 0 0 1px var(--glass-border-hi),0 2px 5px #0002;
+  outline:1px solid var(--glass-border-hi);
+  outline-offset:-1px;
+}
+html[data-theme] .gallery .person b {color:var(--theme-ink);}
+html[data-theme] .gallery .person small {color:var(--theme-muted);}
+html[data-theme] .royal-ayah {
+  border-color:var(--glass-border-hi) !important;
+  box-shadow:var(--glass-rim),var(--glass-shadow),inset 0 0 0 5px var(--gold-soft) !important;
+}
+html[data-theme] .royal-ayah::after {
+  content:"";position:absolute;inset:11px;pointer-events:none;
+  background:linear-gradient(var(--theme-gold),var(--theme-gold)) top right/22px 1px no-repeat,
+    linear-gradient(var(--theme-gold),var(--theme-gold)) top right/1px 22px no-repeat,
+    linear-gradient(var(--theme-gold),var(--theme-gold)) bottom left/22px 1px no-repeat,
+    linear-gradient(var(--theme-gold),var(--theme-gold)) bottom left/1px 22px no-repeat;
+  opacity:.65;
+}
+html[data-theme] :is(.royal-quick a,.royal-app-card,.royal-listen .cont) {
+  border-color:var(--glass-border-hi) !important;
+}
+html[data-theme] footer.credit {border-inline:0;}
+html[data-theme] footer.credit::before,html[data-theme] footer.credit::after {display:none;}
+@media(min-width:1024px) {
+  .royal-app-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;}
+  .royal-app-grid > :only-child {grid-column:1/-1;max-width:480px;width:100%;}
+}
+@media(hover:hover) {
+  html[data-theme] .gallery .person:hover {border-color:var(--theme-gold) !important;box-shadow:var(--glass-rim),0 8px 18px #0003 !important;}
+}
+/* Avoid per-card blur on handset/standalone while keeping the glass gradients. */
+@media(max-width:767px),(prefers-reduced-motion:reduce) {
+  html[data-theme] :is(.royal-quick a,.royal-ayah,.royal-app-card,.royal-listen .cont) {
+    backdrop-filter:none !important;-webkit-backdrop-filter:none !important;
+  }
+}
+@media(prefers-reduced-motion:reduce) {
+  html[data-theme] :is(.gallery .person,.royal-quick a,.royal-app-card,.royal-ayah,.uq-lg-share-btn,.uq-fchip) {
+    transition:none !important;transform:none !important;
+  }
+}

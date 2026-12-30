@@ -1883,7 +1883,7 @@ const archiveId = (u) => (String(u).match(/^https:\/\/archive\.org\/download\/([
 const thumbOf = (id) => (id ? `https://archive.org/services/img/${encodeURIComponent(id)}` : "");
 const icSm = (n, px = 18) => `<svg class="icon" aria-hidden="true" style="width:${px}px;height:${px}px"><use href="#i-${n}"/></svg>`;
 
-function heroHTML({ id, name, facts, stats, bg, src: own, playRef, playLabel, hasBio, badge }) {
+function heroHTML({ id, name, facts, stats, bg, src: own, playRef, playLabel, hasBio, badge, shareHash, shareTitle }) {
   const src = own || portrait(id);
   const avatarHtml = own
     ? `<span class="uq-lg-avatar"><img src="${own}" alt="${esc(name)}" decoding="async"></span>`
@@ -1894,13 +1894,14 @@ function heroHTML({ id, name, facts, stats, bg, src: own, playRef, playLabel, ha
     <div class="uq-lg-hero-layout">
       <div class="uq-lg-portrait-ring"><div class="uq-lg-portrait-in">${avatarHtml}</div></div>
       <div class="uq-lg-hero-info">
-        ${badge ? `<span class="uq-lg-hero-badge">✦ ${esc(badge)}</span>` : ""}
+        ${badge ? `<span class="uq-lg-hero-badge">${icSm("star", 13)} ${esc(badge)}</span>` : ""}
         <h2 class="uq-lg-hero-name">${esc(name)}</h2>
         ${facts ? `<p class="uq-lg-hero-dates">${esc(facts)}</p>` : ""}
         ${stats?.length ? `<div class="uq-lg-stats">${stats.map(([v, l]) => `<span class="uq-lg-stat"><b>${esc(v)}</b>${esc(l)}</span>`).join("")}</div>` : ""}
-        ${(playRef || hasBio) ? `<div class="uq-lg-hero-acts">
+        ${(playRef || hasBio || shareHash) ? `<div class="uq-lg-hero-acts">
           ${playRef ? `<button class="uq-lg-btn-gold" type="button" data-play="${esc(playRef)}">${icSm("play", 15)}${esc(playLabel || "تشغيل الآن")}</button>` : ""}
           ${hasBio ? `<button class="uq-lg-btn-glass" type="button" data-act="jump-bio">${icSm("book", 15)}السيرة الذاتية</button>` : ""}
+          ${shareHash ? `<button class="uq-lg-btn-glass uq-lg-share-btn" type="button" data-act="sharePerson" data-share-hash="${esc(shareHash)}" data-share-title="${esc(shareTitle || name)}" aria-label="مشاركة ${esc(name)}">${icSm("share", 15)}مشاركة</button>` : ""}
         </div>` : ""}
       </div>
     </div>
@@ -1918,7 +1919,7 @@ function bioTeaserHTML(bio) {
   if (!bio || !bio.summary) return "";
   return `<section class="uq-lg-pane uq-lg-bio-teaser" id="uqBioTeaser">
     <div class="uq-lg-bio-head">
-      <span class="uq-lg-bio-label">✦ نبذة عن الشيخ</span>
+      <span class="uq-lg-bio-label">${icSm("star", 13)} نبذة عن الشيخ</span>
       <button class="uq-lg-bio-toggle" type="button" data-act="bio-teaser">اقرأ السيرة كاملة</button>
     </div>
     <p class="uq-lg-bio-text clamp" id="uqBioTeaserText">${esc(bio.summary)}</p>
@@ -1971,12 +1972,13 @@ async function reciter(parts) {
   if (sub === "v") return reciterVideos(d);
   if (sub) return recordingView(d, d.recs.find((r) => String(r.id) === sub) || d.recs[0]);
   setTop(d.name);
-  const word = d.group === "k" ? "خطبة" : d.group === "m" ? "ابتهال" : "سورة";
   const audioTabLabel = d.group === "k" ? "الخطب" : d.group === "m" ? "الابتهالات" : "المصاحف";
   const total = d.recs.reduce((a, r) => a + r.ch.length, 0);
   const facts = d.bio ? [d.bio.born, d.bio.died].filter(Boolean).join(" · ") : "";
-  const stats = [[n2a(d.recs.length), d.recs.length === 1 ? "تسجيل" : "تسجيلات"],
-    [n2a(total), d.recs.some((r) => r.audioParts) ? "مادة صوتية" : word]];
+  const materialLabel = d.recs.some(r => r.audioParts) ? "مواد صوتية" :
+    d.group === "k" ? "الخطب" : d.group === "m" ? "الابتهالات" :
+    d.recs.some(r => kindOf(r) === "rare" || r.ch.length > 114) ? "المقاطع والتلاوات" : "السور";
+  const stats = [[n2a(d.recs.length), "التسجيلات"], [n2a(total), materialLabel]];
   const img = portrait(id);
   const playable = (rec) => recTracks(d, rec, img);
   const yk = ytKeyOf(d.group, id);
@@ -2033,7 +2035,14 @@ async function reciter(parts) {
       const L = reg(playable(rec));
       const riw = d.group === "q" ? riwayaOf(rec.name) : "";
       const title = recTitle(rec);
-      const cnt = `${n2a(rec.ch.length)} ${rec.audioParts ? "جزء" : word}`;
+      const units = rec.audioParts ? ["جزء", "جزآن", "أجزاء", "جزءًا"] :
+        d.group === "k" ? ["خطبة", "خطبتان", "خطب", "خطبة"] :
+        d.group === "m" ? ["ابتهال", "ابتهالان", "ابتهالات", "ابتهالًا"] :
+        (kindKey === "rare" || rec.ch.length > 114) ? ["مقطع", "مقطعان", "مقاطع", "مقطعًا"] :
+        ["سورة", "سورتان", "سور", "سورة"];
+      const count = rec.ch.length;
+      const cnt = count === 1 ? units[0] + (units[0].endsWith("ة") ? " واحدة" : " واحد") :
+        count === 2 ? units[1] : `${n2a(count)} ${count >= 3 && count <= 10 ? units[2] : units[3]}`;
       return `<div class="uq-lg-row" data-riw="${esc(riw)}" data-kind="${esc(kindKey)}">
         <a class="uq-lg-row-link" href="#/r/${id}/${rec.id}" aria-label="${esc(title)}"></a>
         <span class="uq-lg-row-ic ic-${esc(kindKey)}">${icSm(REC_KINDS[kindKey]?.ic || "book", 19)}</span>
@@ -2219,7 +2228,9 @@ async function reciter(parts) {
     id, name: d.name, facts, stats, badge,
     playRef: primaryListId ? `${primaryListId}:0` : "",
     playLabel: primaryPlayLabel,
-    hasBio
+    hasBio,
+    shareHash: `#/r/${id}`,
+    shareTitle: `ألترا قرآن · ${d.name}`
   }), d.bio, body);
 }
 
@@ -2719,7 +2730,7 @@ async function lib(parts) {
   let head;
   if (node === root) {
     if (root.bio) {
-      head = heroHTML({ id: posterId, src: img, name: root.bio.name, facts: [root.bio.born, root.bio.died].filter(Boolean).join(" · "), stats, badge: root.title, hasBio: !!root.bio.summary });
+      head = heroHTML({ id: posterId, src: img, name: root.bio.name, facts: [root.bio.born, root.bio.died].filter(Boolean).join(" · "), stats, badge: root.title, hasBio: !!root.bio.summary, shareHash: base, shareTitle: `ألترا قرآن · ${root.bio.name}` });
     } else {
       head = `<section class="shero"><span class="medal">${icSm(SEC_ICON[sec] || "star", 34)}</span>
         <h2>${esc(root.title)}</h2>${root.sub ? `<p>${esc(root.sub)}</p>` : ""}
@@ -6046,6 +6057,7 @@ document.addEventListener("click", async (e) => {
     }
 
     case "playDedication": dedicationRequested ? stopDedication() : startDedication(true); break;
+    case "sharePerson": shareLink(el.dataset.shareHash || location.hash || "#/", el.dataset.shareTitle || "ألترا قرآن"); break;
     case "shareDedication": shareLink("#/dedication", "ألترا قرآن · صدقة جارية عن روح المرحوم عادل الحضري"); break;
     case "prevDedicationDua": dedicationShiftDua(-1); break;
     case "nextDedicationDua": dedicationShiftDua(1); break;
@@ -6823,12 +6835,12 @@ function health105(){
       try{await refreshOfflineTracks(true);await prepareOfflineWorker();const reg=await navigator.serviceWorker?.getRegistration();await reg?.update();report.textContent="تم تجديد الفهرس وطلب تحديث التطبيق. افتحه مجدداً عند انتهاء التحميلات. لم تُمسح البيانات.";}catch{report.textContent="تعذر طلب التحديث الآن. البيانات لم تتغير.";}
     };
     $("#uq105-report").onclick=()=>{
-      const data="UltraQuran Web V108 • "+(NATIVE?"Android "+String(NATIVE.version?.()||""):"Web")+" • "+(navigator.onLine?"online":"offline")+" • saved="+offlineTracks.size;
+      const data="UltraQuran Web V109 • "+(NATIVE?"Android "+String(NATIVE.version?.()||""):"Web")+" • "+(navigator.onLine?"online":"offline")+" • saved="+offlineTracks.size;
       const url="https://github.com/K3bOra/UltraQuran/issues/new?title="+encodeURIComponent("مشكلة في ألترا قرآن")+"&body="+encodeURIComponent(data+"\n\nوصف المشكلة:\n");
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V108</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V109</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},
