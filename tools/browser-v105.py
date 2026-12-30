@@ -109,6 +109,36 @@ with sync_playwright() as p:
  assert page.locator(".gallery .person[href='#/r/51']").is_visible()
  assert not errors,errors
  print("PASS voice final without onend, exact compound query, offline seed, unknown reader, changing query, query scope, gallery")
+ # V109: preserve the theme palettes, card assets and share only the actual profile URL.
+ page.evaluate("location.hash='#/r/112'")
+ page.wait_for_selector('[data-act=sharePerson]')
+ page.evaluate("""() => {Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.__shared109=data;}});}""")
+ page.click('[data-act=sharePerson]')
+ page.wait_for_function("window.__shared109?.url.endsWith('/#/r/112')")
+ assert "المنشاوي" in page.evaluate("window.__shared109.title")
+ for theme in ("royal","emerald","light"):
+  page.evaluate("(t)=>UQ_ROYAL.applyTheme(t,false)",theme)
+  assert page.locator("html").get_attribute("data-theme")==theme
+  chip=page.locator(".uq-fchip.active").first
+  assert chip.count()
+  assert chip.evaluate("(e)=>getComputedStyle(e).color")=="rgb(22, 17, 8)"
+  assert "linear-gradient" in chip.evaluate("(e)=>getComputedStyle(e).backgroundImage")
+  assert page.locator('[data-act=sharePerson]').is_visible()
+ page.evaluate("location.hash='#/'")
+ page.wait_for_selector(".home > .uq-dedication-card:first-child")
+ assert page.locator(".uq-dedication-card img").first.get_attribute("src")=="adel-elhadary.webp"
+ assert page.locator(".uq-dedication-card [data-act=playDedication]").is_visible()
+ page.set_viewport_size({"width":1200,"height":900})
+ assert page.locator(".royal-app-card").count()==2
+ cards=page.locator(".royal-app-card").evaluate_all("(xs)=>xs.map(x=>({w:x.getBoundingClientRect().width,y:x.getBoundingClientRect().y}))")
+ assert abs(cards[0]["w"]-cards[1]["w"])<2 and abs(cards[0]["y"]-cards[1]["y"])<2,cards
+ page.reload(wait_until="domcontentloaded");page.wait_for_selector(".home")
+ assert page.locator("html").get_attribute("data-theme")=="light"
+ page.set_viewport_size({"width":390,"height":844})
+ page.evaluate("location.hash='#/quran'");page.wait_for_selector(".gallery .person")
+ assert page.locator(".gallery .person").first.evaluate("(e)=>getComputedStyle(e).backdropFilter")=="none"
+ assert not errors, errors
+ print("PASS V109 share profile, active contrast in 3 themes, memorial first, equal install cards, retained light theme and no per-reader blur")
  import subprocess
  subprocess.run(["node","tools/search-v106.cjs"],check=True)
  b.close()
