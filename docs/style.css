@@ -6255,3 +6255,127 @@ html[data-theme="emerald"] .uq-seg-wrap.royal-v114-tabs {
     transition: none !important;
   }
 }
+
+
+/* =====================================================================
+   ULTRAQURAN V115 — FULL UNCROPPED FEATHERED PORTRAIT + CLEAN ACTION GRID
+   ===================================================================== */
+.uq-v114-hero-media.uq-v115-media {
+  position: relative !important;
+  width: 100% !important;
+  height: clamp(238px, 60vw, 292px) !important;
+  display: flex !important;
+  align-items: flex-end !important;
+  justify-content: center !important;
+  overflow: hidden !important;
+  padding-top: 14px !important;
+  background:
+    radial-gradient(ellipse 68% 58% at 50% 42%, rgba(231, 194, 111, 0.16) 0%, rgba(12, 12, 15, 0.96) 76%),
+    #07070a !important;
+}
+/* Layer 1: Soft ambient blurred echo fills entire width gracefully */
+.uq-v115-hero-bg {
+  position: absolute !important;
+  inset: -14% !important;
+  width: 128% !important;
+  height: 128% !important;
+  max-width: none !important;
+  object-fit: cover !important;
+  object-position: center 20% !important;
+  filter: blur(26px) grayscale(75%) sepia(24%) brightness(0.42) contrast(1.05) !important;
+  opacity: 0.92 !important;
+  transform: scale(1.08) !important;
+  pointer-events: none !important;
+}
+/* Layer 2: Full uncropped foreground portrait with organic melted edges */
+.uq-v115-hero-fg {
+  position: relative !important;
+  z-index: 2 !important;
+  width: auto !important;
+  height: 100% !important;
+  max-width: 94% !important;
+  object-fit: contain !important;
+  object-position: center bottom !important;
+  filter: grayscale(100%) sepia(18%) contrast(1.06) brightness(0.96) !important;
+  transform: none !important;
+  -webkit-mask-image:
+    radial-gradient(ellipse 76% 84% at 50% 44%, #000 56%, rgba(0, 0, 0, 0.82) 72%, transparent 99%),
+    linear-gradient(180deg, transparent 0%, #000 10%, #000 78%, transparent 100%) !important;
+  -webkit-mask-composite: source-in !important;
+  mask-image:
+    radial-gradient(ellipse 76% 84% at 50% 44%, #000 56%, rgba(0, 0, 0, 0.82) 72%, transparent 99%),
+    linear-gradient(180deg, transparent 0%, #000 10%, #000 78%, transparent 100%) !important;
+  mask-composite: intersect !important;
+  pointer-events: none !important;
+}
+/* Gentle bottom obsidian melt only — NEVER covers the face */
+.uq-v114-hero-media.uq-v115-media::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 3 !important;
+  background:
+    radial-gradient(ellipse 72% 48% at 50% 28%, rgba(231, 194, 111, 0.10) 0%, transparent 68%),
+    linear-gradient(180deg, rgba(7, 7, 10, 0.22) 0%, rgba(7, 7, 10, 0.0) 18%, rgba(7, 7, 10, 0.0) 68%, rgba(7, 7, 10, 0.78) 90%, #07070a 100%) !important;
+  pointer-events: none !important;
+}
+.uq-v114-hero-media.uq-v115-media.is-fallback .uq-v114-monogram {
+  padding-bottom: 10px !important;
+  z-index: 2 !important;
+}
+
+/* Text block sits cleanly BELOW the portrait (ZERO face overlap!) */
+.uq-v114-hero-content.uq-v115-content {
+  margin-top: -16px !important;
+  padding: 0 15px 16px !important;
+  position: relative !important;
+  z-index: 4 !important;
+}
+
+/* Clean Symmetrical Action Buttons (Full-width Play + 50/50 Bio/Share) */
+.uq-v114-action-row.uq-v115-acts {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  gap: 8px !important;
+  width: 100% !important;
+  max-width: 520px !important;
+  margin: 0 auto !important;
+}
+.uq-v114-btn-gold.uq-v115-play-full {
+  flex: none !important;
+  width: 100% !important;
+  min-height: 45px !important;
+  white-space: nowrap !important;
+  font-size: 13.5px !important;
+}
+.uq-v115-sec-grid {
+  display: grid !important;
+  grid-template-columns: repeat(var(--bcols, 2), minmax(0, 1fr)) !important;
+  gap: 8px !important;
+  width: 100% !important;
+}
+.uq-v115-sec-grid .uq-v114-btn-glass {
+  width: 100% !important;
+  min-height: 42px !important;
+  white-space: nowrap !important;
+  padding: 0 10px !important;
+}
+
+/* Light & Emerald Theme Adaptations for V115 Portrait Stage */
+html[data-theme="light"] .uq-v114-hero-media.uq-v115-media {
+  background: radial-gradient(ellipse 68% 58% at 50% 42%, rgba(184, 138, 52, 0.22) 0%, #efe4cc 76%) !important;
+}
+html[data-theme="light"] .uq-v115-hero-bg {
+  filter: blur(26px) grayscale(65%) sepia(18%) brightness(1.02) !important;
+  opacity: 0.42 !important;
+}
+html[data-theme="light"] .uq-v114-hero-media.uq-v115-media::after {
+  background: linear-gradient(180deg, rgba(247, 240, 226, 0.16) 0%, rgba(247, 240, 226, 0.0) 20%, rgba(247, 240, 226, 0.0) 68%, rgba(247, 240, 226, 0.80) 90%, #f7f0e2 100%) !important;
+}
+html[data-theme="emerald"] .uq-v114-hero-media.uq-v115-media {
+  background: radial-gradient(ellipse 68% 58% at 50% 42%, rgba(217, 179, 108, 0.14) 0%, #061c18 76%) !important;
+}
+html[data-theme="emerald"] .uq-v114-hero-media.uq-v115-media::after {
+  background: linear-gradient(180deg, rgba(6, 28, 24, 0.24) 0%, rgba(6, 28, 24, 0.0) 20%, rgba(6, 28, 24, 0.0) 68%, rgba(6, 28, 24, 0.80) 90%, #061c18 100%) !important;
+}

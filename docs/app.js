@@ -1924,24 +1924,29 @@ function heroHTML({ id, name, facts, stats, bg, src: own, playRef, playLabel, ha
   const initChar = esc(initial(name));
   const monogramSvg = `<div class="uq-v114-monogram" aria-hidden="true"><svg viewBox="0 0 120 120" fill="none"><rect x="22" y="22" width="76" height="76" rx="10" stroke="currentColor" stroke-opacity=".35" stroke-width="1.6"/><rect x="22" y="22" width="76" height="76" rx="10" transform="rotate(45 60 60)" stroke="currentColor" stroke-opacity=".35" stroke-width="1.6"/></svg><span>${initChar}</span></div>`;
   const mediaInner = src
-    ? `<img src="${esc(src)}" alt="${esc(name)}" decoding="async" onerror="this.closest('.uq-v114-hero-media').classList.add('is-fallback');this.remove();">${monogramSvg}`
+    ? `<img class="uq-v115-hero-bg" src="${esc(src)}" alt="" aria-hidden="true" decoding="async" onerror="this.remove();"><img class="uq-v115-hero-fg" src="${esc(src)}" alt="${esc(name)}" decoding="async" onerror="this.closest('.uq-v114-hero-media').classList.add('is-fallback');this.remove();">${monogramSvg}`
     : monogramSvg;
-  const mediaClass = src ? "uq-v114-hero-media" : "uq-v114-hero-media is-fallback";
+  const mediaClass = src ? "uq-v114-hero-media uq-v115-media" : "uq-v114-hero-media uq-v115-media is-fallback";
   const statsCols = stats?.length
     ? `<div class="uq-v114-stats-strip" style="--scols:${stats.length}">${stats.map(([v, l]) => `<div class="uq-v114-stat-col"><b class="uq-v114-stat-num">${esc(v)}</b><span class="uq-v114-stat-lbl">${esc(l)}</span></div>`).join("")}</div>`
     : "";
-  return `<section class="uq-lg-pane uq-lg-hero royal-v114-hero" data-hero-src="${esc(src || "")}">
+  const secBtns = [];
+  if (hasBio) secBtns.push(`<button class="uq-v114-btn-glass" type="button" data-act="jump-bio">${icSm("book", 15)}<span>السيرة الذاتية</span></button>`);
+  if (shareHash) secBtns.push(`<button class="uq-v114-btn-glass uq-v114-share-btn" type="button" data-act="sharePerson" data-share-hash="${esc(shareHash)}" data-share-title="${esc(shareTitle || name)}" aria-label="مشاركة ${esc(name)}">${icSm("share", 15)}<span>مشاركة</span></button>`);
+  const actsHtml = (playRef || secBtns.length)
+    ? `<div class="uq-v114-action-row uq-v115-acts">
+        ${playRef ? `<button class="uq-v114-btn-gold uq-v115-play-full" type="button" data-play="${esc(playRef)}">${icSm("play", 15)}<span>${esc(playLabel || "تشغيل الآن")}</span></button>` : ""}
+        ${secBtns.length ? `<div class="uq-v115-sec-grid" style="--bcols:${secBtns.length}">${secBtns.join("")}</div>` : ""}
+      </div>`
+    : "";
+  return `<section class="uq-lg-pane uq-lg-hero royal-v114-hero royal-v115-hero" data-hero-src="${esc(src || "")}">
     <div class="${mediaClass}">${mediaInner}</div>
-    <div class="uq-v114-hero-content">
+    <div class="uq-v114-hero-content uq-v115-content">
       ${badge ? `<span class="uq-v114-role-label">${icSm("star", 12)} ${esc(badge)}</span>` : ""}
       <h2 class="uq-v114-hero-name">${esc(name)}</h2>
       ${facts ? `<p class="uq-v114-hero-dates">${esc(facts)}</p>` : ""}
       ${statsCols}
-      ${(playRef || hasBio || shareHash) ? `<div class="uq-v114-action-row">
-        ${playRef ? `<button class="uq-v114-btn-gold" type="button" data-play="${esc(playRef)}">${icSm("play", 15)}<span>${esc(playLabel || "تشغيل الآن")}</span></button>` : ""}
-        ${hasBio ? `<button class="uq-v114-btn-glass" type="button" data-act="jump-bio">${icSm("book", 15)}<span>السيرة الذاتية</span></button>` : ""}
-        ${shareHash ? `<button class="uq-v114-btn-glass uq-v114-share-btn" type="button" data-act="sharePerson" data-share-hash="${esc(shareHash)}" data-share-title="${esc(shareTitle || name)}" aria-label="مشاركة ${esc(name)}">${icSm("share", 15)}<span>مشاركة</span></button>` : ""}
-      </div>` : ""}
+      ${actsHtml}
     </div>
   </section>`;
 }
@@ -6980,7 +6985,7 @@ function health105(){
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V114</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V115</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},
