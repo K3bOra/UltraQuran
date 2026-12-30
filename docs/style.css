@@ -5872,7 +5872,7 @@ html[data-theme="emerald"] .uq-lg-row.royal-v113-row {
   border-radius: 999px;
   border: 1px solid rgba(255, 250, 234, 0.72);
   background: linear-gradient(145deg, #fff2cc 0%, #e4bc63 54%, #b98628 100%);
-  color: #161004;
+  color: #161108;
   font-family: inherit;
   font-size: 13.2px;
   font-weight: 800;
@@ -6174,13 +6174,13 @@ html[data-theme="emerald"] .uq-lg-row.royal-v113-row {
 .uq-v114-chips .uq-fchip.active {
   background: linear-gradient(145deg, #fff3cf 0%, #e8c168 50%, #c69132 100%) !important;
   border-color: rgba(255, 250, 234, 0.82) !important;
-  color: #161004 !important;
+  color: #161108 !important;
   font-weight: 800 !important;
   box-shadow: 0 6px 18px rgba(214, 169, 76, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.80) !important;
 }
 .uq-v114-chips .uq-fchip.active .uq-cnum {
   background: rgba(22, 16, 4, 0.14);
-  color: #161004;
+  color: #161108;
 }
 
 /* Light & Emerald Theme Parity */
@@ -6231,7 +6231,7 @@ html[data-theme="light"] .uq-v114-chips .uq-fchip {
 html[data-theme="light"] .uq-v114-chips .uq-cnum { color: #7a520e; background: rgba(184, 138, 52, 0.14); }
 html[data-theme="light"] .uq-v114-chips .uq-fchip.active {
   background: linear-gradient(145deg, #f3d689, #b98628) !important;
-  color: #1a1204 !important;
+  color: #161108 !important;
 }
 
 html[data-theme="emerald"] .uq-lg-hero.royal-v114-hero {
