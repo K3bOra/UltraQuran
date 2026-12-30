@@ -2067,10 +2067,33 @@ async function reciter(parts) {
   if (d.recs.length === 1) {
     audioPanelHtml = `<div class="uq-lg-pane uq-lg-tracks-pane">${trackList(playable(d.recs[0]))}</div>`;
   } else {
+    const uqKindIcon = (k) => {
+      const frame = `<svg class="uq-octa-frame" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="6" y="6" width="28" height="28" rx="4" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-opacity=".48" stroke-width="1.2"/><rect x="6" y="6" width="28" height="28" rx="4" transform="rotate(45 20 20)" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-opacity=".48" stroke-width="1.2"/></svg>`;
+      const g = k === "murattal"
+        ? `<svg class="uq-octa-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>`
+        : k === "mujawwad"
+        ? `<svg class="uq-octa-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`
+        : k === "muallim"
+        ? `<svg class="uq-octa-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>`
+        : k === "rare"
+        ? `<svg class="uq-octa-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>`
+        : `<svg class="uq-octa-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      return frame + g;
+    };
+    const uqPlayFillSVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,4 20,12 7,20"/></svg>`;
+    const uqCleanRecTitle = (raw, riw) => {
+      let s = String(raw || "").trim();
+      if (riw) {
+        s = s.replace(new RegExp(`^${riw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\s+عن\s+[^\-·]+)?\s*[\-·]\s*`), "").trim();
+      }
+      if (/^مرتل(\s|$)/.test(s)) s = "المصحف ال" + s;
+      return s || raw;
+    };
     const rowFor = (rec, kindKey) => {
       const L = reg(playable(rec));
       const riw = d.group === "q" ? riwayaOf(rec.name) : "";
-      const title = recTitle(rec);
+      const fullTitle = recTitle(rec);
+      const displayTitle = uqCleanRecTitle(fullTitle, riw);
       const units = rec.audioParts ? ["جزء", "جزآن", "أجزاء", "جزءًا"] :
         d.group === "k" ? ["خطبة", "خطبتان", "خطب", "خطبة"] :
         d.group === "m" ? ["ابتهال", "ابتهالان", "ابتهالات", "ابتهالًا"] :
@@ -2079,16 +2102,16 @@ async function reciter(parts) {
       const count = rec.ch.length;
       const cnt = count === 1 ? units[0] + (units[0].endsWith("ة") ? " واحدة" : " واحد") :
         count === 2 ? units[1] : `${n2a(count)} ${count >= 3 && count <= 10 ? units[2] : units[3]}`;
-      return `<div class="uq-lg-row" data-riw="${esc(riw)}" data-kind="${esc(kindKey)}">
-        <a class="uq-lg-row-link" href="#/r/${id}/${rec.id}" aria-label="${esc(title)}"></a>
-        <span class="uq-lg-row-ic ic-${esc(kindKey)}">${icSm(REC_KINDS[kindKey]?.ic || "book", 19)}</span>
+      return `<div class="uq-lg-row royal-v113-row" data-riw="${esc(riw)}" data-kind="${esc(kindKey)}">
+        <a class="uq-lg-row-link" href="#/r/${id}/${rec.id}" aria-label="${esc(fullTitle)}"></a>
+        <span class="uq-lg-row-ic uq-octa ic-${esc(kindKey)}">${uqKindIcon(kindKey)}</span>
         <div class="uq-lg-row-main">
-          <div class="uq-lg-row-title">${esc(title)}</div>
+          <div class="uq-lg-row-title">${esc(displayTitle)}</div>
           <div class="uq-lg-row-sub">${riw ? `<span class="uq-lg-row-riw">${esc(riw)}</span><span>·</span>` : ""}<span>${esc(cnt)}</span></div>
         </div>
         <div class="uq-lg-row-acts">
-          <button class="uq-lg-play-orb" type="button" data-play="${L}:0" aria-label="تشغيل ${esc(title)}">${icSm("play", 15)}</button>
-          <span class="uq-lg-chev" aria-hidden="true">${icSm("chev", 15).replace('class="icon"', 'class="icon flip"')}</span>
+          <button class="uq-lg-play-orb" type="button" data-play="${L}:0" aria-label="تشغيل ${esc(fullTitle)}">${uqPlayFillSVG}</button>
+          <span class="uq-lg-chev" aria-hidden="true">${icSm("chev", 14).replace('class="icon"', 'class="icon flip"')}</span>
         </div>
       </div>`;
     };

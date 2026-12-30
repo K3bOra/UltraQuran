@@ -5561,6 +5561,184 @@ html[data-theme="emerald"] .scard.royal-v111.now {
   .scard.royal-v111, .scard.royal-v111 .scard-play { transition: none !important; transform: none !important; }
 }
 
+
+/* =====================================================================
+   ROYAL V113 — CLEAN OBSIDIAN RECORDING COLLECTION ROWS & HEADERS
+   ===================================================================== */
+.uq-lg-group { margin-bottom: 14px !important; }
+.uq-lg-group-head {
+  justify-content: flex-start !important;
+  gap: 6px !important;
+  padding: 0 4px 7px !important;
+}
+.uq-lg-group-title {
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  color: #f7e4b2 !important;
+  gap: 7px !important;
+}
+html[data-theme="light"] .uq-lg-group-title { color: #6c490c !important; }
+.uq-lg-group-cnt {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  min-width: 0 !important;
+  height: auto !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  color: rgba(246, 242, 234, 0.44) !important;
+}
+.uq-lg-group-cnt::before { content: "· "; }
+html[data-theme="light"] .uq-lg-group-cnt { color: rgba(34, 28, 18, 0.54) !important; }
+
+/* Pure separated Obsidian row cards instead of dusty shared block */
+.uq-lg-pane.uq-lg-list {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.uq-lg-row.royal-v113-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 11px !important;
+  padding: 11px 12px !important;
+  border-radius: 17px !important;
+  border: 1px solid rgba(229, 195, 114, 0.17) !important;
+  background: linear-gradient(160deg, rgba(255, 245, 218, 0.055) 0%, rgba(15, 14, 18, 0.92) 55%, rgba(9, 9, 12, 0.98) 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 249, 232, 0.13), 0 7px 18px rgba(0, 0, 0, 0.42) !important;
+  overflow: hidden;
+  transition: border-color 0.2s ease, transform 0.18s ease, box-shadow 0.2s ease;
+}
+.uq-lg-row.royal-v113-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 244, 210, 0.42), transparent);
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .uq-lg-row.royal-v113-row:hover {
+    border-color: rgba(229, 195, 114, 0.42) !important;
+    background: linear-gradient(160deg, rgba(255, 245, 218, 0.085) 0%, rgba(18, 16, 20, 0.94) 55%, rgba(10, 10, 13, 0.99) 100%) !important;
+  }
+}
+.uq-lg-row.royal-v113-row:active { transform: scale(0.985); }
+
+/* Octagram Rub el Hizb Icon Frame (consistent gold theme) */
+.uq-lg-row.royal-v113-row .uq-lg-row-ic.uq-octa {
+  position: relative;
+  width: 40px !important;
+  height: 40px !important;
+  border: 0 !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #f0d38c !important;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+.uq-octa-frame {
+  position: absolute;
+  inset: 0;
+  width: 40px;
+  height: 40px;
+}
+.uq-octa-glyph {
+  position: relative;
+  z-index: 1;
+  width: 17px;
+  height: 17px;
+}
+
+/* Crisp Title & Meta */
+.uq-lg-row.royal-v113-row .uq-lg-row-title {
+  font-family: var(--ui), system-ui, -apple-system, sans-serif !important;
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+  color: #f6f2ea !important;
+  line-height: 1.48 !important;
+  margin-bottom: 1px !important;
+}
+.uq-lg-row.royal-v113-row .uq-lg-row-sub {
+  font-size: 11px !important;
+  color: rgba(246, 242, 234, 0.48) !important;
+  gap: 5px !important;
+}
+.uq-lg-row.royal-v113-row .uq-lg-row-riw {
+  color: #e5c372 !important;
+  font-weight: 600 !important;
+}
+
+/* Subtle Frosted Play Orb (replaces harsh solid gold circles!) */
+.uq-lg-row.royal-v113-row .uq-lg-play-orb {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 50% !important;
+  border: 1px solid rgba(229, 195, 114, 0.34) !important;
+  background: rgba(229, 195, 114, 0.08) !important;
+  color: #f7e4b2 !important;
+  box-shadow: none !important;
+  display: grid !important;
+  place-items: center !important;
+  transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.18s ease;
+}
+.uq-lg-row.royal-v113-row .uq-lg-play-orb:hover {
+  border-color: rgba(247, 228, 178, 0.72) !important;
+  background: rgba(229, 195, 114, 0.22) !important;
+  transform: scale(1.06);
+}
+.uq-lg-row.royal-v113-row .uq-lg-chev { color: rgba(246, 242, 234, 0.34) !important; }
+
+/* Alt Sources Collapsible Drawer polish */
+.uq-lg-alt-toggle {
+  border-radius: 15px !important;
+  border: 1px solid rgba(229, 195, 114, 0.18) !important;
+  background: rgba(16, 15, 19, 0.84) !important;
+  padding: 12px 14px !important;
+}
+.uq-lg-alt-body:not([hidden]) {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+/* Light & Emerald Theme Adaptations */
+html[data-theme="light"] .uq-lg-row.royal-v113-row {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(246, 240, 228, 0.94)) !important;
+  border-color: rgba(154, 118, 52, 0.26) !important;
+  box-shadow: 0 6px 16px rgba(24, 18, 8, 0.07), inset 0 1px 0 #fff !important;
+}
+html[data-theme="light"] .uq-lg-row.royal-v113-row .uq-lg-row-ic.uq-octa { color: #8c631c !important; }
+html[data-theme="light"] .uq-lg-row.royal-v113-row .uq-lg-row-title { color: #1f1910 !important; }
+html[data-theme="light"] .uq-lg-row.royal-v113-row .uq-lg-row-sub { color: #5c503d !important; }
+html[data-theme="light"] .uq-lg-row.royal-v113-row .uq-lg-row-riw { color: #7a520e !important; }
+html[data-theme="light"] .uq-lg-row.royal-v113-row .uq-lg-play-orb {
+  background: rgba(184, 138, 52, 0.14) !important;
+  border-color: rgba(154, 118, 52, 0.42) !important;
+  color: #6c490c !important;
+}
+html[data-theme="light"] .uq-lg-row.royal-v113-row .uq-lg-chev { color: rgba(34, 28, 18, 0.45) !important; }
+
+html[data-theme="emerald"] .uq-lg-row.royal-v113-row {
+  background: linear-gradient(160deg, rgba(16, 46, 38, 0.80), rgba(7, 22, 18, 0.94)) !important;
+  border-color: rgba(217, 179, 108, 0.24) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .uq-lg-row.royal-v113-row, .uq-lg-row.royal-v113-row .uq-lg-play-orb { transition: none !important; transform: none !important; }
+}
+
 </style>
 <!-- UQ-INLINE-STYLE:END -->
 </head>
@@ -8437,10 +8615,33 @@ async function reciter(parts) {
   if (d.recs.length === 1) {
     audioPanelHtml = `<div class="uq-lg-pane uq-lg-tracks-pane">${trackList(playable(d.recs[0]))}</div>`;
   } else {
+    const uqKindIcon = (k) => {
+      const frame = `<svg class="uq-octa-frame" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="6" y="6" width="28" height="28" rx="4" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-opacity=".48" stroke-width="1.2"/><rect x="6" y="6" width="28" height="28" rx="4" transform="rotate(45 20 20)" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-opacity=".48" stroke-width="1.2"/></svg>`;
+      const g = k === "murattal"
+        ? `<svg class="uq-octa-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>`
+        : k === "mujawwad"
+        ? `<svg class="uq-octa-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>`
+        : k === "muallim"
+        ? `<svg class="uq-octa-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 10L12 5 2 10l10 5 10-5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg>`
+        : k === "rare"
+        ? `<svg class="uq-octa-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg>`
+        : `<svg class="uq-octa-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>`;
+      return frame + g;
+    };
+    const uqPlayFillSVG = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="7,4 20,12 7,20"/></svg>`;
+    const uqCleanRecTitle = (raw, riw) => {
+      let s = String(raw || "").trim();
+      if (riw) {
+        s = s.replace(new RegExp(`^${riw.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\s+عن\s+[^\-·]+)?\s*[\-·]\s*`), "").trim();
+      }
+      if (/^مرتل(\s|$)/.test(s)) s = "المصحف ال" + s;
+      return s || raw;
+    };
     const rowFor = (rec, kindKey) => {
       const L = reg(playable(rec));
       const riw = d.group === "q" ? riwayaOf(rec.name) : "";
-      const title = recTitle(rec);
+      const fullTitle = recTitle(rec);
+      const displayTitle = uqCleanRecTitle(fullTitle, riw);
       const units = rec.audioParts ? ["جزء", "جزآن", "أجزاء", "جزءًا"] :
         d.group === "k" ? ["خطبة", "خطبتان", "خطب", "خطبة"] :
         d.group === "m" ? ["ابتهال", "ابتهالان", "ابتهالات", "ابتهالًا"] :
@@ -8449,16 +8650,16 @@ async function reciter(parts) {
       const count = rec.ch.length;
       const cnt = count === 1 ? units[0] + (units[0].endsWith("ة") ? " واحدة" : " واحد") :
         count === 2 ? units[1] : `${n2a(count)} ${count >= 3 && count <= 10 ? units[2] : units[3]}`;
-      return `<div class="uq-lg-row" data-riw="${esc(riw)}" data-kind="${esc(kindKey)}">
-        <a class="uq-lg-row-link" href="#/r/${id}/${rec.id}" aria-label="${esc(title)}"></a>
-        <span class="uq-lg-row-ic ic-${esc(kindKey)}">${icSm(REC_KINDS[kindKey]?.ic || "book", 19)}</span>
+      return `<div class="uq-lg-row royal-v113-row" data-riw="${esc(riw)}" data-kind="${esc(kindKey)}">
+        <a class="uq-lg-row-link" href="#/r/${id}/${rec.id}" aria-label="${esc(fullTitle)}"></a>
+        <span class="uq-lg-row-ic uq-octa ic-${esc(kindKey)}">${uqKindIcon(kindKey)}</span>
         <div class="uq-lg-row-main">
-          <div class="uq-lg-row-title">${esc(title)}</div>
+          <div class="uq-lg-row-title">${esc(displayTitle)}</div>
           <div class="uq-lg-row-sub">${riw ? `<span class="uq-lg-row-riw">${esc(riw)}</span><span>·</span>` : ""}<span>${esc(cnt)}</span></div>
         </div>
         <div class="uq-lg-row-acts">
-          <button class="uq-lg-play-orb" type="button" data-play="${L}:0" aria-label="تشغيل ${esc(title)}">${icSm("play", 15)}</button>
-          <span class="uq-lg-chev" aria-hidden="true">${icSm("chev", 15).replace('class="icon"', 'class="icon flip"')}</span>
+          <button class="uq-lg-play-orb" type="button" data-play="${L}:0" aria-label="تشغيل ${esc(fullTitle)}">${uqPlayFillSVG}</button>
+          <span class="uq-lg-chev" aria-hidden="true">${icSm("chev", 14).replace('class="icon"', 'class="icon flip"')}</span>
         </div>
       </div>`;
     };
