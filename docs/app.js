@@ -1318,7 +1318,7 @@ async function route() {
   if ((history.state?.sheet && $("#sheet").classList.contains("open")) ||
       (history.state?.video && $("#video").classList.contains("open"))) return;
   closeSheet(true); closeVideo(true); stopCompass();
-  if(!location.hash.startsWith("#/search")) cancelVoice106();
+  if(voiceSession||nativeVoice106) cancelVoice106();
   if (!location.hash.startsWith("#/hifz")) hifzStop();
   if(!location.hash.startsWith("#/practice"))stopPractice105();
   if (LESSON_VOICE) LESSON_VOICE.pause();
@@ -1835,9 +1835,9 @@ async function quranGallery(parts) {
   after(() => {
     const inp = $("#q");
     inp.addEventListener("input", () => {
-      const v = smartNorm106(inp.value);
+      const v = smartNorm106(inp.value), names=new Set(readerMatches108(inp.value).map(r=>r[1]));
       let shown = 0;
-      $$(".person").forEach((p) => { const ok = !v || smartNorm106(p.dataset.name).includes(v); p.hidden = !ok; shown += ok; });
+      $$(".person").forEach((p) => { const ok = !v || names.has(p.dataset.name) || smartNorm106(p.dataset.name).includes(v); p.hidden = !ok; shown += ok; });
       $("#none").hidden = shown > 0;
     });
   });
@@ -5609,11 +5609,11 @@ const AYAH_NAMES = [
 ];
 async function ayahSearch(q, limit) {
   QURAN ||= await getJSON("data/quran.json");
-  const v = qnorm(q);
+  const v = searchText108(q);
   if (v.length < 2) return { list: [], total: 0 };
   const named = AYAH_NAMES.find(([n]) => n.startsWith(v.replace(/^اي[هة]?\s*/, "ايه ")) || v.includes(n));
   if (named && v.length > 4) {
-    const hits = named[1].map(([su, a]) => QURAN.find((r) => r[0] === su && r[1] === a));
+    const hits = named[1].map(([su, a]) => QURAN.find((r) => r[0] === su && r[1] === a)).filter(Boolean);
     return { list: hits, total: hits.length };
   }
   let hits = QURAN.filter((r) => r[4].includes(v));
@@ -5628,26 +5628,64 @@ function ayahHTML(r) {
     <span class="ayah-m">سورة ${esc(META.chapters[r[0] - 1])} · الآية ${n2a(r[1])} <i>صفحة ${n2a(r[2])} ${icSm("chev", 14).replace('class="icon"', 'class="icon flip"')}</i></span></a>`;
 }
 
-// V106: speech-friendly names, local catalogue first; no automatic fuzzy playback.
+// V108: independent reader/surah intent, Unicode-safe Egyptian Arabic, and verified
+// catalogue bootstrap for common readers. Full catalogue still augments these results.
+const SEARCH_SEED108 = {"9":{"id":9,"name":"أحمد نعينع","group":"q","recs":[{"id":9,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/ahmad-naina/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":860070,"name":"حفص عن عاصم - المصحف المجود · تسجيل ستيريو","src":"https://archive.org/download/Ahmed_Nuaina-Mujawwad2_el-moslem.com/%03d.mp3","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"30":{"id":30,"name":"سعد الغامدي","group":"q","recs":[{"id":30,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/saad-ghamdi/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"31":{"id":31,"name":"سعود الشريم","group":"q","recs":[{"id":31,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/saud-shuraim/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"51":{"id":51,"name":"عبد الباسط عبد الصمد","group":"q","recs":[{"id":53,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r3/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":52,"name":"ورش عن نافع - مرتل","src":"https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r2/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":51,"name":"حفص عن عاصم - المصحف المجود","src":"https://cdn.mp3quran.net/audio/abdulbasit-abdulsamad/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"54":{"id":54,"name":"عبدالرحمن السديس","group":"q","recs":[{"id":54,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/abdulrahman-sudais/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"81":{"id":81,"name":"فارس عباد","group":"q","recs":[{"id":81,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/fares-abbad/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"92":{"id":92,"name":"ياسر الدوسري","group":"q","recs":[{"id":92,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/yasser-dosari/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"102":{"id":102,"name":"ماهر المعيقلي","group":"q","recs":[{"id":133,"name":"حفص عن عاصم - المصحف المجود","src":"https://cdn.mp3quran.net/audio/maher-muaiqly/r3/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":103,"name":"حفص عن عاصم - المصحف المعلم","src":"https://cdn.mp3quran.net/audio/maher-muaiqly/r2/","ch":[1,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":102,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/maher-muaiqly/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":870012,"name":"تلاوات 1422-1423هـ · QuranicAudio","src":"https://download.quranicaudio.com/quran/maher_almu3aiqly/year1422-1423/%03d.mp3","ch":[1,3,4,5,6,12,17,19,20,22,24,26,28,37]},{"id":870013,"name":"تلاوات متنوعة 1424-1425هـ · QuranicAudio","src":"https://download.quranicaudio.com/quran/maher_almu3aiqly/year1424-1425/%03d.mp3","ch":[3,4,5,6,8,9,11,12,13,14,15,16,17,19,20,24,28,32,33,34,35,42,43,44,45,46,47,48,49,50]}]},"106":{"id":106,"name":"محمد الطبلاوي","group":"q","recs":[{"id":10912,"name":"حفص عن عاصم - المصحف المجود","src":"https://cdn.mp3quran.net/audio/muhammad-tablawi/r2/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":106,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/muhammad-tablawi/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"109":{"id":109,"name":"محمد أيوب","group":"q","recs":[{"id":320,"name":"حفص عن عاصم - تلاوة مميزة","src":"https://cdn.mp3quran.net/audio/muhammad-ayyub/r2/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":109,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/muhammad-ayyub/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":870016,"name":"تراويح المسجد النبوي · QuranicAudio","src":"https://download.quranicaudio.com/quran/muhammad_ayyoob_hq/%03d.mp3","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"112":{"id":112,"name":"محمد صديق المنشاوي","group":"q","recs":[{"id":10924,"name":"حفص عن عاصم · ختمة 1387هـ - 1967م","src":"https://cdn.mp3quran.net/audio/muhammad-minshawi/r4/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,17,18,19,20,21,22,25,26,27,28,29,30,31,32,33,34,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":114,"name":"حفص عن عاصم - المصحف المعلم","src":"https://cdn.mp3quran.net/audio/muhammad-minshawi/r3/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":113,"name":"حفص عن عاصم - المصحف المجود","src":"https://cdn.mp3quran.net/audio/muhammad-minshawi/r2/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":112,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/muhammad-minshawi/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":860028,"name":"حفص عن عاصم - مرتل · نسخة الإذاعة","src":"https://archive.org/download/MENSHAWYQURANRadio/%03d.mp3","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"118":{"id":118,"name":"محمود خليل الحصري","group":"q","recs":[{"id":270,"name":"قالون عن نافع - مرتل","src":"https://cdn.mp3quran.net/audio/mahmoud-husary/r5/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":269,"name":"الدوري عن أبي عمرو - مرتل","src":"https://cdn.mp3quran.net/audio/mahmoud-husary/r4/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":120,"name":"ورش عن نافع - مرتل","src":"https://cdn.mp3quran.net/audio/mahmoud-husary/r3/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":119,"name":"حفص عن عاصم - المصحف المجود","src":"https://cdn.mp3quran.net/audio/mahmoud-husary/r2/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":118,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/mahmoud-husary/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":860036,"name":"ورش عن نافع - المصحف المعلم","src":"https://archive.org/download/Hosaree-Moalem_Warsh-mp3/%03d.mp3","ch":[1,2,3,4,5,6,7,8,9,10,11,12,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,37,38,39,40,41,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"121":{"id":121,"name":"محمود علي البنا","group":"q","recs":[{"id":122,"name":"حفص عن عاصم - المصحف المجود","src":"https://cdn.mp3quran.net/audio/mahmoud-banna/r2/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":121,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/mahmoud-banna/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":860061,"name":"حفص عن عاصم - مرتل · نسخة الإذاعة المصرية","src":"https://archive.org/download/Mahmoud_Ali_Albanna_Radio-Masr_up-by-muslem/%03d.mp3","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"123":{"id":123,"name":"مشاري العفاسي","group":"q","recs":[{"id":124,"name":"الدوري عن الكسائي - مرتل","src":"https://cdn.mp3quran.net/audio/mishary-alafasy/r2/","ch":[12,14,25,87,97,99]},{"id":123,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/mishary-alafasy/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":870015,"name":"تراويح 1430هـ · QuranicAudio","src":"https://download.quranicaudio.com/quran/mishaari_california/%03d.mp3","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"125":{"id":125,"name":"مصطفى إسماعيل","group":"q","recs":[{"id":288,"name":"حفص عن عاصم - المصحف المجود","src":"https://cdn.mp3quran.net/audio/mustafa-ismail/r2/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":125,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/mustafa-ismail/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]},{"id":860053,"name":"حفص عن عاصم - مرتل · نسخة الإذاعة المصرية","src":"https://archive.org/download/Mustafa_Ismaiil_Murattal_Radio-Masr_up-by-muslem/%03d-Up-By-MusleM.mp3","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]},"241":{"id":241,"name":"محمد رفعت","group":"q","recs":[{"id":241,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/muhammad-refaat/r1/","ch":[1,10,11,12,17,18,19,20,48,54,55,56,69,72,73,75,76,77,78,79,81,82,83,85,86,87,88,89,96,98,100]}]},"253":{"id":253,"name":"إسلام صبحي","group":"q","recs":[{"id":253,"name":"حفص عن عاصم - مرتل","src":"https://cdn.mp3quran.net/audio/islam-sobhi/r1/","ch":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,38,41,42,43,44,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114]}]}};
+function searchText108(v){
+  return qnorm(String(v??"").normalize("NFKC").replace(/[\p{Cf}\p{M}]/gu,""))
+    .replace(/[\p{P}\p{S}]/gu," ").replace(/[ک]/g,"ك").replace(/[یۍ]/g,"ي")
+    .replace(/\s+/g," ").trim().toLowerCase();
+}
 function smartNorm106(v){
-  return qnorm(v).replace(/[ـ،؛؟!.,:()]/g," ").replace(/\s+/g," ").trim().split(" ").map(w=>w.replace(/^ال(?=.{2})/,"")).join(" ");
+  return searchText108(v).split(" ").map(w=>w.replace(/^ال(?=.{2})/,"")).join(" ").trim();
+}
+const readerKey108=v=>smartNorm106(v).replace(/عبد\s*(?:ال)?/g,"عبد").replace(/\s+/g," ").trim();
+function readerMatches108(term){
+  const key=readerKey108(term);
+  if(!key||key.length<2)return [];
+  const words=key.split(" ").filter(Boolean);
+  const ranked=RECITERS.map((r,index)=>{
+    const name=readerKey108(r[1]).replace(/^(?:شيخ|قارئ)\s+/,""),tokens=name.split(" ");
+    let score=0;
+    for(const w of words){
+      if(tokens.includes(w))score+=12;
+      else if(w.length>=3&&tokens.some(t=>t.startsWith(w)))score+=7;
+      else if(w.length>=4&&name.includes(w))score+=3;
+      else return null;
+    }
+    if(name===key)score+=100;
+    if(name.endsWith(" "+key))score+=5;
+    return {r,score,index};
+  }).filter(Boolean).sort((a,b)=>b.score-a.score||a.index-b.index);
+  return ranked.map(x=>x.r);
 }
 function smartIntent106(q){
-  const text=qnorm(q).replace(/[ـ،؛؟!.,:()]/g," ").replace(/\s+/g," ").trim();
+  const text=searchText108(q);
   const kind=/مجود/.test(text)?"mujawwad":/مرتل/.test(text)?"murattal":/معلم/.test(text)?"muallim":null;
-  const clean=text.replace(/(?:^|\s)(?:عايز|اريد|ممكن|لو سمحت|شغل|شغلي|اسمع|استمع|افتح|ابحث عن|بحث عن|بصوت|بصوت الشيخ|صوت|الشيخ|شيخ|القارئ|قارئ|سوره|سورة|المصحف|مصحف|المجود|مجود|المرتل|مرتل|المعلم|معلم)(?=\s|$)/g," ").replace(/\s+/g," ").trim();
-  let v=smartNorm106(clean||text);
-  let chapters=META.chapters.map((name,i)=>({name,i,n:smartNorm106(name)})).sort((a,b)=>b.n.length-a.n.length);
-  const match=(name,term)=>{const n=smartNorm106(name).replace(/\s+/g," ").replace(/عبد\s*(?:ال)?/g,"عبد");return !!term&&term.replace(/عبد\s*(?:ال)?/g,"عبد").split(/\s+/).every(w=>n.includes(w));};
-  const direct=RECITERS.filter(r=>match(r[1],v));
+  const explicitSurah=/(?:^| )سوره(?: |$)/.test(text);
+  const spoken=/(?:^| )(?:بصوت|صوت|للقاري|للقارئ|للشيخ)(?: |$)/.test(text);
+  // Keep the reader's name independent from the surah, even if the recognizer inserts punctuation.
+  const cleanText=text.replace(/(?:^|\s)(?:عايز|عاوز|عايزه|اريد|ممكن|لو سمحت|من فضلك|شغللي|شغل لي|شغل|شغلي|شغّل|اسمع|استمع|اسمعني|افتح|ابحث عن|ابحث|بحث عن|بحث|بصوت الشيخ|بصوت القاري|بصوت|صوت|للقاري|للقارئ|للشيخ|الشيخ|شيخ|القاري|القارئ|قارئ|قاري|سوره|المصحف|مصحف|المجود|مجود|المرتل|مرتل|المعلم|معلم|تلاوه|تلاوات|كامله|كامل|قراءه|قراءة)(?=\s|$)/g," ")
+    .replace(/(^| )لل(?=.{3})/g,"$1ال").replace(/\s+/g," ").trim();
+  const v=smartNorm106(cleanText||text);
+  const chapters=META.chapters.map((name,i)=>({name,i,n:smartNorm106(name)})).sort((a,b)=>b.n.length-a.n.length);
+  const direct=readerMatches108(v);
   let surah=chapters.find(x=>v===x.n);
-  if(!surah&&(!direct.length||/(?:سوره|بصوت|صوت)\s/.test(text)))surah=chapters.find(x=>x.n.length>2&&(" "+v+" ").includes(" "+x.n+" "));
-  // Do not interpret a reader named محمد or إبراهيم as a surah unless requested.
-  let readerTerm=surah?v.replace(new RegExp("(^| )"+surah.n+"(?= |$)")," ").replace(/(^| )لل(?=.{3})/g,"$1").trim():v;
-  const people=readerTerm?RECITERS.filter(r=>match(r[1],readerTerm)).slice(0,24):[];
-  const surahs=surah?[[surah.name,surah.i]]:people.length?[]:META.chapters.map((n,i)=>[n,i]).filter(([n])=>match(n,v)).slice(0,6);
+  // Do not mistake a reader named محمد or إبراهيم for the corresponding surah.
+  if(!surah){
+    surah=chapters.find(x=>{
+      if(x.n.length<2&&!explicitSurah)return false;
+      if(!(" "+v+" ").includes(" "+x.n+" "))return false;
+      const rest=(" "+v+" ").replace(" "+x.n+" "," ").trim();
+      return explicitSurah||spoken||(!direct.length&&readerMatches108(rest).length>0);
+    });
+  }
+  if(surah&&direct.length&&!explicitSurah&&!spoken&&v!==surah.n)surah=undefined;
+  const readerTerm=surah?(" "+v+" ").replace(" "+surah.n+" "," ").trim():v;
+  const people=readerTerm?readerMatches108(readerTerm).slice(0,24):[];
+  const surahs=surah?[[surah.name,surah.i]]:people.length?[]:chapters.filter(x=>v.length>=2&&x.n.startsWith(v)).slice(0,6).map(x=>[x.name,x.i]);
   const quick=[["اذكار الصباح","#/lib/8"],["اذكار المساء","#/lib/8"],["شعراوي","#/lib/1"],["دوله التلاوه","#/tv"],["اذاعات","#/radio"],["محفوظاتي","#/saved"],["الصلاه","#/prayer"],["قبله","#/prayer/qibla"],["ختمه","#/khatma"]].filter(([n])=>smartNorm106(n)===v);
-  return {v,people,surahs,surah,kind,quick};
+  return {v,people,surahs,surah,kind,quick,readerTerm,requestedReader:!!surah&&!!readerTerm};
 }
 function localSearch106(intent){
   const {people,surahs,quick}=intent;
@@ -5655,21 +5693,61 @@ function localSearch106(intent){
   ${surahs.length?`<div class="sec-h"><h2>السور في المصحف</h2></div><ul class="list">${surahs.map(([n,i])=>`<li><a class="row" href="#/mushaf/${META.spages[i]}"><span class="num">${n2a(i+1)}</span><span class="grow"><span class="t">سورة ${esc(n)}</span><span class="s">صفحة ${n2a(META.spages[i])}</span></span></a></li>`).join("")}</ul>`:""}
   ${quick.length?`<div class="btn-row">${quick.map(([n,url])=>`<a class="btn" href="${url}">${esc(n)}</a>`).join("")}</div>`:""}`;
 }
+function matchedRecordings108(d,intent){
+  if(!d||!Array.isArray(d.recs))return [];
+  const rows=[];
+  for(const rec of d.recs){
+    if(!Array.isArray(rec.ch)||intent.kind&&kindOf(rec)!==intent.kind)continue;
+    if(intent.surah){
+      // Numbered rare items are not Quran chapter IDs. Accept only explicit surah titles.
+      if(!rec.ch.includes(intent.surah.i+1)||rec.audioParts||rec.urls&&!rec.siteAudio)continue;
+      try{
+        for(const t of recTracks(d,{...rec,ch:[intent.surah.i+1]},portrait(d.id))){
+          if(t.u&&smartNorm106(t.t).replace(/^سوره\s+/,"")===smartNorm106(intent.surah.name))rows.push({t,rec,d});
+        }
+      }catch{}
+    }else rows.push({rec,d});
+  }
+  return rows.sort((a,b)=>Number(kindOf(a.rec)==="alt")-Number(kindOf(b.rec)==="alt")||Number(kindOf(b.rec)==="murattal")-Number(kindOf(a.rec)==="murattal")||Number(kindOf(b.rec)==="mujawwad")-Number(kindOf(a.rec)==="mujawwad")).slice(0,8);
+}
 async function recordingSearch106(intent,el,alive){
-  if(!intent.people.length||(!intent.surah&&!intent.kind))return;
-  const hits=await Promise.all(intent.people.slice(0,3).map(async(r)=>{
-    try{
-      const d=await getJSON("data/r/"+r[0]+".json",4500);
-      return d.recs.filter(rec=>(!intent.kind||kindOf(rec)===intent.kind)&&(!intent.surah||rec.ch.includes(intent.surah.i+1)&&!rec.audioParts&&(!rec.urls||rec.siteAudio))).slice(0,6).flatMap(rec=>{
-        if(intent.surah){return recTracks(d,rec,portrait(d.id)).filter(t=>t.ch===intent.surah.i+1&&smartNorm106(t.t).replace(/^سوره\s+/,"")===smartNorm106(intent.surah.name)).map(t=>({t,rec,d}));}
-        return [{rec,d}];
-      });
-    }catch{return [];}
+  if(!intent.surah&&!intent.kind)return;
+  const people=(intent.people.length?intent.people:intent.requestedReader?[]:[112,51,118,123,102].map(id=>RIDX[id]).filter(Boolean)).filter(r=>r[2]==="q").slice(0,6);
+  const current=()=>alive()&&el?.isConnected;
+  if(!people.length){
+    if(current())el.innerHTML='<p class="note">لم نتعرف على اسم القارئ. جرّب كتابة اسمه فقط أو اختر قارئًا من <a href="#/quran">قائمة القراء</a>.</p>';
+    return;
+  }
+  const results=new Map(),failures=new Set(),pending=new Set(people.map(r=>r[0]));
+  const local=[...offlineTracks.values()].filter(t=>intent.surah&&people.some(r=>+t.rid===r[0]||readerKey108(t.s)===readerKey108(r[1]))&&smartNorm106(t.t).replace(/^سوره\s+/,"")===smartNorm106(intent.surah.name)&&(!intent.kind||kindOf({name:t.d||""})===intent.kind));
+  for(const r of people)if(SEARCH_SEED108[r[0]])results.set(r[0],matchedRecordings108(SEARCH_SEED108[r[0]],intent));
+  let generation=0;
+  const draw=()=>{
+    if(!current())return;
+    const gen=++generation,seen=new Set(),rows=[];
+    for(const t of local){if(t.u&&!seen.has(t.u)){seen.add(t.u);rows.push({t,local:true});}}
+    // Preserve per-reader order regardless of request completion order.
+    for(const r of people)for(const row of results.get(r[0])||[]){const k=row.t?.u||row.rec.id;if(!seen.has(k)){seen.add(k);rows.push(row);}}
+    const tracks=rows.filter(x=>x.t).map(x=>x.t),L=tracks.length?reg(tracks):"",renderRows=rows.map(({rec,d,t,local})=>{
+      if(t){const i=tracks.indexOf(t);return `<li><button class="row" data-play="${L}:${i}" aria-label="تشغيل ${esc(t.t)} بصوت ${esc(t.s)}"><span class="ic">${ic("play")}</span><span class="grow"><span class="t">${esc(t.t)}</span><span class="s">${esc(t.s)} · ${esc(t.d||"")}${local?" · محفوظ بدون نت":""}</span></span></button></li>`;}
+      return `<li><a class="row" href="#/r/${d.id}/${encodeURIComponent(rec.id)}"><span class="grow"><span class="t">${esc(recTitle(rec))}</span><span class="s">${esc(d.name)}</span></span></a></li>`;
+    }).join("");
+    el.innerHTML=(rows.length?'<div class="sec-h"><h2>تسجيلات مطابقة</h2></div><ul class="list">'+renderRows+'</ul>':"")+
+      (pending.size?'<p class="note" role="status">جاري البحث عن المزيد من التلاوات…</p>':failures.size?'<p class="note" role="status">بعض بيانات القراء لم تصل. النتائج المتاحة معروضة.</p><button type="button" class="chip" data-search-retry>إعادة محاولة البحث عن التلاوات</button>':!rows.length?'<p class="note">لا توجد تلاوة مطابقة في الفهرس الحالي. اختر قارئًا أو رواية أخرى.</p>':"");
+    const retry=el.querySelector("[data-search-retry]");
+    if(retry)retry.onclick=()=>{if(current()&&gen===generation)recordingSearch106(intent,el,alive);};
+    updatePlayerUI(false);
+  };
+  draw();
+  await Promise.all(people.map(async r=>{
+    try{const d=await getJSON("data/r/"+r[0]+".json",12000);
+      if(!current())return;
+      const rows=matchedRecordings108(d,intent);
+      // Authoritative fresh catalogue replaces the bootstrap when it has loaded.
+      results.set(r[0],rows);
+    }catch{failures.add(r[0]);}
+    finally{pending.delete(r[0]);draw();}
   }));
-  if(!alive()||!el.isConnected)return;
-  const rows=hits.flat();
-  if(!rows.length){el.innerHTML='<p class="note">لم نجد تسجيلًا مطابقًا متاحًا الآن. يمكنك فتح صفحة القارئ.</p>';return;}
-  el.innerHTML='<div class="sec-h"><h2>تسجيلات مطابقة</h2></div><ul class="list">'+rows.map(({rec,d,t})=>t?`<li><button class="row" data-play="${reg([t])}:0"><span class="ic">${ic("play")}</span><span class="grow"><b>${esc(t.t)}</b><small>${esc(d.name)} · ${esc(recTitle(rec))}</small></span></button></li>`:`<li><a class="row" href="#/r/${d.id}/${encodeURIComponent(rec.id)}"><span class="grow"><b>${esc(recTitle(rec))}</b><small>${esc(d.name)}</small></span></a></li>`).join("")+'</ul>';
 }
 async function search(parts, qs) {
   const onlyQuran = qs.get("in") === "quran", onlyHadith = qs.get("in") === "hadith";
@@ -5680,22 +5758,27 @@ async function search(parts, qs) {
   after(() => {
     const inp = $("#q");
     inp.value = q0;
-    inp.focus();
     let t = 0;
-    inp.addEventListener("input", () => { clearTimeout(t); t = setTimeout(() => {if(inp.isConnected)run(inp.value);}, 180); });
-    if (q0) run(q0);
+    const execute=()=>{clearTimeout(t);if(inp.isConnected)run(inp.value);};
+    inp.addEventListener("input", () => {clearTimeout(t); t=setTimeout(execute,140);});
+    inp.addEventListener("uq-voice-final",execute);
+    $("#uq-search-form").addEventListener("submit",e=>{e.preventDefault();execute();});
+    if(q0)execute();
   });
+  let requestSequence108=0;
   async function run(q, deep=false) {
     if(!location.hash.startsWith("#/search"))return;
+    const req=++requestSequence108;
+    for(const a of $$("[data-search-scope]")){const mode=a.dataset.searchScope;a.href="#/search?"+new URLSearchParams({...mode?{in:mode}:{},q});}
     history.replaceState(history.state, "", `#/search?${onlyQuran ? "in=quran&" : onlyHadith ? "in=hadith&" : ""}q=${encodeURIComponent(q)}`);
     const v = norm(q), box = $("#res");
-    if (qnorm(q).length < 2 && !(onlyHadith && /^[0-9٠-٩]+$/.test(q.trim()))) { box.innerHTML = `<p class="note">${hint}</p>`; return; }
-    const stamp=renderToken, alive=()=>stamp===renderToken&&box.isConnected&&$("#q")?.value===q;
+    if (searchText108(q).length < 2 && !(!onlyQuran && !onlyHadith && /^[صق]$/.test(searchText108(q))) && !(onlyHadith && /^[0-9٠-٩]+$/.test(q.trim()))) { box.innerHTML = `<p class="note">${hint}</p>`; return; }
+    const stamp=renderToken, alive=()=>req===requestSequence108&&stamp===renderToken&&box.isConnected&&$("#q")?.value===q;
     const intent=!onlyQuran&&!onlyHadith?smartIntent106(q):null;
     const local=intent?localSearch106(intent):"";
-    box.innerHTML = local+'<div id="uq106-recordings"></div><div id="uq106-extra"><p class="note" role="status">جاري البحث في باقي الأقسام…</p></div>';
+    box.innerHTML = '<div id="uq106-recordings"></div>'+local+'<div id="uq106-extra"><p class="note" role="status">جاري البحث في باقي الأقسام…</p></div>';
     const extra=$("#uq106-extra");
-    if(intent)recordingSearch106(intent,$("#uq106-recordings"),alive).catch(()=>{});
+    if(intent)recordingSearch106(intent,$("#uq106-recordings"),alive).catch(()=>{if(alive())$("#uq106-recordings").innerHTML="<p class=\"note\">تعذر تحميل التلاوات. أعد البحث أو افتح صفحة القارئ.</p>";});
     if(!deep&&intent&&(intent.people.length||intent.surahs.length||intent.quick.length)){
       // Local matches never block on a complete library fetch. Explicit action for deeper search.
       extra.innerHTML='<button type="button" class="chip" id="uq106-deep">ابحث أيضًا في الدروس والآيات والإذاعات</button>';
@@ -5704,8 +5787,8 @@ async function search(parts, qs) {
     }
     if (onlyHadith) {
       let hits = [];
-      try { hits = await hadithSearch(q); } catch { box.innerHTML = `<div class="empty"><b>البحث مشتغلش</b>غالباً النت فصل. جرّب تاني.</div>`; return; }
-      if ($("#q")?.value !== q || !box?.isConnected) return;
+      try { hits = await hadithSearch(q); } catch { if(alive())box.innerHTML = `<div class="empty"><b>البحث مشتغلش</b>غالباً النت فصل. جرّب تاني.</div>`; return; }
+      if (!alive()) return;
       const shown = hits.slice(0, 120);
       box.innerHTML = hits.length ? `<div class="sec-h"><h2>الأحاديث</h2><span class="count">${n2a(hits.length)}</span></div>
         <ul class="list">${shown.map((h) => `<li><a class="row folder" href="${h.at ? `#/lib/34/${h.at[0]}/${h.at[1]}/${h.i}` : "#/lib/34"}"><span class="ic">${ic("quote")}</span>
@@ -5718,7 +5801,7 @@ async function search(parts, qs) {
     let ay, ayUnavailable=false;
     const pendingExtra=onlyQuran?null:Promise.all([getJSON("data/radios.json",4500).catch(()=>null),buildIndex().catch(()=>null)]);
     try { ay = await ayahSearch(q, onlyQuran ? 300 : 3); } catch { ay = { list: [], total: 0 }; ayUnavailable=true; }
-    if ($("#q")?.value !== q || !box?.isConnected) return;
+    if (!alive()) return;
     const ayHTML = ay.total ? `<div class="sec-h"><h2>في آيات القرآن</h2><span class="count">${n2a(ay.total)}</span></div>
       <div class="ayahs">${ay.list.map(ayahHTML).join("")}</div>
       ${!onlyQuran && ay.total > ay.list.length ? `<div class="btn-row"><a class="btn ghost" href="#/search?in=quran&q=${encodeURIComponent(q)}">كل الآيات · ${n2a(ay.total)}</a></div>` : ""}
@@ -5731,7 +5814,7 @@ async function search(parts, qs) {
     if(!alive())return;
     const people=[],surahs=[];
     const term=intent?.v||v;
-    const matches=n=>smartNorm106(n).includes(term)||norm(n).includes(v);
+    const matches=n=>!!term&&(smartNorm106(n).includes(term)||!!v&&norm(n).includes(v));
     const radios = (rs||[]).filter((r) => matches(r[0])).slice(0, 10);
     const libs = (idx||[]).filter((x) => matches(x.t)).slice(0, 80);
     const rT = radios.map((r) => ({ t: r[0], s: "إذاعة القرآن الكريم", d: "بث مباشر", u: r[1], live: true }));
@@ -5739,9 +5822,9 @@ async function search(parts, qs) {
     const lT = libs.filter((x) => x.audio).map((x) => ({ t: x.t, s: x.s, d: x.d, u: x.audio, v: x.v }));
     const LL = reg(lT);
     let j = 0;
-    if ($("#q")?.value !== q || !box?.isConnected) return;
+    if (!alive()) return;
     extra.innerHTML = (radios.length + libs.length + ay.total) === 0
-      ? `<div class="empty"><b>مفيش نتايج لـ «${esc(q)}»</b>جرّب كلمة أقصر أو ابحث في قسم محدد.</div>`
+      ? (ayUnavailable||!rs||!LIBINDEX?'<p class="note">لم تصل كل فهارس البحث بعد. أعد المحاولة عند اتصال أفضل.</p>':local?'<p class="note">لا توجد نتائج إضافية في الأقسام الأخرى.</p>':`<div class="empty"><b>مفيش نتايج لـ «${esc(q)}»</b>جرّب كلمة أقصر أو ابحث في قسم محدد.</div>`)
       : `${people.length ? `<div class="sec-h"><h2>القراء والمشايخ</h2></div><div class="gallery">${people.map((r) => `<a class="person" href="#/r/${r[0]}">${avatar(r[0], r[1])}<b>${esc(r[1])}</b></a>`).join("")}</div>` : ""}
         ${surahs.length ? `<div class="sec-h"><h2>السور في المصحف</h2></div><ul class="list">${surahs.map(([n, i]) => `<li><a class="row" href="#/mushaf/${META.spages[i]}"><span class="num">${n2a(i + 1)}</span><span class="grow"><span class="t">سورة ${esc(n)}</span><span class="s">صفحة ${n2a(META.spages[i])}</span></span></a></li>`).join("")}</ul>` : ""}
         ${ayHTML}
@@ -5754,10 +5837,10 @@ async function search(parts, qs) {
     updatePlayerUI(false);
   }
   return `<div class="chips" role="group" aria-label="نطاق البحث">
-      <a class="chip" href="#/search${q0 ? `?q=${encodeURIComponent(q0)}` : ""}" aria-pressed="${!onlyQuran && !onlyHadith}">كل الأقسام</a>
-      <a class="chip" href="#/search?in=quran${q0 ? `&q=${encodeURIComponent(q0)}` : ""}" aria-pressed="${onlyQuran}">آيات القرآن</a>
-      <a class="chip" href="#/search?in=hadith${q0 ? `&q=${encodeURIComponent(q0)}` : ""}" aria-pressed="${onlyHadith}">الأحاديث</a></div>
-    <div class="uq104-search-row"><label class="search">${ic("search")}<input id="q" type="search" placeholder="${onlyQuran ? "ابحث بكلمة من الآية" : onlyHadith ? "ابحث بكلمة من الحديث أو رقمه" : "ابحث في كل الأقسام"}" autocomplete="off" enterkeyhint="search"></label><button type="button" class="btn-icon uq104-voice" id="uq-voice-search" data-act="voiceSearch" aria-label="بحث بالصوت" aria-pressed="false" title="بحث بالصوت">${ic("mic")}</button></div><p id="uq106-voice-status" class="note" role="status" aria-live="polite"></p><div id="res"><p class="note">${hint}</p></div>`;
+      <a class="chip" data-search-scope="" href="#/search${q0 ? `?q=${encodeURIComponent(q0)}` : ""}" aria-pressed="${!onlyQuran && !onlyHadith}">كل الأقسام</a>
+      <a class="chip" data-search-scope="quran" href="#/search?in=quran${q0 ? `&q=${encodeURIComponent(q0)}` : ""}" aria-pressed="${onlyQuran}">آيات القرآن</a>
+      <a class="chip" data-search-scope="hadith" href="#/search?in=hadith${q0 ? `&q=${encodeURIComponent(q0)}` : ""}" aria-pressed="${onlyHadith}">الأحاديث</a></div>
+    <form class="uq104-search-row" id="uq-search-form"><label class="search"><button type="submit" class="uq108-submit" aria-label="تنفيذ البحث">${ic("search")}</button><input id="q" type="search" placeholder="${onlyQuran ? "ابحث بكلمة من الآية" : onlyHadith ? "ابحث بكلمة من الحديث أو رقمه" : "ابحث في كل الأقسام"}" autocomplete="off" enterkeyhint="search"></label><button type="button" class="btn-icon uq104-voice" id="uq-voice-search" data-act="voiceSearch" aria-label="بحث بالصوت" aria-pressed="false" title="بحث بالصوت">${ic("mic")}</button></form><p id="uq106-voice-status" class="note" role="status" aria-live="polite"></p><div id="res"><p class="note">${hint}</p></div>`;
 }
 
 /* ======================================================================
@@ -6525,7 +6608,7 @@ function voiceResult(value){
   if(!location.hash.startsWith("#/search")||!voiceInput106?.isConnected||$("#q")!==voiceInput106)return;
   const text=String(value||"").trim().slice(0,160);
   if(!text){voiceStatus106("لم يصل نص واضح. جرّب ثانية أو ميكروفون لوحة المفاتيح.");return;}
-  voiceInput106.value=text;voiceInput106.dispatchEvent(new Event("input",{bubbles:true}));
+  voiceInput106.value=text;voiceInput106.dispatchEvent(new Event("uq-voice-final",{bubbles:true}));
   voiceStatus106("سمعت: "+text);
 }
 window.__uqVoiceResult=(value,error)=>{
@@ -6558,6 +6641,8 @@ function voiceSearch(){
       heard=Array.from(e.results||[]).map(r=>r[0]?.transcript||"").join(" ").trim();
       finalText=Array.from(e.results||[]).filter(r=>r.isFinal).map(r=>r[0]?.transcript||"").join(" ").trim();
       if(heard)voiceStatus106("سمعت: "+heard,true);
+      // Some iOS speech implementations deliver a final result but delay or omit onend.
+      if(finalText){voiceResult(finalText);voiceSession=null;clearTimeout(voiceTimer106);voiceInput106=null;try{rec.stop();}catch{}}
     };
     rec.onnomatch=()=>{failure="لم أتعرف على الكلمات. كرّر اسم القارئ أو السورة.";};
     rec.onerror=e=>{failure=({"not-allowed":"اسمح للمتصفح باستخدام الميكروفون.","service-not-allowed":"خدمة البحث الصوتي غير متاحة لهذا المتصفح.","audio-capture":"تعذر الوصول إلى الميكروفون.","network":"تعذر الاتصال بخدمة التعرف الصوتي.","no-speech":"لم يُسمع كلام واضح."})[e.error]||"تعذر التعرف على الصوت.";};
@@ -6566,6 +6651,7 @@ function voiceSearch(){
       else voiceStatus106((failure||"لم يصل نص واضح.")+" يمكنك استخدام ميكروفون لوحة المفاتيح.");
       voiceInput106=null;};
     rec.start();
+    if(voiceSession!==rec)return;
     voiceTimer106=setTimeout(()=>{if(voiceSession!==rec)return;try{rec.stop();}catch{};setTimeout(()=>{if(voiceSession===rec){cancelVoice106();voiceStatus106("انتهت مهلة الاستماع. جرّب مرة أخرى.");}},1200);},15000);
   }catch{cancelVoice106();voiceStatus106("تعذر تشغيل البحث الصوتي. استخدم ميكروفون لوحة المفاتيح.");}
 }
@@ -6717,7 +6803,7 @@ function health105(){
     if(storage)navigator.storage?.estimate?.().then(x=>{if(storage.isConnected&&Number.isFinite(x.quota)&&Number.isFinite(x.usage))storage.textContent="مساحة الموقع: "+sizeText(x.usage)+" مستخدمة · "+sizeText(Math.max(0,x.quota-x.usage))+" متاحة تقريباً.";}).catch(()=>{});
     if(saveFailure106)report.textContent="تعذر حفظ بعض الإعدادات الجديدة. خذ نسخة احتياطية.";
     const update=$("#uq106-update-state");
-    if(update&&navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(reg=>{if(update.isConnected)update.textContent=reg?.waiting?"تحديث جاهز. أغلق كل نوافذ التطبيق وافتحه بعد انتهاء التحميلات.":"الإصدار الحالي V106 · التحديثات تُطبّق عند إغلاق النوافذ القديمة.";}).catch(()=>{});
+    if(update&&navigator.serviceWorker)navigator.serviceWorker.getRegistration().then(reg=>{if(update.isConnected)update.textContent=reg?.waiting?"تحديث جاهز. أغلق كل نوافذ التطبيق وافتحه بعد انتهاء التحميلات.":"الإصدار الحالي V108 · التحديثات تُطبّق عند إغلاق النوافذ القديمة.";}).catch(()=>{});
     $("#uq105-check").onclick=async()=>{
       const btn=$("#uq105-check");btn.disabled=true;report.textContent="جاري فحص فهرس الملفات ثم محتواها…";
       try{const result=await verifySaved105((ok,bad,unknown,total)=>{report.textContent="فُحص "+n2a(ok+bad+unknown)+" / "+n2a(total);});
@@ -6731,12 +6817,12 @@ function health105(){
       try{await refreshOfflineTracks(true);await prepareOfflineWorker();const reg=await navigator.serviceWorker?.getRegistration();await reg?.update();report.textContent="تم تجديد الفهرس وطلب تحديث التطبيق. افتحه مجدداً عند انتهاء التحميلات. لم تُمسح البيانات.";}catch{report.textContent="تعذر طلب التحديث الآن. البيانات لم تتغير.";}
     };
     $("#uq105-report").onclick=()=>{
-      const data="UltraQuran Web V106 • "+(NATIVE?"Android "+String(NATIVE.version?.()||""):"Web")+" • "+(navigator.onLine?"online":"offline")+" • saved="+offlineTracks.size;
+      const data="UltraQuran Web V108 • "+(NATIVE?"Android "+String(NATIVE.version?.()||""):"Web")+" • "+(navigator.onLine?"online":"offline")+" • saved="+offlineTracks.size;
       const url="https://github.com/K3bOra/UltraQuran/issues/new?title="+encodeURIComponent("مشكلة في ألترا قرآن")+"&body="+encodeURIComponent(data+"\n\nوصف المشكلة:\n");
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V106</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V108</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},
