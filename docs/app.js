@@ -5661,7 +5661,7 @@ async function recordingSearch106(intent,el,alive){
     try{
       const d=await getJSON("data/r/"+r[0]+".json",4500);
       return d.recs.filter(rec=>(!intent.kind||kindOf(rec)===intent.kind)&&(!intent.surah||rec.ch.includes(intent.surah.i+1)&&!rec.audioParts&&(!rec.urls||rec.siteAudio))).slice(0,6).flatMap(rec=>{
-        if(intent.surah){return recTracks(d,rec,portrait(d.id)).filter(t=>t.ch===intent.surah.i+1).map(t=>({t,rec,d}));}
+        if(intent.surah){return recTracks(d,rec,portrait(d.id)).filter(t=>t.ch===intent.surah.i+1&&smartNorm106(t.t).replace(/^سوره\s+/,"")===smartNorm106(intent.surah.name)).map(t=>({t,rec,d}));}
         return [{rec,d}];
       });
     }catch{return [];}
