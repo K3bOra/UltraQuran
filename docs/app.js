@@ -1879,7 +1879,15 @@ async function quranGallery(parts) {
   });
   return `${chips}
   <div class="uq104-search-row"><label class="search">${ic("search")}<input id="q" type="search" placeholder="${g === "m" ? "ابحث باسم المبتهل" : "ابحث باسم القارئ"}" autocomplete="off"></label></div>
-  <div class="gallery">${people.map((r) => `<a class="person" href="#/r/${r[0]}" data-name="${esc(r[1])}">${avatar(r[0], r[1])}<b>${esc(r[1])}</b><small>${r[3] > 1 ? `${n2a(r[3])} تسجيلات` : `${n2a(r[4])} ${g === "m" ? "ابتهال" : "سورة"}`}</small></a>`).join("")}</div>
+  <div class="gallery royal-v118-gallery">${people.map((r) => {
+    const badgeTxt = r[3] === 2 ? "تسجيلان" :
+      (r[3] >= 3 && r[3] <= 10) ? `${n2a(r[3])} تسجيلات` :
+      r[3] > 10 ? `${n2a(r[3])} تسجيلًا` :
+      (g === "m" ? (r[4] === 1 ? "ابتهال واحد" : r[4] === 2 ? "ابتهالان" : `${n2a(r[4])} ${r[4] <= 10 ? "ابتهالات" : "ابتهالًا"}`) :
+      (r[4] === 1 ? "سورة واحدة" : r[4] === 2 ? "سورتان" : `${n2a(r[4])} ${r[4] <= 10 ? "سور" : "سورة"}`));
+    const subTxt = r[3] > 1 ? `${n2a(r[4])} ${g === "m" ? "ابتهال" : "تلاوة"}` : (g === "m" ? "منشد ومبتهل" : "قارئ");
+    return `<a class="person royal-v118-card" href="#/r/${r[0]}" data-name="${esc(r[1])}">${avatar(r[0], r[1])}<span class="uq-v118-badge">${badgeTxt}</span><span class="uq-v118-info"><b>${esc(r[1])}</b><small><span class="uq-v118-gem" aria-hidden="true"></span><span>${subTxt}</span></small></span></a>`;
+  }).join("")}</div>
   <div class="empty" id="none" hidden><b>مفيش نتيجة</b>جرّب تكتب جزء من الاسم بس.</div>`;
 }
 
@@ -6997,7 +7005,7 @@ function health105(){
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V117</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V118</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},

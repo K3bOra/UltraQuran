@@ -6620,3 +6620,149 @@ html[data-theme="emerald"] .uq-lg-hero.royal-v117-hero {
     linear-gradient(160deg, rgba(14, 42, 35, 0.96), rgba(6, 20, 17, 0.99)) !important;
   border-color: rgba(217, 179, 108, 0.26) !important;
 }
+
+
+/* =====================================================================
+   ULTRAQURAN V118 — ROYAL ARCHIVE SEAMLESS RECITERS GALLERY
+   ===================================================================== */
+.gallery.royal-v118-gallery {
+  display: grid !important;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  gap: 11px !important;
+}
+@media (min-width: 640px) {
+  .gallery.royal-v118-gallery {
+    grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)) !important;
+    gap: 14px !important;
+  }
+}
+.gallery.royal-v118-gallery .person.royal-v118-card {
+  position: relative !important;
+  display: block !important;
+  padding: 0 !important;
+  border-radius: 22px !important;
+  aspect-ratio: 3 / 3.9 !important;
+  overflow: hidden !important;
+  background: radial-gradient(circle at 50% 36%, rgba(231, 194, 111, 0.16), #0a0a0d 72%) !important;
+  border: 1px solid rgba(231, 194, 111, 0.24) !important;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.56), inset 0 1px 0 rgba(255, 249, 234, 0.22) !important;
+  text-decoration: none !important;
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease !important;
+}
+.gallery.royal-v118-gallery .person.royal-v118-card:active {
+  transform: scale(0.975) !important;
+}
+.gallery.royal-v118-gallery .person.royal-v118-card:hover {
+  border-color: rgba(250, 228, 168, 0.52) !important;
+}
+.gallery.royal-v118-gallery .person.royal-v118-card::before {
+  content: "" !important;
+  position: absolute !important;
+  top: 0 !important; left: 16% !important; right: 16% !important; height: 1px !important;
+  z-index: 4 !important;
+  background: linear-gradient(90deg, transparent, rgba(255, 243, 206, 0.72), transparent) !important;
+  pointer-events: none !important;
+}
+.gallery.royal-v118-gallery .person.royal-v118-card::after {
+  content: "" !important;
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 2 !important;
+  background:
+    radial-gradient(ellipse 90% 50% at 50% 18%, rgba(231, 194, 111, 0.10) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(6, 6, 8, 0.18) 0%, transparent 24%, transparent 48%, rgba(7, 7, 9, 0.72) 74%, rgba(7, 7, 9, 0.96) 94%, #070709 100%) !important;
+  pointer-events: none !important;
+}
+.gallery.royal-v118-gallery .person.royal-v118-card .avatar {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  border-radius: 0 !important;
+  border: 0 !important;
+  margin: 0 !important;
+  background: transparent !important;
+  display: grid !important;
+  place-items: center !important;
+}
+.gallery.royal-v118-gallery .person.royal-v118-card .avatar img {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  object-position: center 12% !important;
+  filter: grayscale(100%) sepia(18%) contrast(1.06) brightness(0.92) !important;
+  transition: filter 0.28s ease !important;
+}
+.gallery.royal-v118-gallery .person.royal-v118-card .uq-v118-badge {
+  position: absolute !important;
+  top: 9px !important;
+  inset-inline-start: 9px !important;
+  z-index: 3 !important;
+  padding: 2px 8px !important;
+  border-radius: 999px !important;
+  background: rgba(8, 8, 11, 0.64) !important;
+  border: 1px solid rgba(231, 194, 111, 0.28) !important;
+  backdrop-filter: blur(10px) !important;
+  -webkit-backdrop-filter: blur(10px) !important;
+  font-size: 9.8px !important;
+  font-weight: 700 !important;
+  color: #fae6b5 !important;
+  font-variant-numeric: tabular-nums !important;
+  line-height: 1.45 !important;
+}
+.gallery.royal-v118-gallery .person.royal-v118-card .uq-v118-info {
+  position: absolute !important;
+  left: 0 !important; right: 0 !important; bottom: 0 !important;
+  z-index: 3 !important;
+  padding: 12px 10px 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  gap: 2px !important;
+  text-align: center !important;
+}
+.gallery.royal-v118-gallery .person.royal-v118-card .uq-v118-info > b {
+  display: block !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 13.8px !important;
+  font-weight: 800 !important;
+  color: #fff9ea !important;
+  line-height: 1.42 !important;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.92) !important;
+}
+.gallery.royal-v118-gallery .person.royal-v118-card .uq-v118-info > small {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  font-size: 10.2px !important;
+  font-weight: 500 !important;
+  color: rgba(248, 243, 234, 0.70) !important;
+  font-variant-numeric: tabular-nums !important;
+}
+.uq-v118-gem {
+  width: 3.5px;
+  height: 3.5px;
+  transform: rotate(45deg);
+  background: #e7c26f;
+  opacity: 0.88;
+  flex-shrink: 0;
+}
+
+/* Light & Emerald Theme Parity */
+html[data-theme="light"] .gallery.royal-v118-gallery .person.royal-v118-card {
+  border-color: rgba(154, 118, 52, 0.30) !important;
+  box-shadow: 0 10px 24px rgba(32, 24, 10, 0.14) !important;
+}
+html[data-theme="emerald"] .gallery.royal-v118-gallery .person.royal-v118-card::after {
+  background:
+    radial-gradient(ellipse 90% 50% at 50% 18%, rgba(217, 179, 108, 0.10) 0%, transparent 65%),
+    linear-gradient(180deg, rgba(6, 26, 22, 0.16) 0%, transparent 24%, transparent 48%, rgba(6, 26, 22, 0.74) 74%, rgba(6, 26, 22, 0.96) 94%, #061a16 100%) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .gallery.royal-v118-gallery .person.royal-v118-card,
+  .gallery.royal-v118-gallery .person.royal-v118-card .avatar img { transition: none !important; transform: none !important; }
+}
