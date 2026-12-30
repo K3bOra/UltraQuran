@@ -396,7 +396,7 @@ main { max-width: 1080px; margin: 0 auto; padding: 0 16px; }
 
 /* --- profile hero with blurred portrait --- */
 .phero { position: relative; overflow: hidden; isolation: isolate; margin: 0 -16px; padding: 22px 20px 18px; text-align: center; }
-.phero-bg { position: absolute; inset: -30px; z-index: -2; background: center/cover no-repeat; filter: blur(28px) saturate(1.2); opacity: .55; transform: scale(1.1); }
+.phero-bg { position: absolute; inset: -30px; z-index: -2; background: center/cover no-repeat; filter: blur(18px) saturate(1.2); opacity: .55; transform: scale(1.1); }
 .phero::after { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(180deg, #0b0e0f55 0%, #111416cc 55%, #0b0e10 100%); }
 .phero .avatar { width: 104px; margin: 0 auto; font-size: 52px; box-shadow: 0 0 0 3px var(--gold), 0 0 0 9px #d9b36c22, 0 20px 50px #000a; }
 .phero h2 { margin: 12px 0 0; font: 600 24px/1.4 var(--kufi); color: var(--paper); }
@@ -3340,19 +3340,19 @@ html:not([data-theme="light"]) body {
     radial-gradient(620px 420px at 88% 4%, rgba(217, 183, 123, 0.09), transparent 64%),
     radial-gradient(520px 420px at 10% 28%, rgba(45, 110, 98, 0.08), transparent 65%),
     radial-gradient(580px 460px at 78% 82%, rgba(217, 183, 123, 0.06), transparent 68%);
-  background-attachment: fixed;
+  background-attachment: scroll;
 }
 html[data-theme="emerald"] body {
   background-image:
     radial-gradient(640px 440px at 88% 4%, rgba(224, 191, 128, 0.11), transparent 64%),
     radial-gradient(560px 440px at 12% 30%, rgba(40, 148, 124, 0.14), transparent 65%);
-  background-attachment: fixed;
+  background-attachment: scroll;
 }
 html[data-theme="light"] body {
   background-image:
     radial-gradient(620px 420px at 86% 4%, rgba(217, 179, 108, 0.16), transparent 62%),
     radial-gradient(520px 420px at 12% 32%, rgba(255, 252, 244, 0.72), transparent 64%);
-  background-attachment: fixed;
+  background-attachment: scroll;
 }
 
 /* Unified Royal Glass Cards (preserves custom artwork tiles & Radio/Adhkar hero banners) */
@@ -3413,8 +3413,8 @@ html:not([data-standalone="yes"]):not([data-theme="light"]) .ppanel.lux,
 html:not([data-standalone="yes"]):not([data-theme="light"]) .modal-card,
 html:not([data-standalone="yes"]):not([data-theme="light"]) .personal-dialog,
 html:not([data-standalone="yes"]):not([data-theme="light"]) .shero {
-  backdrop-filter: blur(20px) saturate(160%);
-  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(12px) saturate(160%);
+  -webkit-backdrop-filter: blur(12px) saturate(160%);
 }
 
 /* Tactile hover & focus illumination */
@@ -3524,15 +3524,15 @@ html[data-theme="royal"] .sheet {
   background:
     radial-gradient(ellipse at 50% 6%, rgba(217, 183, 123, 0.22) 0%, transparent 48%),
     linear-gradient(180deg, rgba(24, 28, 32, 0.95) 0%, rgba(10, 13, 16, 0.98) 100%) !important;
-  backdrop-filter: blur(28px) saturate(170%);
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(12px) saturate(170%);
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
 }
 html[data-theme="emerald"] .sheet {
   background:
     radial-gradient(ellipse at 50% 6%, rgba(224, 191, 128, 0.22) 0%, transparent 48%),
     linear-gradient(180deg, rgba(16, 56, 52, 0.95) 0%, rgba(7, 28, 27, 0.98) 100%) !important;
-  backdrop-filter: blur(28px) saturate(170%);
-  -webkit-backdrop-filter: blur(28px) saturate(170%);
+  backdrop-filter: blur(12px) saturate(170%);
+  -webkit-backdrop-filter: blur(12px) saturate(170%);
 }
 html[data-theme="light"] .sheet {
   background:
@@ -3771,14 +3771,14 @@ html[data-theme] .top {
   background-image: url("adel-elhadary.webp");
   background-size: cover;
   background-position: center 22%;
-  filter: blur(58px) saturate(1.45) brightness(0.66);
+  filter: blur(22px) saturate(1.45) brightness(0.66);
   opacity: 0.34;
   transform: scale(1.12);
 }
 .uq-lg-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(68px);
+  filter: blur(22px);
   animation: uqLgDrift 16s ease-in-out infinite alternate;
 }
 .uq-lg-orb-1 {
@@ -3827,8 +3827,8 @@ html[data-theme] .top {
   background: linear-gradient(145deg, rgba(255, 248, 232, 0.13) 0%, rgba(255, 244, 218, 0.055) 45%, rgba(20, 15, 10, 0.28) 100%);
   border: 1px solid rgba(255, 236, 192, 0.28);
   box-shadow: 0 26px 60px rgba(0, 0, 0, 0.52), inset 0 1.5px 1px rgba(255, 252, 242, 0.38), inset 0 -1px 1px rgba(0, 0, 0, 0.28);
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(12px) saturate(185%);
+  -webkit-backdrop-filter: blur(12px) saturate(185%);
   overflow: hidden;
   text-align: center;
 }
@@ -4280,7 +4280,7 @@ html[data-theme="light"] .uq-sanctuary-v4 .uq-tribute-home {
   height: 520px;
   background-size: cover;
   background-position: center 20%;
-  filter: blur(74px) saturate(145%);
+  filter: blur(22px) saturate(145%);
   opacity: 0.24;
   mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, #000 18%, transparent 78%);
   -webkit-mask-image: radial-gradient(ellipse 75% 70% at 50% 35%, #000 18%, transparent 78%);
@@ -4290,7 +4290,7 @@ html[data-theme="light"] .uq-lg-echo { opacity: 0.14; }
 .uq-lg-porb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(46px);
+  filter: blur(22px);
   animation: uqLgDrift 18s ease-in-out infinite alternate;
 }
 .uq-lg-porb.o1 { width: 420px; height: 420px; top: -80px; right: -90px; background: radial-gradient(circle, rgba(230, 198, 124, 0.36) 0%, rgba(230, 198, 124, 0) 70%); }
@@ -4316,8 +4316,8 @@ html[data-theme="light"] .uq-lg-porb.o2 { background: radial-gradient(circle, rg
   position: relative;
   border-radius: 24px;
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.095) 0%, rgba(255, 255, 255, 0.03) 50%, rgba(230, 198, 124, 0.048) 100%);
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(12px) saturate(185%);
+  -webkit-backdrop-filter: blur(12px) saturate(185%);
   border: 1px solid rgba(255, 255, 255, 0.13);
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.48), inset 0 1px 0 rgba(255, 246, 214, 0.22);
   overflow: hidden;
@@ -4567,8 +4567,8 @@ html[data-theme="light"] .uq-lg-btn-glass {
   padding: 5px;
   border-radius: 20px;
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 100%);
-  backdrop-filter: blur(28px) saturate(185%);
-  -webkit-backdrop-filter: blur(28px) saturate(185%);
+  backdrop-filter: blur(12px) saturate(185%);
+  -webkit-backdrop-filter: blur(12px) saturate(185%);
   border: 1px solid rgba(255, 255, 255, 0.13);
   box-shadow: 0 14px 36px rgba(0, 0, 0, 0.36);
   display: grid;
@@ -4862,8 +4862,8 @@ html[data-theme="light"] .uq-lg-fact-box {
 .uq-lg-page .ytfolder,
 .uq-lg-page .vcard {
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.03) 55%, rgba(230, 198, 124, 0.045) 100%);
-  backdrop-filter: blur(24px) saturate(180%);
-  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
   border: 1px solid rgba(255, 255, 255, 0.13);
   box-shadow: 0 16px 38px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 246, 214, 0.2);
 }
@@ -4898,16 +4898,16 @@ html:not([data-theme="emerald"]):not([data-theme="light"]) body::before {
 /* Smoked Obsidian Liquid Glass Top Bar & Bottom Nav Dock in Royal Charcoal */
 html:not([data-theme="emerald"]):not([data-theme="light"]) .top {
   background: linear-gradient(135deg, rgba(18, 16, 13, 0.82), rgba(8, 8, 11, 0.88)) !important;
-  backdrop-filter: blur(28px) saturate(165%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+  backdrop-filter: blur(12px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(165%) !important;
   border-color: rgba(230, 198, 124, 0.24) !important;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(248, 226, 166, 0.26) !important;
 }
 
 html:not([data-theme="emerald"]):not([data-theme="light"]) .tabs {
   background: linear-gradient(145deg, rgba(16, 14, 11, 0.86), rgba(7, 7, 10, 0.92)) !important;
-  backdrop-filter: blur(28px) saturate(165%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(165%) !important;
+  backdrop-filter: blur(12px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(165%) !important;
   border-color: rgba(230, 198, 124, 0.24) !important;
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(248, 226, 166, 0.22) !important;
 }
@@ -4915,7 +4915,7 @@ html:not([data-theme="emerald"]):not([data-theme="light"]) .tabs {
 /* 2. Fix Scroll Color-Shifting Orbs on Sheikh & Dedication Pages in Royal Charcoal */
 html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-echo {
   opacity: 0.14;
-  filter: blur(80px) saturate(65%) sepia(24%);
+  filter: blur(22px) saturate(65%) sepia(24%);
 }
 
 html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-porb.o1 {
@@ -4944,8 +4944,8 @@ html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-page .poster,
 html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-page .ytfolder,
 html:not([data-theme="emerald"]):not([data-theme="light"]) .uq-lg-page .vcard {
   background: linear-gradient(155deg, rgba(24, 21, 16, 0.72) 0%, rgba(10, 10, 13, 0.84) 58%, rgba(26, 21, 13, 0.7) 100%) !important;
-  backdrop-filter: blur(30px) saturate(165%) !important;
-  -webkit-backdrop-filter: blur(30px) saturate(165%) !important;
+  backdrop-filter: blur(12px) saturate(165%) !important;
+  -webkit-backdrop-filter: blur(12px) saturate(165%) !important;
   border: 1px solid rgba(230, 198, 124, 0.22) !important;
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(248, 226, 166, 0.32) !important;
 }
@@ -5850,8 +5850,8 @@ html[data-theme="emerald"] .uq-lg-row.royal-v113-row {
   border-radius: 17px;
   background: rgba(18, 16, 14, 0.78);
   border: 1px solid rgba(231, 194, 111, 0.22);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
   padding: 9px 4px;
   margin: 0 auto 12px;
   max-width: 520px;
@@ -6321,7 +6321,7 @@ html[data-theme="emerald"] .uq-seg-wrap.royal-v114-tabs {
   max-width: none !important;
   object-fit: cover !important;
   object-position: center 20% !important;
-  filter: blur(26px) grayscale(75%) sepia(24%) brightness(0.42) contrast(1.05) !important;
+  filter: blur(18px) grayscale(75%) sepia(24%) brightness(0.42) contrast(1.05) !important;
   opacity: 0.92 !important;
   transform: scale(1.08) !important;
   pointer-events: none !important;
@@ -6406,7 +6406,7 @@ html[data-theme="light"] .uq-v114-hero-media.uq-v115-media {
   background: radial-gradient(ellipse 68% 58% at 50% 42%, rgba(184, 138, 52, 0.22) 0%, #efe4cc 76%) !important;
 }
 html[data-theme="light"] .uq-v115-hero-bg {
-  filter: blur(26px) grayscale(65%) sepia(18%) brightness(1.02) !important;
+  filter: blur(18px) grayscale(65%) sepia(18%) brightness(1.02) !important;
   opacity: 0.42 !important;
 }
 html[data-theme="light"] .uq-v114-hero-media.uq-v115-media::after {
@@ -6804,6 +6804,37 @@ html[data-theme="emerald"] .gallery.royal-v118-gallery .person.royal-v118-card::
 @media (prefers-reduced-motion: reduce) {
   .gallery.royal-v118-gallery .person.royal-v118-card,
   .gallery.royal-v118-gallery .person.royal-v118-card .avatar img { transition: none !important; transform: none !important; }
+}
+
+/* === V119 Smooth Performance Turbo Layer === */
+.gallery > a,
+.gallery > .rec-card,
+.royal-v118-gallery > a,
+.royal-v118-gallery > .card {
+  content-visibility: auto;
+  contain-intrinsic-size: 160px 230px;
+  contain: layout style paint;
+}
+.royal-v113-row,
+.uq-v111-card {
+  content-visibility: auto;
+  contain-intrinsic-size: 0 88px;
+  contain: layout style;
+}
+/* Ensure smooth momentum scrolling on iOS/Android WebView */
+html, body {
+  -webkit-overflow-scrolling: touch;
+}
+/* Respect reduced-motion & pause decorative infinite keyframes if requested */
+@media (prefers-reduced-motion: reduce) {
+  .rmd-sw,
+  .rmd-stars circle,
+  .rmd-spark,
+  .rmd-lan .glass,
+  .zl,
+  .uq-shimmer-bars i {
+    animation: none !important;
+  }
 }
 
 </style>
@@ -14620,7 +14651,7 @@ function health105(){
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V118</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V119</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},

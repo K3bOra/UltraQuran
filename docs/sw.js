@@ -2,7 +2,7 @@
    Mushaf pages and fonts cached after first view. Audio is not intercepted
    (offline audio is read from the "uq-audio" cache by the page itself). */
 importScripts("offline-audio.js?v=106");
-const VERSION = "uq-shell-118";
+const VERSION = "uq-shell-119";
 // V87 carries CSS, boot catalogue and application code inside index.html.
 const SHELL = ["index.html"];
 const OPTIONAL_SHELL = [
@@ -31,7 +31,7 @@ self.addEventListener("install", (e) => {
 });
 self.addEventListener("activate", (e) => {
   e.waitUntil(caches.keys().then((keys) =>
-    Promise.all(keys.filter(key=>/^uq-shell-\d+$/.test(key)&&Number(key.split("-").pop())<84).map(key=>caches.delete(key))))
+    Promise.all(keys.filter(key=>/^uq-shell-\d+$/.test(key)&&key!==VERSION).map(key=>caches.delete(key))))
     .then(() => self.clients.claim()));
 });
 
