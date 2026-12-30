@@ -734,7 +734,7 @@ function updatePlayerUI(full) {
 function syncTrackCards110(t = cur()) {
   activeTrackCards110 = [];
   const playing = !!t && P.source === t && !A.paused && !A.ended;
-  for (const card of $$(".scard.royal-v110[data-u]")) {
+  for (const card of $$(".scard.royal-v111[data-u]")) {
     const current = !!t && card.dataset.u === t.u;
     card.classList.toggle("now", current);
     card.classList.toggle("is-playing", current && playing);
@@ -2285,34 +2285,32 @@ function recTracks(d, rec, img) {
   });
 }
 
-function uqRubSVG() {
-  return `<svg class="scard-rub-svg" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="7" y="7" width="26" height="26" rx="3.5" stroke="currentColor" stroke-width="1.25"/><rect x="7" y="7" width="26" height="26" rx="3.5" transform="rotate(45 20 20)" stroke="currentColor" stroke-width="1.25"/><circle cx="20" cy="20" r="11.5" stroke="currentColor" stroke-opacity=".42" stroke-width=".75"/></svg>`;
+function uqRubSVG(numTxt, size) {
+  const s = size || 30;
+  const fs = String(numTxt || "").length >= 3 ? "11.5" : "13";
+  return `<svg class="scard-rub-svg" width="${s}" height="${s}" viewBox="0 0 40 40" fill="none" aria-hidden="true"><rect x="7.5" y="7.5" width="25" height="25" rx="3" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-opacity=".56" stroke-width="1.35"/><rect x="7.5" y="7.5" width="25" height="25" rx="3" transform="rotate(45 20 20)" fill="currentColor" fill-opacity=".07" stroke="currentColor" stroke-opacity=".56" stroke-width="1.35"/><text class="scard-rub-txt" x="20" y="20.6" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="700">${esc(numTxt)}</text></svg>`;
 }
 function trackCard(t, L, i, num) {
   const dur = t.dur ? (typeof t.dur === "number" ? fmtTime(t.dur) : t.dur) : "";
   const info = t.live ? "" : (t.info && t.info !== t.t ? t.info : "");
   const isSurahTitle = /^سورة\s+/.test(t.t || "");
   const shortTitle = isSurahTitle ? t.t.replace(/^سورة\s+/, "") : t.t;
-  const numAr = t.live ? "" : n2a(num);
-  const infoHtml = info ? String(info).split(" · ").map(esc).join(' <span class="scard-dot" aria-hidden="true">◆</span> ') : "";
+  const numTxt = t.live ? "" : String(num);
+  const infoHtml = info ? String(info).split(" · ").map(esc).join(' <span class="scard-dot" aria-hidden="true">·</span> ') : "";
   const bodyHref = typeof t.bodyHref === "string" && t.bodyHref.startsWith("#/") ? esc(t.bodyHref) : "";
   const downloadable = !!audioKey(t);
-  return `<li data-n="${esc(t.t)}" data-num="${t.live ? "" : esc(num)}"><div class="scard royal-v110" data-u="${esc(t.u)}">
-    <span class="scard-filigree tr" aria-hidden="true"></span>
-    <span class="scard-filigree bl" aria-hidden="true"></span>
-    ${!t.live ? `<span class="scard-wm" aria-hidden="true">${numAr}</span>` : ""}
+  return `<li data-n="${esc(t.t)}" data-num="${t.live ? "" : esc(num)}"><div class="scard royal-v111" data-u="${esc(t.u)}">
     <button class="scard-main" data-play="${L}:${i}" aria-label="تشغيل ${esc(t.t)}">
       <span class="scard-top">
-        <span class="scard-num">${t.live ? icSm("radio", 16) : `${uqRubSVG()}<span class="scard-num-txt">${numAr}</span>`}</span>
+        <span class="scard-num">${t.live ? icSm("radio", 16) : uqRubSVG(numTxt, 30)}</span>
       </span>
       <span class="scard-body">
-        ${isSurahTitle ? `<span class="scard-kicker">سورة</span>` : ""}
         <span class="scard-t">${esc(shortTitle)}</span>
         ${infoHtml ? `<span class="scard-s">${infoHtml}</span>` : ""}
       </span>
-      <span class="scard-foot">${t.live ? `<span class="live-badge">مباشر</span>` : dur ? `<span class="scard-dur">${esc(dur)}</span>` : "<span></span>"}<span class="scard-play" aria-hidden="true">${icSm("play", 14)}</span></span>
+      <span class="scard-foot">${t.live ? `<span class="live-badge">مباشر</span>` : dur ? `<span class="scard-dur">${esc(dur)}</span>` : "<span></span>"}<span class="scard-play" aria-hidden="true">${icSm("play", 13)}</span></span>
     </button>
-    <span class="scard-tools">${bodyHref ? `<a href="${bodyHref}" aria-label="اقرأ النص" title="اقرأ النص">${icSm("text",18)}</a>` : ""}<button type="button" data-fav="${L}:${i}" class="${isFav(t.u) ? "on" : ""}" aria-label="المفضلة" title="المفضلة" aria-pressed="${isFav(t.u)}">${icSm("heart",18)}</button>${downloadable ? `<button type="button" class="direct-download" data-act="downloadTrack" data-track-download data-list="${L}" data-index="${i}" aria-label="تحميل بدون نت" title="تحميل بدون نت">${icSm("dl",18)}</button>` : ""}</span>
+    <span class="scard-tools">${bodyHref ? `<a href="${bodyHref}" aria-label="اقرأ النص" title="اقرأ النص">${icSm("text", 14)}</a>` : ""}${downloadable ? `<button type="button" class="direct-download" data-act="downloadTrack" data-track-download data-list="${L}" data-index="${i}" aria-label="تحميل بدون نت" title="تحميل بدون نت">${icSm("dl", 14)}</button>` : ""}<button type="button" data-fav="${L}:${i}" class="${isFav(t.u) ? "on" : ""}" aria-label="المفضلة" title="المفضلة" aria-pressed="${isFav(t.u)}">${icSm("heart", 14)}</button></span>
     ${downloadable ? `<small class="download-badge" data-download-badge hidden></small><label class="download-pick" hidden><input type="checkbox" value="${i}" aria-label="تحديد ${esc(t.t)}"> تحديد</label>` : ""}
     <span class="scard-progress" aria-hidden="true"><span></span></span>
   </div></li>`;
