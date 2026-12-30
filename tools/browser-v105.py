@@ -79,6 +79,35 @@ with sync_playwright() as p:
  page.wait_for_function("document.querySelector('#uq106-voice-status').textContent.includes('لم يصل نص واضح')")
  assert not errors,errors
  print("PASS V106 voice result and empty-result feedback, local catalogue")
+ # Reproduce the exact user-reported voice query; final callback WITHOUT onend.
+ page.evaluate("""() => {window.SpeechRecognition=class {
+   start(){this.onstart?.();setTimeout(()=>{const result=[{transcript:"شغل سورة البقرة بصوت المنشاوي\u200f"}];result.isFinal=true;this.onresult?.({results:[result]});},10);}
+   stop(){} abort(){}
+ };}""")
+ page.click("#uq-voice-search")
+ page.wait_for_selector("#uq106-recordings button[aria-label*='محمد صديق المنشاوي']",timeout=4000)
+ assert "تسجيلات مطابقة" in page.locator("#res").inner_text()
+ assert "تلاوة رقم 2" not in page.locator("#uq106-recordings").inner_text()
+ assert page.locator("#uq-voice-search").get_attribute("aria-pressed")=="false"
+ assert page.locator("#uq106-recordings").evaluate("(e)=>e.parentElement.firstElementChild===e")
+ # Cold/offline catalogue still supplies verified entries; do not contact a recording server.
+ ctx.set_offline(True)
+ page.locator("#q").fill("سورة الفاتحة بصوت الحصري")
+ page.wait_for_selector("#uq106-recordings button[aria-label*='محمود خليل الحصري']",timeout=4000)
+ assert page.locator("#uq106-recordings button[aria-label*='المنشاوي']").count()==0
+ page.locator("#q").fill("سورة يس بصوت قارئ غير موجود")
+ page.wait_for_function("document.querySelector('#uq106-recordings').textContent.includes('لم نتعرف')")
+ assert page.locator("#uq106-recordings button[data-play]").count()==0
+ page.locator("#q").fill("سورة البقرة")
+ page.wait_for_selector("#res a[href='#/mushaf/2']")
+ assert "q=" in page.locator("[data-search-scope=quran]").get_attribute("href")
+ ctx.set_offline(False)
+ page.evaluate("location.hash='#/quran'")
+ page.wait_for_selector(".gallery .person")
+ page.locator("#q").fill("عبدالباسط")
+ assert page.locator(".gallery .person[href='#/r/51']").is_visible()
+ assert not errors,errors
+ print("PASS voice final without onend, exact compound query, offline seed, unknown reader, changing query, query scope, gallery")
  import subprocess
  subprocess.run(["node","tools/search-v106.cjs"],check=True)
  b.close()
