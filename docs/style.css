@@ -5699,3 +5699,559 @@ html[data-theme="emerald"] .uq-lg-row.royal-v113-row {
 @media (prefers-reduced-motion: reduce) {
   .uq-lg-row.royal-v113-row, .uq-lg-row.royal-v113-row .uq-lg-play-orb { transition: none !important; transform: none !important; }
 }
+
+
+/* =====================================================================
+   ULTRAQURAN V114 — ROYAL CINEMA HERO, ILLUMINATED BIO & JEWEL CAPSULES
+   ===================================================================== */
+
+/* 1. Cinematic Full-Bleed Sheikh Portrait Hero */
+.uq-lg-hero.royal-v114-hero {
+  position: relative !important;
+  overflow: hidden !important;
+  padding: 0 !important;
+  margin-bottom: 14px !important;
+  border-radius: 26px !important;
+  background: #07070a !important;
+  border: 1px solid rgba(231, 194, 111, 0.24) !important;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 249, 234, 0.16) !important;
+}
+.uq-v114-hero-media {
+  position: relative;
+  width: 100%;
+  height: clamp(290px, 44vw, 370px);
+  overflow: hidden;
+  background:
+    radial-gradient(ellipse 72% 60% at 50% 36%, rgba(231, 194, 111, 0.20) 0%, rgba(16, 15, 20, 0.96) 72%),
+    #07070a;
+}
+.uq-v114-hero-media img {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 6%;
+  filter: grayscale(100%) sepia(22%) contrast(1.08) brightness(0.90);
+  transform: none;
+}
+.uq-v114-hero-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 24%, rgba(229, 195, 114, 0.14) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(7, 7, 10, 0.36) 0%, rgba(7, 7, 10, 0.0) 26%, rgba(7, 7, 10, 0.26) 54%, rgba(7, 7, 10, 0.86) 84%, #07070a 100%);
+  pointer-events: none;
+}
+.uq-v114-monogram {
+  position: absolute;
+  inset: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding-bottom: 58px;
+  color: #e7c26f;
+}
+.uq-v114-monogram svg {
+  width: 132px;
+  height: 132px;
+}
+.uq-v114-monogram span {
+  position: absolute;
+  font-size: 46px;
+  font-weight: 800;
+  color: #fff6dc;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.72);
+}
+.uq-v114-hero-media.is-fallback .uq-v114-monogram {
+  display: flex;
+}
+.uq-v114-hero-content {
+  position: relative;
+  z-index: 3;
+  margin-top: -108px;
+  padding: 0 16px 16px;
+  text-align: center;
+}
+.uq-v114-role-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 11px;
+  border-radius: 999px;
+  background: rgba(12, 11, 14, 0.62);
+  border: 1px solid rgba(231, 194, 111, 0.28);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  font-size: 11px;
+  font-weight: 700;
+  color: #fae6b5;
+  margin-bottom: 6px;
+}
+.uq-v114-hero-name {
+  margin: 0 0 2px;
+  font-size: clamp(22px, 6.2vw, 29px);
+  font-weight: 800;
+  line-height: 1.42;
+  color: #fff9ea;
+  text-shadow: 0 4px 22px rgba(0, 0, 0, 0.92);
+}
+.uq-v114-hero-dates {
+  margin: 0 0 13px;
+  font-size: 11.8px;
+  font-weight: 500;
+  color: rgba(248, 243, 234, 0.66);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Symmetrical 3-Column Glass Stats Strip */
+.uq-v114-stats-strip {
+  display: grid;
+  grid-template-columns: repeat(var(--scols, 3), minmax(0, 1fr));
+  border-radius: 17px;
+  background: rgba(18, 16, 14, 0.78);
+  border: 1px solid rgba(231, 194, 111, 0.22);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  padding: 9px 4px;
+  margin: 0 auto 12px;
+  max-width: 520px;
+  box-shadow: inset 0 1px 0 rgba(255, 249, 234, 0.14);
+}
+.uq-v114-stat-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  position: relative;
+  min-width: 0;
+  padding: 0 6px;
+}
+.uq-v114-stat-col + .uq-v114-stat-col::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 18%;
+  bottom: 18%;
+  width: 1px;
+  background: rgba(231, 194, 111, 0.20);
+}
+.uq-v114-stat-num {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #fae6b5;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.uq-v114-stat-lbl {
+  font-size: 10.2px;
+  font-weight: 500;
+  color: rgba(248, 243, 234, 0.56);
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+/* Primary Hero Action Row */
+.uq-v114-action-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 520px;
+  margin: 0 auto;
+}
+.uq-v114-btn-gold {
+  flex: 1 1 180px;
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 250, 234, 0.72);
+  background: linear-gradient(145deg, #fff2cc 0%, #e4bc63 54%, #b98628 100%);
+  color: #161004;
+  font-family: inherit;
+  font-size: 13.2px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(214, 169, 76, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  transition: transform 0.18s ease, box-shadow 0.2s ease;
+}
+.uq-v114-btn-gold:active { transform: scale(0.97); }
+.uq-v114-btn-glass {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(231, 194, 111, 0.28);
+  background: rgba(18, 17, 21, 0.84);
+  color: #fae6b5;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 249, 234, 0.12);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.uq-v114-btn-glass:hover {
+  background: rgba(231, 194, 111, 0.14);
+  border-color: rgba(250, 230, 181, 0.48);
+}
+
+/* 2. Illuminated Royal Manuscript Bio Teaser Card */
+.uq-lg-bio-teaser.royal-v114-bio {
+  position: relative !important;
+  border-radius: 22px !important;
+  padding: 15px 18px 14px 15px !important;
+  margin-bottom: 15px !important;
+  background:
+    radial-gradient(circle at 92% 10%, rgba(231, 194, 111, 0.14) 0%, transparent 52%),
+    radial-gradient(circle at 8% 92%, rgba(200, 152, 59, 0.07) 0%, transparent 48%),
+    linear-gradient(160deg, rgba(25, 22, 18, 0.94) 0%, rgba(12, 12, 15, 0.97) 58%, rgba(8, 8, 10, 0.99) 100%) !important;
+  border: 1px solid rgba(231, 194, 111, 0.24) !important;
+  box-shadow:
+    0 14px 32px rgba(0, 0, 0, 0.56),
+    inset 0 1px 0 rgba(255, 248, 222, 0.22),
+    inset 0 -1px 0 rgba(231, 194, 111, 0.08) !important;
+  overflow: hidden !important;
+}
+.uq-lg-bio-teaser.royal-v114-bio::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 12%; right: 12%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 243, 206, 0.70), transparent);
+  pointer-events: none;
+}
+.uq-lg-bio-teaser.royal-v114-bio::after {
+  content: "";
+  position: absolute;
+  top: 15px; bottom: 15px; inset-inline-start: 0; width: 3px;
+  border-radius: 99px;
+  background: linear-gradient(180deg, rgba(255, 241, 199, 0.22) 0%, #f0ca72 50%, rgba(197, 145, 50, 0.22) 100%);
+  box-shadow: 0 0 14px rgba(231, 194, 111, 0.58);
+  pointer-events: none;
+}
+.uq-v114-bio-wm {
+  position: absolute;
+  inset-inline-end: -18px;
+  bottom: -22px;
+  width: 92px;
+  height: 92px;
+  opacity: 0.075;
+  color: #e7c26f;
+  pointer-events: none;
+}
+.uq-v114-bio-head {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+}
+.uq-v114-bio-title-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.uq-v114-bio-emblem {
+  width: 24px; height: 24px; border-radius: 8px;
+  display: grid; place-items: center;
+  background: linear-gradient(145deg, rgba(250, 230, 181, 0.18), rgba(122, 84, 23, 0.12));
+  border: 1px solid rgba(231, 194, 111, 0.34);
+  color: #fae6b5;
+  box-shadow: inset 0 1px 0 rgba(255, 249, 234, 0.24);
+}
+.uq-v114-bio-tag {
+  font-size: 12.6px;
+  font-weight: 800;
+  color: #fae6b5;
+  line-height: 1.4;
+}
+.uq-v114-bio-cta {
+  background: linear-gradient(145deg, rgba(250, 230, 181, 0.14), rgba(200, 152, 59, 0.07)) !important;
+  border: 1px solid rgba(231, 194, 111, 0.30) !important;
+  border-radius: 999px !important;
+  padding: 4px 12px !important;
+  font-family: inherit !important;
+  font-size: 11px !important;
+  font-weight: 700 !important;
+  color: #fae6b5 !important;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 249, 234, 0.20);
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.uq-v114-bio-cta:hover {
+  background: linear-gradient(145deg, rgba(250, 230, 181, 0.24), rgba(200, 152, 59, 0.14)) !important;
+  border-color: rgba(250, 230, 181, 0.52) !important;
+}
+.uq-v114-bio-body {
+  position: relative;
+  z-index: 1;
+  font-size: 12.9px !important;
+  line-height: 1.82 !important;
+  color: rgba(248, 243, 234, 0.80) !important;
+  margin: 0 !important;
+}
+.uq-v114-bio-meta {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(231, 194, 111, 0.12);
+  font-size: 10.8px;
+  color: rgba(248, 243, 234, 0.50);
+}
+.uq-v114-meta-dot {
+  width: 4px; height: 4px; border-radius: 50%;
+  background: #e7c26f; opacity: 0.72;
+}
+.uq-v114-meta-hi {
+  color: #fae6b5;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 3. Royal Jewel 3-Capsule Segmented Dock with Sliding Active Capsule */
+.uq-seg-wrap.royal-v114-tabs {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)) !important;
+  gap: 0 !important;
+  padding: 5px !important;
+  margin-bottom: 14px !important;
+  border-radius: 20px !important;
+  background: linear-gradient(180deg, rgba(6, 6, 8, 0.96) 0%, rgba(16, 15, 19, 0.94) 100%) !important;
+  border: 1px solid rgba(231, 194, 111, 0.24) !important;
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.72),
+    inset 0 1px 0 rgba(255, 249, 234, 0.06),
+    0 10px 24px rgba(0, 0, 0, 0.48) !important;
+}
+.uq-v114-tab-slider {
+  position: absolute;
+  top: 5px;
+  bottom: 5px;
+  inset-inline-start: 5px;
+  width: calc((100% - 10px) / var(--cols, 3));
+  border-radius: 15px;
+  background:
+    radial-gradient(ellipse 85% 65% at 50% 0%, rgba(255, 244, 208, 0.34) 0%, transparent 72%),
+    linear-gradient(155deg, rgba(231, 194, 111, 0.26) 0%, rgba(182, 134, 46, 0.14) 58%, rgba(84, 58, 16, 0.18) 100%);
+  border: 1px solid rgba(250, 228, 168, 0.56);
+  box-shadow:
+    0 6px 18px rgba(200, 152, 59, 0.22),
+    inset 0 1px 0 rgba(255, 250, 232, 0.48),
+    inset 0 -1px 0 rgba(231, 194, 111, 0.16);
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  z-index: 0;
+}
+.uq-v114-tab-slider::after {
+  content: "";
+  position: absolute;
+  bottom: -1px; left: 22%; right: 22%; height: 2px;
+  border-radius: 99px;
+  background: linear-gradient(90deg, transparent, #fff1c9, transparent);
+  box-shadow: 0 0 10px rgba(250, 228, 168, 0.90);
+}
+.uq-seg-tab.uq-v114-cap {
+  position: relative !important;
+  z-index: 1 !important;
+  height: 54px !important;
+  min-height: 54px !important;
+  padding: 0 6px !important;
+  border: 0 !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  border-radius: 15px !important;
+  color: rgba(248, 243, 234, 0.52) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 2px !important;
+  cursor: pointer;
+  transition: color 0.24s ease, transform 0.18s ease !important;
+}
+.uq-seg-tab.uq-v114-cap:active { transform: scale(0.96); }
+.uq-v114-cap-top {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.uq-v114-cap-top svg {
+  width: 14px;
+  height: 14px;
+  opacity: 0.72;
+  transition: opacity 0.22s ease, transform 0.22s ease, color 0.22s ease;
+}
+.uq-v114-cap-sub {
+  font-size: 10.2px;
+  font-weight: 600;
+  color: rgba(248, 243, 234, 0.42);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.uq-seg-tab.uq-v114-cap.active {
+  color: #fff9ea !important;
+}
+.uq-seg-tab.uq-v114-cap.active .uq-v114-cap-top {
+  text-shadow: 0 0 14px rgba(250, 228, 168, 0.35);
+}
+.uq-seg-tab.uq-v114-cap.active .uq-v114-cap-top svg {
+  opacity: 1;
+  color: #fae6b5;
+  transform: translateY(-0.5px);
+}
+.uq-seg-tab.uq-v114-cap.active .uq-v114-cap-sub {
+  color: #e7c26f;
+}
+
+/* 4. Silk Jewel Filter Chips with Bilateral Edge Fade */
+.uq-v114-chips-fade {
+  position: relative;
+  margin-inline: -4px;
+  padding-inline: 4px;
+  margin-bottom: 10px;
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 94%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 7%, #000 94%, transparent 100%);
+}
+.uq-v114-chips {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  gap: 8px !important;
+  overflow-x: auto !important;
+  padding: 3px 10px 6px !important;
+  margin-bottom: 0 !important;
+  scrollbar-width: none;
+}
+.uq-v114-chips::-webkit-scrollbar { display: none; }
+.uq-v114-chips .uq-fchip {
+  height: 34px !important;
+  padding: 0 14px !important;
+  border-radius: 999px !important;
+  border: 1px solid rgba(231, 194, 111, 0.22) !important;
+  background: linear-gradient(165deg, rgba(28, 25, 21, 0.88), rgba(13, 13, 17, 0.94)) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 249, 234, 0.12), 0 4px 10px rgba(0, 0, 0, 0.34) !important;
+  color: rgba(248, 243, 234, 0.82) !important;
+  font-size: 11.8px !important;
+  font-weight: 600 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  transition: all 0.22s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+.uq-v114-chips .uq-cnum {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(231, 194, 111, 0.12);
+  color: #e7c26f;
+  font-variant-numeric: tabular-nums;
+}
+.uq-v114-chips .uq-fchip.active {
+  background: linear-gradient(145deg, #fff3cf 0%, #e8c168 50%, #c69132 100%) !important;
+  border-color: rgba(255, 250, 234, 0.82) !important;
+  color: #161004 !important;
+  font-weight: 800 !important;
+  box-shadow: 0 6px 18px rgba(214, 169, 76, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.80) !important;
+}
+.uq-v114-chips .uq-fchip.active .uq-cnum {
+  background: rgba(22, 16, 4, 0.14);
+  color: #161004;
+}
+
+/* Light & Emerald Theme Parity */
+html[data-theme="light"] .uq-lg-hero.royal-v114-hero {
+  background: #f7f0e2 !important;
+  border-color: rgba(154, 118, 52, 0.30) !important;
+  box-shadow: 0 16px 38px rgba(32, 24, 10, 0.12) !important;
+}
+html[data-theme="light"] .uq-v114-hero-media {
+  background: radial-gradient(ellipse 72% 60% at 50% 36%, rgba(184, 138, 52, 0.22) 0%, #efe4cc 74%);
+}
+html[data-theme="light"] .uq-v114-hero-media::after {
+  background: linear-gradient(180deg, rgba(247, 240, 226, 0.20) 0%, rgba(247, 240, 226, 0.0) 28%, rgba(247, 240, 226, 0.45) 60%, rgba(247, 240, 226, 0.94) 86%, #f7f0e2 100%);
+}
+html[data-theme="light"] .uq-v114-hero-name { color: #1f1910 !important; text-shadow: none !important; }
+html[data-theme="light"] .uq-v114-hero-dates { color: #5c503d !important; }
+html[data-theme="light"] .uq-v114-role-label { background: rgba(255, 255, 255, 0.80); color: #7a520e; border-color: rgba(154, 118, 52, 0.35); }
+html[data-theme="light"] .uq-v114-stats-strip { background: rgba(255, 255, 255, 0.86); border-color: rgba(154, 118, 52, 0.28); }
+html[data-theme="light"] .uq-v114-stat-num { color: #7a520e; }
+html[data-theme="light"] .uq-v114-stat-lbl { color: #5c503d; }
+html[data-theme="light"] .uq-v114-btn-glass { background: rgba(255, 255, 255, 0.90); color: #5e410d; border-color: rgba(154, 118, 52, 0.35); }
+html[data-theme="light"] .uq-lg-bio-teaser.royal-v114-bio {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.96), rgba(246, 239, 226, 0.94)) !important;
+  border-color: rgba(154, 118, 52, 0.28) !important;
+  box-shadow: 0 10px 24px rgba(32, 24, 10, 0.08) !important;
+}
+html[data-theme="light"] .uq-v114-bio-tag, html[data-theme="light"] .uq-v114-meta-hi { color: #7a520e !important; }
+html[data-theme="light"] .uq-v114-bio-body { color: #3d3426 !important; }
+html[data-theme="light"] .uq-v114-bio-cta { color: #7a520e !important; background: rgba(184, 138, 52, 0.14) !important; border-color: rgba(154, 118, 52, 0.38) !important; }
+html[data-theme="light"] .uq-seg-wrap.royal-v114-tabs {
+  background: rgba(235, 225, 206, 0.92) !important;
+  border-color: rgba(154, 118, 52, 0.28) !important;
+  box-shadow: inset 0 1px 4px rgba(32, 24, 10, 0.08) !important;
+}
+html[data-theme="light"] .uq-v114-tab-slider {
+  background: linear-gradient(160deg, #fffdf8, #f7eedb);
+  border-color: rgba(154, 118, 52, 0.44);
+}
+html[data-theme="light"] .uq-seg-tab.uq-v114-cap { color: rgba(48, 38, 22, 0.62) !important; }
+html[data-theme="light"] .uq-seg-tab.uq-v114-cap.active { color: #1f1910 !important; }
+html[data-theme="light"] .uq-seg-tab.uq-v114-cap.active .uq-v114-cap-top svg,
+html[data-theme="light"] .uq-seg-tab.uq-v114-cap.active .uq-v114-cap-sub { color: #7a520e !important; }
+html[data-theme="light"] .uq-v114-chips .uq-fchip {
+  background: rgba(255, 255, 255, 0.92) !important;
+  color: #3d3426 !important;
+  border-color: rgba(154, 118, 52, 0.28) !important;
+}
+html[data-theme="light"] .uq-v114-chips .uq-cnum { color: #7a520e; background: rgba(184, 138, 52, 0.14); }
+html[data-theme="light"] .uq-v114-chips .uq-fchip.active {
+  background: linear-gradient(145deg, #f3d689, #b98628) !important;
+  color: #1a1204 !important;
+}
+
+html[data-theme="emerald"] .uq-lg-hero.royal-v114-hero {
+  background: #061c18 !important;
+  border-color: rgba(217, 179, 108, 0.26) !important;
+}
+html[data-theme="emerald"] .uq-v114-hero-media::after {
+  background:
+    radial-gradient(ellipse 70% 55% at 50% 24%, rgba(229, 195, 114, 0.14) 0%, transparent 70%),
+    linear-gradient(180deg, rgba(6, 28, 24, 0.36) 0%, rgba(6, 28, 24, 0.0) 26%, rgba(6, 28, 24, 0.30) 54%, rgba(6, 28, 24, 0.88) 84%, #061c18 100%);
+}
+html[data-theme="emerald"] .uq-lg-bio-teaser.royal-v114-bio {
+  background: linear-gradient(160deg, rgba(14, 42, 35, 0.92), rgba(6, 22, 18, 0.98)) !important;
+}
+html[data-theme="emerald"] .uq-seg-wrap.royal-v114-tabs {
+  background: linear-gradient(180deg, rgba(5, 22, 18, 0.96), rgba(10, 32, 26, 0.95)) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .uq-v114-tab-slider, .uq-seg-tab.uq-v114-cap, .uq-v114-chips .uq-fchip, .uq-v114-btn-gold {
+    transition: none !important;
+  }
+}

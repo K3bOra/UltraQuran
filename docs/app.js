@@ -1921,25 +1921,27 @@ const icSm = (n, px = 18) => `<svg class="icon" aria-hidden="true" style="width:
 
 function heroHTML({ id, name, facts, stats, bg, src: own, playRef, playLabel, hasBio, badge, shareHash, shareTitle }) {
   const src = own || portrait(id);
-  const avatarHtml = own
-    ? `<span class="uq-lg-avatar"><img src="${own}" alt="${esc(name)}" decoding="async"></span>`
-    : (src
-        ? `<span class="uq-lg-avatar"><img src="${src}" alt="${esc(name)}" decoding="async" onerror="this.parentElement.innerHTML='${esc(initial(name))}'"></span>`
-        : `<span class="uq-lg-avatar is-init">${esc(initial(name))}</span>`);
-  return `<section class="uq-lg-pane uq-lg-hero" data-hero-src="${esc(src || "")}">
-    <div class="uq-lg-hero-layout">
-      <div class="uq-lg-portrait-ring"><div class="uq-lg-portrait-in">${avatarHtml}</div></div>
-      <div class="uq-lg-hero-info">
-        ${badge ? `<span class="uq-lg-hero-badge">${icSm("star", 13)} ${esc(badge)}</span>` : ""}
-        <h2 class="uq-lg-hero-name">${esc(name)}</h2>
-        ${facts ? `<p class="uq-lg-hero-dates">${esc(facts)}</p>` : ""}
-        ${stats?.length ? `<div class="uq-lg-stats">${stats.map(([v, l]) => `<span class="uq-lg-stat"><b>${esc(v)}</b>${esc(l)}</span>`).join("")}</div>` : ""}
-        ${(playRef || hasBio || shareHash) ? `<div class="uq-lg-hero-acts">
-          ${playRef ? `<button class="uq-lg-btn-gold" type="button" data-play="${esc(playRef)}">${icSm("play", 15)}${esc(playLabel || "تشغيل الآن")}</button>` : ""}
-          ${hasBio ? `<button class="uq-lg-btn-glass" type="button" data-act="jump-bio">${icSm("book", 15)}السيرة الذاتية</button>` : ""}
-          ${shareHash ? `<button class="uq-lg-btn-glass uq-lg-share-btn" type="button" data-act="sharePerson" data-share-hash="${esc(shareHash)}" data-share-title="${esc(shareTitle || name)}" aria-label="مشاركة ${esc(name)}">${icSm("share", 15)}مشاركة</button>` : ""}
-        </div>` : ""}
-      </div>
+  const initChar = esc(initial(name));
+  const monogramSvg = `<div class="uq-v114-monogram" aria-hidden="true"><svg viewBox="0 0 120 120" fill="none"><rect x="22" y="22" width="76" height="76" rx="10" stroke="currentColor" stroke-opacity=".35" stroke-width="1.6"/><rect x="22" y="22" width="76" height="76" rx="10" transform="rotate(45 60 60)" stroke="currentColor" stroke-opacity=".35" stroke-width="1.6"/></svg><span>${initChar}</span></div>`;
+  const mediaInner = src
+    ? `<img src="${esc(src)}" alt="${esc(name)}" decoding="async" onerror="this.closest('.uq-v114-hero-media').classList.add('is-fallback');this.remove();">${monogramSvg}`
+    : monogramSvg;
+  const mediaClass = src ? "uq-v114-hero-media" : "uq-v114-hero-media is-fallback";
+  const statsCols = stats?.length
+    ? `<div class="uq-v114-stats-strip" style="--scols:${stats.length}">${stats.map(([v, l]) => `<div class="uq-v114-stat-col"><b class="uq-v114-stat-num">${esc(v)}</b><span class="uq-v114-stat-lbl">${esc(l)}</span></div>`).join("")}</div>`
+    : "";
+  return `<section class="uq-lg-pane uq-lg-hero royal-v114-hero" data-hero-src="${esc(src || "")}">
+    <div class="${mediaClass}">${mediaInner}</div>
+    <div class="uq-v114-hero-content">
+      ${badge ? `<span class="uq-v114-role-label">${icSm("star", 12)} ${esc(badge)}</span>` : ""}
+      <h2 class="uq-v114-hero-name">${esc(name)}</h2>
+      ${facts ? `<p class="uq-v114-hero-dates">${esc(facts)}</p>` : ""}
+      ${statsCols}
+      ${(playRef || hasBio || shareHash) ? `<div class="uq-v114-action-row">
+        ${playRef ? `<button class="uq-v114-btn-gold" type="button" data-play="${esc(playRef)}">${icSm("play", 15)}<span>${esc(playLabel || "تشغيل الآن")}</span></button>` : ""}
+        ${hasBio ? `<button class="uq-v114-btn-glass" type="button" data-act="jump-bio">${icSm("book", 15)}<span>السيرة الذاتية</span></button>` : ""}
+        ${shareHash ? `<button class="uq-v114-btn-glass uq-v114-share-btn" type="button" data-act="sharePerson" data-share-hash="${esc(shareHash)}" data-share-title="${esc(shareTitle || name)}" aria-label="مشاركة ${esc(name)}">${icSm("share", 15)}<span>مشاركة</span></button>` : ""}
+      </div>` : ""}
     </div>
   </section>`;
 }
@@ -1953,13 +1955,26 @@ function bioHTML(bio) {
 
 function bioTeaserHTML(bio) {
   if (!bio || !bio.summary) return "";
-  return `<section class="uq-lg-pane uq-lg-bio-teaser" id="uqBioTeaser">
-    <div class="uq-lg-bio-head">
-      <span class="uq-lg-bio-label">${icSm("star", 13)} نبذة عن الشيخ</span>
-      <button class="uq-lg-bio-toggle" type="button" data-act="bio-teaser">اقرأ السيرة كاملة</button>
+  const life = [bio.born, bio.died].filter(Boolean).join(" – ");
+  const metaParts = [];
+  if (life) metaParts.push(`<span class="uq-v114-meta-hi">${esc(life)}</span>`);
+  if (bio.source) metaParts.push(`<span>المصدر: ${esc(bio.source)}</span>`);
+  const metaHtml = metaParts.length
+    ? `<div class="uq-v114-bio-meta">${metaParts.join('<span class="uq-v114-meta-dot" aria-hidden="true"></span>')}</div>`
+    : "";
+  const starSvg = `<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l2.3 5.2L19.5 7l-2 5 2 5-5.2-.2L12 22l-2.3-5.2L4.5 17l2-5-2-5 5.2.2z"/></svg>`;
+  const wmSvg = `<svg class="uq-v114-bio-wm" viewBox="0 0 80 80" fill="none" aria-hidden="true"><rect x="14" y="14" width="52" height="52" rx="4" stroke="currentColor" stroke-width="2"/><rect x="14" y="14" width="52" height="52" rx="4" stroke="currentColor" stroke-width="2" transform="rotate(45 40 40)"/></svg>`;
+  return `<section class="uq-lg-pane uq-lg-bio-teaser royal-v114-bio" id="uqBioTeaser">
+    ${wmSvg}
+    <div class="uq-v114-bio-head">
+      <span class="uq-v114-bio-title-wrap">
+        <span class="uq-v114-bio-emblem">${starSvg}</span>
+        <span class="uq-v114-bio-tag">نبذة عن الشيخ</span>
+      </span>
+      <button class="uq-lg-bio-toggle uq-v114-bio-cta" type="button" data-act="bio-teaser">اقرأ السيرة كاملة</button>
     </div>
-    <p class="uq-lg-bio-text clamp" id="uqBioTeaserText">${esc(bio.summary)}</p>
-    ${bio.source ? `<div class="uq-lg-bio-src">المصدر: ${esc(bio.source)}</div>` : ""}
+    <p class="uq-lg-bio-text uq-v114-bio-body clamp" id="uqBioTeaserText">${esc(bio.summary)}</p>
+    ${metaHtml}
   </section>`;
 }
 
@@ -2053,11 +2068,11 @@ async function reciter(parts) {
 
     videosPanelHtml = `
       <label class="uq-lg-search">${ic("search")}<input id="uqRecVidQ" type="search" placeholder="ابحث في مرئيات ${esc(d.name)}..." autocomplete="off"></label>
-      ${(ytTracks.length && archTracks.length) ? `<div class="uq-sub-filters" id="uqVidSrcF" role="group" aria-label="مصدر المرئيات">
+      ${(ytTracks.length && archTracks.length) ? `<div class="uq-v114-chips-fade"><div class="uq-sub-filters uq-v114-chips" id="uqVidSrcF" role="group" aria-label="مصدر المرئيات">
         <button class="uq-fchip active" type="button" data-vsrcf="all">الكل (${n2a(totalVideos)})</button>
         <button class="uq-fchip" type="button" data-vsrcf="yt">يوتيوب (${n2a(ytTracks.length)})</button>
         <button class="uq-fchip" type="button" data-vsrcf="arch">نوادر الأرشيف (${n2a(archTracks.length)})</button>
-      </div>` : ""}
+      </div></div>` : ""}
       <div class="vgrid uq-lg-vgrid" id="uqRecVidGrid">${vidCards.join("")}</div>
       ${moreLinks.length ? `<div class="uq-lg-more-row">${moreLinks.join("")}</div>` : ""}`;
   }
@@ -2124,16 +2139,17 @@ async function reciter(parts) {
       const riws = [...new Set(d.recs.map((r) => riwayaOf(r.name)))];
 
       if (mainKinds.length > 1) {
-        audioPanelHtml += `<div class="uq-sub-filters" id="uqKindF" role="group" aria-label="تصنيف المصاحف">
-          <button class="uq-fchip active" type="button" data-kindf="">الكل</button>
-          ${mainKinds.map((k) => `<button class="uq-fchip" type="button" data-kindf="${k}">${esc(REC_KINDS[k].label)}</button>`).join("")}
-        </div>`;
+        const allMainCnt = mainKinds.reduce((s, k) => s + (groups[k]?.length || 0), 0);
+        audioPanelHtml += `<div class="uq-v114-chips-fade"><div class="uq-sub-filters uq-v114-chips" id="uqKindF" role="group" aria-label="تصنيف المصاحف">
+          <button class="uq-fchip active" type="button" data-kindf=""><span>الكل</span><span class="uq-cnum">${n2a(allMainCnt)}</span></button>
+          ${mainKinds.map((k) => `<button class="uq-fchip" type="button" data-kindf="${k}"><span>${esc(REC_KINDS[k].label)}</span><span class="uq-cnum">${n2a(groups[k].length)}</span></button>`).join("")}
+        </div></div>`;
       }
       if (riws.length > 1) {
-        audioPanelHtml += `<div class="uq-sub-filters uq-riw-filters" id="uqRiwF" role="group" aria-label="الرواية">
-          <button class="uq-fchip active" type="button" data-riwf="">كل الروايات</button>
-          ${riws.map((r) => `<button class="uq-fchip" type="button" data-riwf="${esc(r)}">${esc(r)}</button>`).join("")}
-        </div>`;
+        audioPanelHtml += `<div class="uq-v114-chips-fade"><div class="uq-sub-filters uq-riw-filters uq-v114-chips" id="uqRiwF" role="group" aria-label="الرواية">
+          <button class="uq-fchip active" type="button" data-riwf=""><span>كل الروايات</span></button>
+          ${riws.map((r) => `<button class="uq-fchip" type="button" data-riwf="${esc(r)}"><span>${esc(r)}</span></button>`).join("")}
+        </div></div>`;
       }
 
       for (const k of mainKinds) {
@@ -2172,15 +2188,23 @@ async function reciter(parts) {
   }
 
   const hasBio = !!(d.bio && d.bio.summary);
+  const uqTabSub = (id, cnt) => id === "audio" ? `${cnt} تسجيل` : id === "videos" ? `${cnt} مقطع` : "النشأة والأثر";
+  const uqTabSvg = (id) => id === "audio"
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h7a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-7a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h8z"/></svg>`
+    : id === "videos"
+    ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><polygon points="10,9 16,12 10,15" fill="currentColor" stroke="none"/></svg>`
+    : `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M19 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2z"/><path d="M9 8h8M9 12h8M9 16h5"/></svg>`;
   const tabs = [{ id: "audio", label: audioTabLabel, count: n2a(d.recs.length) }];
   if (totalVideos) tabs.push({ id: "videos", label: "المرئيات", count: n2a(totalVideos) });
   if (hasBio) tabs.push({ id: "bio", label: "السيرة", count: "" });
 
   let body = "";
   if (tabs.length > 1) {
-    body += `<nav class="uq-seg-wrap" role="tablist" aria-label="أقسام صفحة الشيخ" id="uqRecSeg" style="--cols:${tabs.length}">
-      ${tabs.map((t, idx) => `<button class="uq-seg-tab ${idx === 0 ? "active" : ""}" type="button" role="tab" aria-selected="${idx === 0 ? "true" : "false"}" data-rtab="${t.id}">
-        <span>${esc(t.label)}</span>${t.count ? `<span class="cnt">${esc(t.count)}</span>` : ""}
+    body += `<nav class="uq-seg-wrap royal-v114-tabs" role="tablist" aria-label="أقسام صفحة الشيخ" id="uqRecSeg" style="--cols:${tabs.length}">
+      <span class="uq-v114-tab-slider" id="uqTabSlider" aria-hidden="true"></span>
+      ${tabs.map((t, idx) => `<button class="uq-seg-tab uq-v114-cap ${idx === 0 ? "active" : ""}" type="button" role="tab" aria-selected="${idx === 0 ? "true" : "false"}" data-rtab="${t.id}" data-tidx="${idx}">
+        <span class="uq-v114-cap-top">${uqTabSvg(t.id)}<span>${esc(t.label)}</span></span>
+        <span class="uq-v114-cap-sub">${esc(uqTabSub(t.id, t.count))}</span>
       </button>`).join("")}
     </nav>`;
   }
@@ -2191,11 +2215,15 @@ async function reciter(parts) {
 
   after(() => {
     const switchTab = (tabId) => {
-      $$("#uqRecSeg [data-rtab]").forEach((b) => {
+      let activeIdx = 0;
+      $$("#uqRecSeg [data-rtab]").forEach((b, i) => {
         const on = b.dataset.rtab === tabId;
+        if (on) activeIdx = Number(b.dataset.tidx ?? i);
         b.classList.toggle("active", on);
         b.setAttribute("aria-selected", String(on));
       });
+      const slider = $("#uqTabSlider");
+      if (slider) slider.style.transform = `translateX(${-activeIdx * 100}%)`;
       $$(".uq-rtab-panel").forEach((p) => {
         const on = p.id === `uq-rpanel-${tabId}`;
         p.classList.toggle("active", on);
@@ -6952,7 +6980,7 @@ function health105(){
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V110</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V114</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},
