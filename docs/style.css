@@ -6379,3 +6379,244 @@ html[data-theme="emerald"] .uq-v114-hero-media.uq-v115-media {
 html[data-theme="emerald"] .uq-v114-hero-media.uq-v115-media::after {
   background: linear-gradient(180deg, rgba(6, 28, 24, 0.24) 0%, rgba(6, 28, 24, 0.0) 20%, rgba(6, 28, 24, 0.0) 68%, rgba(6, 28, 24, 0.80) 90%, #061c18 100%) !important;
 }
+
+
+/* =====================================================================
+   ULTRAQURAN V117 — REFINED ROYAL MONOGRAPH HERO
+   Tall Poster Right + Airy Editorial Column Left + Borderless Stats
+   ===================================================================== */
+.uq-lg-hero.royal-v117-hero {
+  position: relative !important;
+  overflow: hidden !important;
+  border-radius: 26px !important;
+  padding: 14px !important;
+  margin-bottom: 13px !important;
+  background:
+    radial-gradient(circle at 90% 18%, rgba(231, 194, 111, 0.14) 0%, transparent 50%),
+    linear-gradient(160deg, rgba(21, 19, 16, 0.96) 0%, rgba(8, 8, 10, 0.99) 100%) !important;
+  border: 1px solid rgba(231, 194, 111, 0.24) !important;
+  box-shadow: 0 20px 46px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 249, 234, 0.20) !important;
+}
+.uq-lg-hero.royal-v117-hero::before {
+  content: "";
+  position: absolute;
+  top: 0; left: 16%; right: 16%; height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 243, 206, 0.74), transparent);
+  pointer-events: none;
+}
+.uq-v117-grid {
+  display: grid;
+  grid-template-columns: clamp(128px, 37vw, 154px) minmax(0, 1fr);
+  gap: 15px;
+  align-items: stretch;
+  margin-bottom: 14px;
+}
+.uq-v117-poster-frame {
+  height: clamp(192px, 52vw, 224px);
+  border-radius: 22px;
+  padding: 2.5px;
+  background: linear-gradient(165deg, rgba(255, 241, 198, 0.78) 0%, rgba(200, 152, 59, 0.20) 52%, rgba(231, 194, 111, 0.56) 100%);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72), 0 0 26px rgba(231, 194, 111, 0.12);
+}
+.uq-v117-poster-in {
+  position: relative;
+  width: 100%; height: 100%;
+  border-radius: 19.5px;
+  overflow: hidden;
+  background: #0a0a0d;
+}
+.uq-v117-poster-in img {
+  width: 100%; height: 100%;
+  display: block;
+  object-fit: cover;
+  object-position: center 12%;
+  filter: grayscale(100%) sepia(16%) contrast(1.06) brightness(0.95);
+}
+.uq-v117-poster-in::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, transparent 62%, rgba(8, 8, 10, 0.55) 100%);
+  pointer-events: none;
+}
+.uq-v117-mono-fb {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  color: #e7c26f;
+  background: radial-gradient(circle at 50% 42%, rgba(231, 194, 111, 0.18), #0b0b0e 76%);
+}
+.uq-v117-mono-fb svg { width: 88px; height: 88px; }
+.uq-v117-mono-fb span {
+  position: absolute;
+  font-size: 34px;
+  font-weight: 800;
+  color: #fff6dc;
+}
+.uq-v117-poster-in.is-fallback .uq-v117-mono-fb { display: flex; }
+
+/* Airy Editorial Column on Left */
+.uq-v117-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 5px 0 3px;
+  min-width: 0;
+}
+.uq-v117-head-grp {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+.uq-v117-role-cap {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 11px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(250, 230, 181, 0.16), rgba(200, 152, 59, 0.08));
+  border: 1px solid rgba(231, 194, 111, 0.36);
+  font-size: 10.6px;
+  font-weight: 700;
+  color: #fae6b5;
+  box-shadow: inset 0 1px 0 rgba(255, 249, 234, 0.22);
+  margin-bottom: 7px;
+  white-space: nowrap;
+}
+.uq-v117-name {
+  margin: 0 0 5px;
+  font-size: clamp(18.5px, 5.2vw, 23px);
+  font-weight: 800;
+  color: #fff9ea;
+  line-height: 1.34;
+  text-wrap: balance;
+}
+.uq-v117-date-line {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  width: 100%;
+  font-size: 11.4px;
+  font-weight: 600;
+  color: #e7c26f;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 8px;
+}
+.uq-v117-date-rule {
+  height: 1px;
+  flex: 1;
+  max-width: 34px;
+  background: linear-gradient(90deg, transparent, rgba(231, 194, 111, 0.55));
+}
+
+/* Borderless Floating Hairline Stats */
+.uq-v117-stats-clean {
+  display: flex;
+  flex-direction: column;
+  padding-top: 7px;
+  border-top: 1px solid rgba(231, 194, 111, 0.18);
+}
+.uq-v117-st-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 2px;
+}
+.uq-v117-st-row + .uq-v117-st-row {
+  border-top: 1px solid rgba(255, 249, 234, 0.06);
+}
+.uq-v117-st-lbl {
+  font-size: 10.8px;
+  font-weight: 500;
+  color: rgba(248, 243, 234, 0.50);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.uq-v117-st-num {
+  font-size: 15.8px;
+  font-weight: 800;
+  color: #fff9ea;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  flex-shrink: 0;
+}
+
+/* Action Row Underneath */
+.uq-v117-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.uq-v117-btn-gold {
+  flex: 1;
+  height: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 250, 234, 0.74);
+  background: linear-gradient(145deg, #fff2cc 0%, #e4bc63 54%, #b98628 100%);
+  color: #161108;
+  font-family: inherit;
+  font-size: 13.2px;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(214, 169, 76, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.72);
+  transition: transform 0.16s ease;
+}
+.uq-v117-btn-gold:active { transform: scale(0.97); }
+.uq-v117-orb {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  border: 1px solid rgba(231, 194, 111, 0.28);
+  background: rgba(20, 18, 22, 0.90);
+  color: #fae6b5;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: inset 0 1px 0 rgba(255, 249, 234, 0.14);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+.uq-v117-orb:hover {
+  background: rgba(231, 194, 111, 0.16);
+  border-color: rgba(250, 230, 181, 0.52);
+}
+
+/* Light & Emerald Theme Parity */
+html[data-theme="light"] .uq-lg-hero.royal-v117-hero {
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.98), rgba(244, 236, 222, 0.96)) !important;
+  border-color: rgba(154, 118, 52, 0.28) !important;
+  box-shadow: 0 14px 32px rgba(32, 24, 10, 0.10) !important;
+}
+html[data-theme="light"] .uq-v117-role-cap {
+  background: rgba(184, 138, 52, 0.14);
+  border-color: rgba(154, 118, 52, 0.36);
+  color: #7a520e;
+}
+html[data-theme="light"] .uq-v117-name,
+html[data-theme="light"] .uq-v117-st-num { color: #1f1910 !important; }
+html[data-theme="light"] .uq-v117-date-line { color: #8c631c !important; }
+html[data-theme="light"] .uq-v117-st-lbl { color: #5c503d !important; }
+html[data-theme="light"] .uq-v117-st-row + .uq-v117-st-row { border-top-color: rgba(31, 25, 16, 0.08); }
+html[data-theme="light"] .uq-v117-orb {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(154, 118, 52, 0.34);
+  color: #6c490c;
+}
+
+html[data-theme="emerald"] .uq-lg-hero.royal-v117-hero {
+  background:
+    radial-gradient(circle at 90% 18%, rgba(217, 179, 108, 0.14) 0%, transparent 50%),
+    linear-gradient(160deg, rgba(14, 42, 35, 0.96), rgba(6, 20, 17, 0.99)) !important;
+  border-color: rgba(217, 179, 108, 0.26) !important;
+}
