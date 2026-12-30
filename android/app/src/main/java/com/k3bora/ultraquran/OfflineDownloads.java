@@ -181,6 +181,11 @@ final class OfflineDownloads {
                         case DownloadManager.STATUS_PENDING -> "queued";
                         default -> "failed";
                     };
+                    if ("saved".equals(state)) {
+                        try (ParcelFileDescriptor fd = manager.openDownloadedFile(id)) {
+                            if (fd == null || (fd.getStatSize() >= 0 && fd.getStatSize() != size)) state = "failed";
+                        } catch (Exception missing) { state = "failed"; }
+                    }
                     result.put(row(id, track, state, size, cursor.getLong(totalCol)));
                 }
             }
