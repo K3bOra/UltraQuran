@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="122">
+<html lang="ar" dir="rtl" data-build="124">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7346,6 +7346,304 @@ body.uq-senior #tabs .uq-motion-indicator,
 body.uq-senior :is(#top .btn-icon,#tabs a,#miniPP,#miniX,#bigPP,#sheet .controls button,.bead) {transition-duration:0s!important;}
 body.uq-senior #mini.show {animation:none!important;}
 /* V122 memorial portrait, static frame and prayer link remain untouched. */
+
+/* V124 — Royal Atelier. Distinct, theme-aware material system.
+   Geometry and existing navigation, audio and reading controls stay authoritative. */
+html[data-theme] {
+  --v124-ink:#fff2d9;
+  --v124-muted:#d3c5ae;
+  --v124-gold:#f2d39a;
+  --v124-edge:#b0915b;
+  --v124-soft-edge:#b0915b66;
+  --v124-highlight:#fff0ccac;
+  --v124-faint:#ffffff0a;
+  --v124-base:#0b0b0c;
+  --v124-panel:linear-gradient(146deg,#29231b 0%,#151310 30%,#0c0c0d 78%);
+  --v124-glass:linear-gradient(170deg,#ffffff14 0%,#e5bd7426 2%,transparent 34%),linear-gradient(140deg,rgba(31,27,23,.84),rgba(10,10,12,.89) 70%,rgba(16,14,13,.89));
+  --v124-opaque:linear-gradient(170deg,#ffffff18 0%,#e5bd7420 2%,transparent 32%),linear-gradient(140deg,#241f19,#101011 68%,#181410);
+  --v124-metal:linear-gradient(156deg,#fff6db 0%,#f7dfaa 28%,#d5a856 72%,#f2d498 100%);
+  --v124-metal-ink:#35230d;
+  --v124-lens:linear-gradient(153deg,#fff6dc,#efcf90 43%,#ce9c46 88%);
+  --v124-lens-ink:#35230d;
+  --v124-lens-line:#ffedbf;
+  --v124-lens-shadow:0 4px 12px #0009,0 0 19px #e6b96835,inset 0 1px 0 #fff9,inset 0 -2px 0 #98631f42;
+  --v124-shadow:0 11px 30px #0005,0 2px 5px #0005;
+  --v124-stage:radial-gradient(ellipse at 44% 0%,#a7804c51,transparent 46%),linear-gradient(164deg,#241b13,#101011 51%,#080809);
+  --v124-hero-cover:linear-gradient(90deg,#0b0a09f5 0%,#0b0a09db 42%,#0b0a094d 70%,#0b0a0908 100%);
+  --v124-hero-text:#fff4d9;
+  --v124-hero-sub:#f0d29d;
+}
+html[data-theme="emerald"] {
+  --v124-ink:#f5f4df;
+  --v124-muted:#c8d8ce;
+  --v124-gold:#f5d79c;
+  --v124-edge:#c3aa71;
+  --v124-soft-edge:#c3aa716b;
+  --v124-highlight:#ffedc18a;
+  --v124-faint:#e6fff20c;
+  --v124-base:#08241f;
+  --v124-panel:linear-gradient(146deg,#234b3d,#12352c 38%,#09241f 83%);
+  --v124-glass:linear-gradient(170deg,#e8fff21c 0%,#eed49a20 2%,transparent 35%),linear-gradient(140deg,rgba(33,78,63,.86),rgba(8,33,28,.89) 72%,rgba(15,49,39,.87));
+  --v124-opaque:linear-gradient(170deg,#e8fff21c 0%,#eed49a20 2%,transparent 32%),linear-gradient(140deg,#315849,#12372e 68%,#103127);
+  --v124-metal:linear-gradient(156deg,#fff5d6 0%,#f0d39a 32%,#c7a15e 76%,#e9cc8c);
+  --v124-metal-ink:#27331c;
+  --v124-lens:linear-gradient(153deg,#ffefca,#e7cd94 45%,#bfa065 92%);
+  --v124-lens-ink:#24372b;
+  --v124-lens-line:#ffebbd;
+  --v124-lens-shadow:0 4px 12px #041a14a6,0 0 18px #e9c78332,inset 0 1px 0 #fff9,inset 0 -2px 0 #7b633a55;
+  --v124-shadow:0 11px 30px #041c1760,0 2px 5px #041c174a;
+  --v124-stage:radial-gradient(ellipse at 44% 0%,#bacd8850,transparent 46%),linear-gradient(164deg,#244c3d,#10332a 51%,#071f1a);
+  --v124-hero-cover:linear-gradient(90deg,#09251ff7 0%,#0c2e26dc 42%,#0c2e2647 70%,#07241f10);
+}
+html[data-theme="light"] {
+  --v124-ink:#342617;
+  --v124-muted:#665137;
+  --v124-gold:#875c21;
+  --v124-edge:#ae8648;
+  --v124-soft-edge:#ad8b4c72;
+  --v124-highlight:#fff;
+  --v124-faint:#fff9;
+  --v124-base:#f7efdf;
+  --v124-panel:linear-gradient(146deg,#fffdf7,#faf1df 43%,#efe1c4 100%);
+  --v124-glass:linear-gradient(170deg,#fffcf4c9 0%,#ffffff36 5%,transparent 36%),linear-gradient(140deg,rgba(255,252,242,.91),rgba(246,231,201,.92) 73%);
+  --v124-opaque:linear-gradient(170deg,#fff 0%,#ffffff45 4%,transparent 36%),linear-gradient(140deg,#fffcf3,#f3e5c9 75%,#f9eed9);
+  --v124-metal:linear-gradient(156deg,#fff5d7,#f7d99e 34%,#d5ac66 78%,#f1d59e);
+  --v124-metal-ink:#3f290f;
+  --v124-lens:linear-gradient(153deg,#fff4d5,#efd19b 45%,#d3a75c 92%);
+  --v124-lens-ink:#4a2f0f;
+  --v124-lens-line:#9f783d;
+  --v124-lens-shadow:0 4px 10px #86602b35,0 0 14px #fff5,inset 0 1px 0 #fff,inset 0 -2px 0 #9c713c39;
+  --v124-shadow:0 9px 24px #79592c24,0 2px 5px #79592c18;
+  --v124-stage:radial-gradient(ellipse at 44% 0%,#fff8e6,transparent 55%),linear-gradient(164deg,#fdf6e7,#f5e9cf 54%,#e8d5af);
+  --v124-hero-cover:linear-gradient(90deg,#f8eedafc 0%,#f8eedaf0 38%,#f8eacc7d 67%,#f8eacc07 100%);
+  --v124-hero-text:#362611;
+  --v124-hero-sub:#76501d;
+}
+
+/* Glass chrome: full-color refractive-looking highlight even in installed mode.
+   Actual blur is bounded to short chrome surfaces with a static fallback. */
+html[data-theme] :is(#top,#tabs,#mini) {
+  background:var(--v124-opaque)!important;
+  border-color:var(--v124-soft-edge)!important;
+  box-shadow:inset 0 1px 0 var(--v124-highlight),inset 0 -1px 0 var(--v124-soft-edge),var(--v124-shadow)!important;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  html[data-theme]:not([data-standalone="yes"]) :is(#top,#tabs,#mini) {
+    background:var(--v124-glass)!important;
+    backdrop-filter:blur(20px) saturate(125%)!important;
+    -webkit-backdrop-filter:blur(20px) saturate(125%)!important;
+  }
+}
+html[data-theme][data-standalone="yes"] :is(#top,#tabs,#mini) {
+  background:var(--v124-opaque)!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+html[data-theme] #top {border-radius:26px!important;}
+html[data-theme] #top::before {background:none!important;opacity:0!important;}
+html[data-theme] #top .btn-icon {
+  color:var(--v124-gold)!important;
+  background:var(--v124-panel)!important;
+  box-shadow:inset 0 1px 0 var(--v124-highlight),inset 0 0 0 1px var(--v124-soft-edge),0 2px 6px #0002!important;
+}
+html[data-theme] #top .credit {
+  background:var(--v124-panel)!important;
+  border-color:var(--v124-soft-edge)!important;
+  box-shadow:inset 0 1px 0 var(--v124-highlight);
+}
+html[data-theme] #top:not(:has(.brand)) h1 {
+  background:none!important;color:var(--v124-ink)!important;
+}
+/* Same safe-area, tab hitboxes and layout; a champagne lens visibly follows the selected tab. */
+html[data-theme] #tabs a[aria-current="page"] {
+  background:var(--v124-lens)!important;color:var(--v124-lens-ink)!important;
+  border-color:var(--v124-lens-line)!important;box-shadow:var(--v124-lens-shadow)!important;
+  font-weight:700;
+}
+html[data-theme] #tabs a[aria-current="page"] .icon {color:var(--v124-lens-ink)!important;stroke-width:2.2;}
+html[data-theme] #tabs .uq-motion-indicator {
+  background:var(--v124-lens)!important;border:1px solid var(--v124-lens-line)!important;
+  box-shadow:var(--v124-lens-shadow)!important;border-radius:19px;
+}
+@media(max-width:1023px) {
+  html[data-theme] #tabs {border-radius:27px!important;isolation:isolate;}
+  html[data-theme] #tabs>a:not([aria-current="page"]) {color:var(--v124-muted)!important;}
+  html[data-theme] #tabs>a .icon {transition:scale 270ms cubic-bezier(.17,.9,.25,1.2),color 180ms ease;}
+  html[data-theme] #tabs>a[aria-current="page"] .icon {scale:1.10;}
+  html[data-theme] #tabs[data-uq-indicator="on"] a[aria-current="page"] {
+    background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+  }
+  #tabs[data-uq-indicator="on"] .uq-motion-indicator[data-ready="yes"] {
+    transition:transform 440ms cubic-bezier(.19,.85,.24,1.12),width 420ms cubic-bezier(.16,1,.3,1),height 340ms cubic-bezier(.16,1,.3,1);
+  }
+}
+
+/* Home: richer hierarchy, a photographic reading panel, distinct icon medallions.
+   No changes to the memorial portrait, prayer wording, Ramadan assets or click targets. */
+html[data-theme] .home .royal-hero {
+  background:var(--v124-hero-cover),url("img/royal-quran.webp") center right/cover no-repeat,var(--v124-base)!important;
+  border:1px solid var(--v124-edge)!important;
+  border-radius:26px!important;
+  box-shadow:inset 0 1px 0 var(--v124-highlight),var(--v124-shadow)!important;
+}
+html[data-theme] .home .royal-hero::after {background:none!important;}
+html[data-theme] .royal-hero-copy {padding-block:5px;}
+html[data-theme] .royal-hero h2 {color:var(--v124-hero-text)!important;text-shadow:none!important;}
+html[data-theme] .royal-hero :is(p,.royal-kicker) {color:var(--v124-hero-sub)!important;}
+html[data-theme] .royal-kicker {border-inline-start:0;padding-inline-start:0;}
+html[data-theme] .royal-reading-progress {
+  height:5px;background:var(--v124-soft-edge)!important;
+  box-shadow:inset 0 1px 2px #0002;
+}
+html[data-theme] .royal-reading-progress i {height:5px;background:var(--v124-metal)!important;}
+html[data-theme] .royal-reading-progress i::after {top:-1.5px;box-shadow:0 0 9px #f0cd8a9c;}
+html[data-theme] :is(.royal-cta,#miniPP,#bigPP,.uq-dedication-play,.uq-v117-btn-gold) {
+  background:var(--v124-metal)!important;
+  border:1px solid var(--v124-lens-line)!important;color:var(--v124-metal-ink)!important;
+  box-shadow:var(--v124-lens-shadow)!important;
+}
+html[data-theme] .royal-cta {border-radius:16px!important;}
+html[data-theme] .uq-dedication-card.uq-memorial-v120 {
+  box-shadow:inset 0 1px 0 var(--v124-highlight),var(--v124-shadow)!important;
+}
+html[data-theme] .uq-memorial-v120 .uq-dedication-link {
+  background:var(--v124-panel)!important;
+  box-shadow:inset 0 1px 0 var(--v124-soft-edge);
+}
+html[data-theme] .uq-memorial-v120::after {content:none!important;display:none!important;}
+html[data-theme] :is(.royal-quick>a,.uq104-home-tool,.royal-listen .cont,.royal-ayah,.uq-lg-bio-teaser) {
+  background:var(--v124-panel)!important;
+  border-color:var(--v124-soft-edge)!important;
+  box-shadow:inset 0 1px 0 var(--v124-highlight),var(--v124-shadow)!important;
+}
+html[data-theme] .royal-quick>a {
+  color:var(--v124-ink)!important;
+  border-radius:19px!important;gap:7px;
+  min-height:92px;
+}
+html[data-theme] .royal-quick>a .icon {
+  width:40px;height:40px;padding:8px;
+  border-radius:13px;background:var(--v124-lens);color:var(--v124-lens-ink)!important;
+  box-shadow:var(--v124-lens-shadow);
+}
+@media(min-width:1024px) {html[data-theme] .royal-quick>a {min-height:82px;}}
+@media(max-width:360px) {html[data-theme] .royal-quick>a .icon {width:35px;height:35px;padding:7px;}}
+html[data-theme] .royal-listen .cont-art {border-radius:16px;box-shadow:inset 0 0 0 1px var(--v124-soft-edge);}
+html[data-theme] .royal-listen .cont-btn {background:var(--v124-metal)!important;color:var(--v124-metal-ink)!important;}
+html[data-theme] .home .tile:not(.feature):not(.has-p):not(.wide):not(.dawla):not([href="#/mushaf"]):not([href="#/radio"]):not([href="#/lib/8"]):not([href="#/lib/29"]) {
+  background:var(--v124-panel)!important;border-color:var(--v124-soft-edge)!important;
+  box-shadow:inset 0 1px 0 var(--v124-soft-edge),0 5px 14px #0002!important;
+}
+html[data-theme] .home .tile:not(.feature) .ic {
+  background:var(--v124-lens)!important;color:var(--v124-lens-ink)!important;
+  box-shadow:var(--v124-lens-shadow)!important;border-color:var(--v124-lens-line)!important;
+}
+
+/* Reciters: portrait as the primary material with an inset, readable signed nameplate. */
+html[data-theme] .uq-lg-hero.royal-v117-hero {
+  background:var(--v124-panel)!important;border:1px solid var(--v124-soft-edge)!important;
+  box-shadow:inset 0 1px 0 var(--v124-highlight),var(--v124-shadow)!important;
+}
+html[data-theme] .uq-lg-hero.royal-v117-hero::before {opacity:.25!important;}
+html[data-theme] .royal-v117-hero :is(.uq-v117-name,.uq-v117-st-num) {color:var(--v124-ink)!important;}
+html[data-theme] .royal-v117-hero .uq-v117-st-lbl {color:var(--v124-muted)!important;}
+html[data-theme] .royal-v117-hero :is(.uq-v117-date-line,.uq-v117-role-cap) {color:var(--v124-gold)!important;}
+html[data-theme] .royal-v117-hero :is(.uq-v117-orb,.uq-v117-role-cap) {
+  background:var(--v124-panel)!important;border-color:var(--v124-soft-edge)!important;
+  color:var(--v124-gold)!important;box-shadow:inset 0 1px 0 var(--v124-soft-edge)!important;
+}
+html[data-theme] .royal-v117-hero .uq-v117-poster-frame {
+  border-color:var(--v124-edge)!important;box-shadow:0 0 0 1px var(--v124-soft-edge),0 8px 18px #0003!important;
+}
+html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card {
+  border:1px solid var(--v124-edge)!important;border-radius:23px!important;
+  background:var(--v124-panel)!important;
+  box-shadow:inset 0 1px 0 var(--v124-highlight),var(--v124-shadow)!important;
+}
+html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card::before {
+  left:0!important;right:0!important;background:linear-gradient(90deg,transparent,var(--v124-highlight),transparent)!important;
+}
+html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card .avatar img {
+  filter:grayscale(65%) sepia(10%) contrast(1.04)!important;
+}
+html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card .uq-v118-info {
+  left:6px!important;right:6px!important;bottom:6px!important;padding:9px 6px!important;
+  border:1px solid var(--v124-soft-edge);border-radius:15px;
+  background:var(--v124-opaque)!important;
+  box-shadow:inset 0 1px 0 var(--v124-highlight),0 3px 10px #0004;
+}
+html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card .uq-v118-info>b {
+  color:var(--v124-ink)!important;text-shadow:none!important;
+}
+html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card .uq-v118-info>small {color:var(--v124-muted)!important;}
+html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card::after {
+  background:linear-gradient(180deg,transparent 32%,#0001 54%,#080808a8 88%,#080808d9)!important;
+}
+html[data-theme="light"] .gallery.royal-v118-gallery .person.royal-v118-card::after {
+  background:linear-gradient(180deg,transparent 40%,#f4e4bf18 62%,#f4e4bfba)!important;
+}
+
+/* Listening stage. All existing player ids, seek range, queue and action handlers preserved. */
+html[data-theme] #mini .art {border-radius:14px!important;border:1px solid var(--v124-edge)!important;}
+html[data-theme] #mini .t {color:var(--v124-ink)!important;}
+html[data-theme] #mini .s {color:var(--v124-gold)!important;}
+html[data-theme] #mini .mx {color:var(--v124-muted)!important;background:var(--v124-faint)!important;}
+html[data-theme] #mini .prog {height:3px!important;background:var(--v124-soft-edge)!important;}
+html[data-theme] #mini .prog i {background:var(--v124-metal)!important;}
+html[data-theme] #sheet {
+  background:var(--v124-stage)!important;color:var(--v124-ink)!important;
+  border-color:var(--v124-soft-edge)!important;
+}
+html[data-theme] #sheet .cover {
+  border-radius:clamp(22px,7vw,35px)!important;
+  border:2px solid var(--v124-edge)!important;
+  background:var(--v124-panel)!important;
+  color:var(--v124-gold)!important;
+  box-shadow:0 0 0 5px var(--v124-faint),0 0 0 6px var(--v124-soft-edge),0 17px 40px #0004,inset 0 1px 0 var(--v124-highlight)!important;
+}
+html[data-theme] #sheet .cover.playing {
+  animation:none!important;
+  box-shadow:0 0 0 5px var(--v124-faint),0 0 0 6px var(--v124-edge),0 17px 40px #0004,0 0 25px var(--v124-soft-edge)!important;
+}
+html[data-theme] #sheet h2 {background:none!important;color:var(--v124-ink)!important;}
+html[data-theme] #sheet :is(.who,.times) {color:var(--v124-gold)!important;}
+html[data-theme] #sheet .det {color:var(--v124-muted)!important;}
+html[data-theme] #sheet .controls button:not(#bigPP) {
+  color:var(--v124-gold)!important;background:var(--v124-panel)!important;
+  box-shadow:inset 0 1px 0 var(--v124-soft-edge),inset 0 0 0 1px var(--v124-soft-edge),0 3px 8px #0002!important;
+}
+html[data-theme] #sheet :is(.extras,.vol) {background:var(--v124-panel)!important;border-color:var(--v124-soft-edge)!important;}
+html[data-theme] #sheet .extras button {color:var(--v124-muted)!important;}
+html[data-theme] #sheet .extras button.on {color:var(--v124-lens-ink)!important;background:var(--v124-lens)!important;}
+html[data-theme] #sheet .extras button.on .icon {color:var(--v124-lens-ink)!important;background:transparent!important;}
+html[data-theme] #sheet #seek {accent-color:var(--v124-gold);}
+
+/* Responsive attention, not constant spectacle. No animations of Qur'an text, scroll or full backgrounds. */
+html[data-theme] :is(.royal-cta,.royal-quick>a,.uq-dedication-play,#miniPP,#bigPP,.scard-play,.uq-fchip,.bead) {
+  transition-property:scale,color,border-color,box-shadow!important;
+  transition-duration:220ms!important;
+  transition-timing-function:cubic-bezier(.18,.82,.25,1.1)!important;
+}
+@supports(scale:.98) {
+  html[data-theme] body:not(.uq-senior) :is(.royal-cta,.royal-quick>a,.uq-dedication-play,#miniPP,#bigPP,.scard-play,.uq-fchip,.bead):not([disabled]):active {scale:.94;}
+}
+@media(hover:hover) and (pointer:fine) {
+  html[data-theme] :is(.royal-quick>a,.royal-listen .cont,.uq104-home-tool,.gallery.royal-v118-gallery .person.royal-v118-card):hover {
+    border-color:var(--v124-edge)!important;
+    box-shadow:inset 0 1px 0 var(--v124-highlight),0 12px 25px #0003!important;
+  }
+}
+html[data-theme] :is(#top .btn-icon,#tabs a,#mini button,#sheet button,.royal-cta,.bead,.uq-dedication-main,.uq-dedication-play):focus-visible {
+  outline:2px solid var(--v124-gold)!important;outline-offset:2px;
+}
+html[data-theme] .bead .cnt {display:inline-block;font-variant-numeric:tabular-nums;transform-origin:50% 50%;}
+@media(prefers-reduced-motion:reduce) {
+  html[data-theme] #tabs>a .icon,html[data-theme] #tabs .uq-motion-indicator,
+  html[data-theme] :is(.royal-cta,.royal-quick>a,.uq-dedication-play,#miniPP,#bigPP,.scard-play,.uq-fchip,.bead) {
+    transition:none!important;animation:none!important;scale:1!important;
+  }
+}
+body.uq-senior #tabs>a .icon,body.uq-senior #tabs .uq-motion-indicator {transition:none!important;scale:1!important;}
 
 </style>
 <!-- UQ-INLINE-STYLE:END -->
@@ -15161,7 +15459,7 @@ function health105(){
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V123</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V124</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},
@@ -15334,7 +15632,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
 }
 })();
 
-/* V123 — optional Premium Motion controller; only observes existing visual state.
+/* V124 — Royal Atelier motion controller; only observes existing visual state.
    No interception of events, no network, no storage, no timers, no frame loop. */
 (() => {
   "use strict";
@@ -15345,7 +15643,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   const mobile = window.matchMedia("(max-width: 1023px)");
   const noMotion = () => motion.matches || document.body.classList.contains("uq-senior") || document.visibilityState === "hidden";
   const supportsTranslate = !!window.CSS?.supports?.("translate", "0 1px");
-  const spring = "cubic-bezier(.19,1,.32,1)";
+  const spring = "cubic-bezier(.16,1,.3,1)";
   const indicator = document.createElement("span");
   indicator.className = "uq-motion-indicator";
   indicator.setAttribute("aria-hidden", "true");
@@ -15401,19 +15699,24 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   if (window.ResizeObserver) new ResizeObserver(queueNav).observe(nav);
   window.addEventListener("resize", queueNav, {passive:true});
   window.addEventListener("orientationchange", queueNav, {passive:true});
+  motion.addEventListener?.("change",queueNav);
   document.fonts?.ready?.then(queueNav,()=>{});
 
   // Only bounded, initial viewport cards get an entrance. Mushaf, search, video,
   // long queues and all scrolling/re-rendered list rows stay untouched.
   const routeTargets = {
-    home: [".uq-dedication-card",".royal-hero",".home .ppanel",".royal-listen",".royal-quick"],
+    home: [".uq-dedication-card",".royal-hero",".home .ppanel",".royal-listen",".royal-quick",".uq104-home-tool"],
     quran:[".sec-h",".gallery > a",".gallery > .person"],
     r:[".royal-v117-hero",".uq-lg-bio-teaser",".royal-v114-tabs"],
     prayer:[".pnext",".ppanel",".shero"],
-    saved:[".personal-tabs",".shero",".personal-section"],
+    saved:[".personal-tabs",".shero",".personal-section",".personal-actions"],
     radio:[".shero",".radio-grid > li"],
     dedication:[".uq-dedication-page"],
-    tools:[".shero",".tile"]
+    tools:[".shero",".tile",".uq104-tile"],
+    lib:[".shero",".bead",".tile",".fcard"],
+    index:[".shero",".mcard"],
+    khatma:[".shero",".personal-section"],
+    comfort:[".shero",".tile"]
   };
   const trackedNumbers = ".bead .cnt,#hcount,#pcount,#rmdC,#uq-dua-global-count";
   const numbers = new Map();
@@ -15429,9 +15732,18 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
       numbers.set(el, after);
       if (before === after || !visible(el) || noMotion() || el.classList.contains("is-pop") || !/[\d٠-٩]/.test(after)) continue;
       const timer = el.id === "hcount" || el.id === "pcount" || el.id === "rmdC";
-      const distance = timer ? 2 : 6;
-      animate(el, supportsTranslate ? [{opacity:.65,translate:"0 "+distance+"px"},{opacity:1,translate:"0 0"}] :
-        [{opacity:.7},{opacity:1}], {duration:timer?150:215,easing:spring});
+      // The actual value is never replaced or split into spans. Only its presentation
+      // rolls upward; countdowns get a restrained fade to remain readable.
+      if (timer) {
+        animate(el,[{opacity:.78},{opacity:1}],{duration:150,easing:spring});
+      } else {
+        const digitOnly = /^[\d٠-٩۰-۹.,٬\s]+$/.test(after);
+        const frames = supportsTranslate && digitOnly ?
+          [{opacity:.18,translate:"0 50%",clipPath:"inset(0 0 60% 0)"},
+           {opacity:1,translate:"0 0",clipPath:"inset(0 0 0 0)"}] :
+          [{opacity:.45},{opacity:1}];
+        animate(el,frames,{duration:330,easing:spring});
+      }
     }
   });
   function bindNumbers() {
@@ -15458,12 +15770,35 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     for (const el of elements) {
       // Skip nested cards/controls where their parent already gets an entrance.
       if (elements.some(parent=>parent!==el && parent.contains(el))) continue;
-      animate(el,supportsTranslate?[{opacity:.82,translate:"0 7px"},{opacity:1,translate:"0 0"}]:[{opacity:.86},{opacity:1}],
-        {duration:260,delay:Math.min(rank++*27,81),easing:spring,fill:"backwards"});
+      animate(el,supportsTranslate?[{opacity:.55,translate:"0 18px"},{opacity:1,translate:"0 0"}]:[{opacity:.65},{opacity:1}],
+        {duration:440,delay:Math.min(rank++*48,144),easing:spring,fill:"backwards"});
     }
   }
   function queueView() {if(!viewFrame)viewFrame=requestAnimationFrame(syncView);}
   new MutationObserver(queueView).observe(view,{childList:true});
+  // The player is rendered by the existing app. Only animate a newly opened sheet,
+  // not playback refreshes, seek updates or its queue.
+  const sheet = document.getElementById("sheet");
+  if (sheet) {
+    let wasOpen = sheet.classList.contains("open"), sheetFrame = 0;
+    const syncSheet = () => {
+      sheetFrame = 0;
+      const open = sheet.classList.contains("open");
+      if (open === wasOpen) return;
+      wasOpen = open;
+      if (!open || noMotion()) return;
+      const sections = [".cover","h2",".who",".det",".seek",".controls",".extras"];
+      let rank = 0;
+      for (const selector of sections) {
+        const el = sheet.querySelector(selector);
+        if (!el || !visible(el)) continue;
+        animate(el,supportsTranslate?[{opacity:.45,translate:"0 14px"},{opacity:1,translate:"0 0"}]:[{opacity:.6},{opacity:1}],
+          {duration:460,delay:Math.min(rank++*32,128),easing:spring,fill:"backwards"});
+      }
+    };
+    new MutationObserver(()=>{if(!sheetFrame)sheetFrame=requestAnimationFrame(syncSheet);})
+      .observe(sheet,{attributes:true,attributeFilter:["class"],childList:true});
+  }
   // Route rendering and the existing prayer timers perform all actual DOM updates.
   document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="hidden"){queueNav();queueView();}});
   // Small chrome-only polish when the user switches theme; no storage/theme writes.
@@ -15475,7 +15810,7 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
     if (noMotion()) return;
     for (const id of ["top","tabs","mini"]) {
       const el = document.getElementById(id);
-      if (visible(el)) animate(el,[{opacity:.92},{opacity:1}],{duration:180,easing:spring});
+      if (visible(el)) animate(el,[{opacity:.68},{opacity:1}],{duration:340,easing:spring});
     }
   }).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
   view.dataset.uqMotion = "yes";
