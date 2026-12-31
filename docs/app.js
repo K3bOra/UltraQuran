@@ -1302,7 +1302,7 @@ const TILES = [
   { t: "السيرة النبوية", m: "من المولد إلى الوفاة · 307 مادة", ic: "palm", go: "#/lib/5" },
   { t: "قصص الأنبياء", m: "كما وردت في القرآن · 252 مادة", ic: "ship", go: "#/lib/6" },
   { t: "العقيدة والفقه", m: "التوحيد والفقه · 611 مادة", ic: "dome", go: "#/lib/7" },
-  { t: "الأذكار والرقية", m: "حصن المسلم والمسبحة · 722 مادة", ic: "beads", go: "#/lib/8" },
+  { t: "الأذكار والمسبحة", m: "حصن المسلم والمسبحة · 722 مادة", ic: "beads", go: "#/lib/8" },
   { t: "الرقية الشرعية", m: "مسموعة ومرئية · 177 مادة", ic: "shield", go: "#/lib/25" },
   { t: "أسماء الله الحسنى", m: "الأسماء الـ 99 ومعانيها", ic: "star", go: "#/lib/7/7" },
   { t: "أحكام التجويد", m: "د. أيمن سويد والمتون · 518 مادة", ic: "wave", go: "#/lib/23" },
@@ -1312,8 +1312,8 @@ const TILES = [
   { t: "ميراث الأنبياء", m: "دروس وصوتيات وفتاوى", ic: "books", go: "#/lib/11/7" },
   { t: "عالم الأطفال", m: "25 مسلسل كارتون · 873 حلقة", ic: "kid", go: "#/lib/12" },
   { t: "التقويم الإسلامي", m: "التاريخ الهجري والمواسم · 52 مادة", ic: "moon", go: "#/lib/13" },
-  { t: "الصلاة والوضوء", m: "نتعلّم خطوة خطوة بالصور", ic: "p-noon", go: "#/lib/27" },
-  { t: "الحج والعمرة", m: "دليل المناسك المصوّر", ic: "dome", go: "#/lib/28" },
+  { t: "الصلاة والوضوء", m: "نتعلّم خطوة خطوة بالصور", ic: "prayer-rug-v125", go: "#/lib/27" },
+  { t: "الحج والعمرة", m: "دليل المناسك المصوّر", ic: "kaaba-v125", go: "#/lib/28" },
   { t: "مكتبة الحديث", m: "البخاري ومسلم والأربعون · 14982 نصاً", ic: "quote", go: "#/lib/34" },
   { t: "حاسبة الزكاة", m: "احسب زكاة المال والذهب والأسهم بدقة", ic: "heart", go: "#/zakat" },
   { t: "الزكاة والصدقة", m: "شرح مبسّط وفتاوى من مصادرها", ic: "heart", go: "#/lib/33" },
@@ -1446,7 +1446,50 @@ async function home() {
     cont.push(card({ k: "fav", href: "#/saved/favorites", btn: "chev", cap: "المفضلة", t: `${n2a(S.fav.length)} ${S.fav.length === 1 ? "مادة" : "مواد"}`,
       s: S.fav[0].t, art: S.fav[0].img ? `<img src="${esc(S.fav[0].img)}" alt="">` : icSm("heart", 22) }));
   }
-  const tile = (x) => { const bg = (x.p && portrait(x.p)) || lpImg(x.lp); return `<a class="tile ${bg ? "has-p" : ""} ${x.cls || ""}" href="${x.go}">${x.cls === "dawla" ? DAWLA_ART : ""}${bg ? `<span class="tile-bg" style="background-image:url('${bg}')"></span>` : ""}<span class="ic">${ic(x.ic)}</span><b>${esc(x.t)}</b><small>${esc(x.m)}</small></a>`; };
+  // Use the established local Hijri calendar; feature Ramadan only during the month or its final 30-day countdown.
+  const homeRamadan = ramadanState();
+  const ramadanSpotlight = !!homeRamadan && (homeRamadan.mode === "in" ||
+    (homeRamadan.mode === "wait" && homeRamadan.days >= 0 && homeRamadan.days < 30));
+  const tile = (x) => {
+    const fallbackArt = {
+      "#/mushaf": "img/royal-quran.webp", "#/radio": "img/royal-radio.webp",
+      "#/lib/29": "img/royal-radio.webp", "#/lib/8": "img/royal-beads.webp"
+    };
+    const bg = (x.p && portrait(x.p)) || lpImg(x.lp) || fallbackArt[x.go];
+    const isRamadan = x.go === "#/lib/26";
+    const spotlight = isRamadan && ramadanSpotlight;
+    const parts = String(x.m || "").split(" · ");
+    let subText = x.m || "", badgeText = "";
+    if (parts.length > 1) {
+      const last = parts[parts.length - 1].trim();
+      if (/\d/.test(last) && last.length <= 18) {
+        badgeText = last;
+        subText = parts.slice(0, -1).join(" · ").trim();
+      }
+    }
+    // Retain all original counts while promoting useful information into readable capsules.
+    const badgeInfo = {
+      "#/mushaf": ["604 صفحة", "بروايتي حفص وورش"],
+      "#/radio": ["177 إذاعة", "بث مباشر"],
+      "#/quiz": ["120 سؤالًا", "اختبر معلوماتك واعرف النتيجة"],
+      "#/quran/m": ["19 مبتهلًا", "الابتهالات والتواشيح"],
+      "#/lib/7/7": ["99 اسمًا", "شرح المعاني والاستماع"],
+      "#/lib/27": ["بالصور", "تعلّم خطوة بخطوة"],
+      "#/lib/28": ["مصوّر", "دليل المناسك"]
+    };
+    if (!badgeText && badgeInfo[x.go]) [badgeText, subText] = badgeInfo[x.go];
+    if (spotlight) {
+      badgeText = homeRamadan.mode === "in" ? (homeRamadan.sub || "رمضان كريم")
+        : homeRamadan.days < 1 ? "قريبًا" : `باقي ${Math.ceil(homeRamadan.ms / 864e5)} يومًا`;
+    }
+    const toneClass =
+      x.go === "#/lib/25" ? "rt-emerald" :
+      x.go === "#/lib/13" ? "rt-indigo" :
+      x.go === "#/lib/7/7" ? "rt-rose" :
+      x.go === "#/lib/27" ? "rt-teal" : "rt-amber";
+    // Isolate home category tiles from the legacy .tile cascade (other screens keep their old class).
+    return `<a class="uq-royal-tile ${toneClass}${spotlight ? " uq-tile-hero" : ""}${bg ? " uq-tile-photo" : ""}${x.p && bg ? " uq-tile-portrait" : ""}${x.cls === "dawla" ? " uq-tile-dawla" : ""}" href="${x.go}">${x.cls === "dawla" ? DAWLA_ART : ""}${bg ? `<span class="uq-tile-art" aria-hidden="true" style="background-image:url('${esc(bg)}')"></span>` : ""}<span class="uq-tile-top"><span class="uq-tile-icon">${ic(x.ic)}</span>${badgeText ? `<span class="uq-tile-badge">${esc(badgeText)}</span>` : ""}</span><span class="uq-tile-copy"><b>${esc(x.t)}</b><small>${esc(subText)}</small></span></a>`;
+  };
   const faces = RECITERS.filter((r) => r[5] && (r[2] === "q" || r[2] === "k")).slice(0, 24).map((r) => r[0]);
   const zm = zinaMode();
   if (zm) after(drawZina);
@@ -1498,10 +1541,11 @@ async function home() {
     const W_SET = new Set(["#/lib/26", "#/lib/8", "#/lib/25", "#/zakat", "#/lib/33", "#/lib/7/7", "#/lib/13", "#/lib/27", "#/lib/28", "#/lib/30"]);
     const qTiles = TILES.filter((x) => Q_SET.has(x.go));
     const wTiles = TILES.filter((x) => W_SET.has(x.go));
+    if (ramadanSpotlight) wTiles.sort((a, b) => Number(b.go === "#/lib/26") - Number(a.go === "#/lib/26"));
     const lTiles = TILES.filter((x) => !Q_SET.has(x.go) && !W_SET.has(x.go));
     return `
     <div class="sec-h uq-cat-h"><h2>القرآن والتلاوة</h2><span class="count">${n2a(qTiles.length + 1)}</span></div>
-    <div class="tiles">
+    <div class="tiles uq-tiles-v125">
       <a class="tile feature" href="#/quran">
         <span class="feature-wall" aria-hidden="true">${faces.map((id) => `<img src="${portrait(id)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`).join("")}</span>
         <span class="ic">${ic("book")}</span><b>القرآن الكريم</b><small>المصاحف المرتلة لـ ${n2a(RECITERS.filter((r) => r[2] === "q").length)} قارئاً بكل الروايات، وتسجيلات نادرة لأعلام التلاوة</small>
@@ -1509,9 +1553,9 @@ async function home() {
       ${qTiles.map(tile).join("")}
     </div>
     <div class="sec-h uq-cat-h"><h2>يوم المسلم والعبادات</h2><span class="count">${n2a(wTiles.length)}</span></div>
-    <div class="tiles">${wTiles.map(tile).join("")}</div>
+    <div class="tiles uq-tiles-v125">${wTiles.map(tile).join("")}</div>
     <div class="sec-h uq-cat-h"><h2>المكتبة والتراث الإسلامي</h2><span class="count">${n2a(lTiles.length)}</span></div>
-    <div class="tiles">${lTiles.map(tile).join("")}</div>`;
+    <div class="tiles uq-tiles-v125">${lTiles.map(tile).join("")}</div>`;
   })()}<div class="home-foot">${visitsHTML()}</div></div>`;
 }
 
@@ -7005,7 +7049,7 @@ function health105(){
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V124.2</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V125</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},
