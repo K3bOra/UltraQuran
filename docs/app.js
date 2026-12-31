@@ -1450,45 +1450,71 @@ async function home() {
   const homeRamadan = ramadanState();
   const ramadanSpotlight = !!homeRamadan && (homeRamadan.mode === "in" ||
     (homeRamadan.mode === "wait" && homeRamadan.days >= 0 && homeRamadan.days < 30));
+  // V126: every home category receives a photographic cover and a data-backed count.
+  // Snapshot counts reflect the bundled library and the YouTube index at release.
+  // No extra requests at startup: all covers are local, and lazy-loaded by the browser.
+  const coverArt = {
+    "#/tv": "dawla", "#/lib/26": "ramadan", "#/hifz": "hifz",
+    "#/watch": "watch", "#/lib/17": "drama", "#/lib/9": "visual",
+    "#/lib/2": "tafsir", "#/lib/3": "hadith", "#/lib/4": "sunnah",
+    "#/lib/5": "seerah", "#/lib/6": "prophets", "#/lib/7": "aqeedah",
+    "#/lib/25": "ruqya", "#/lib/7/7": "asma", "#/lib/23": "tajweed",
+    "#/lib/11": "library", "#/lib/11/7": "mirath", "#/lib/12": "kids",
+    "#/lib/13": "calendar", "#/lib/27": "prayer", "#/lib/28": "hajj",
+    "#/lib/34": "hadith-library", "#/zakat": "zakat", "#/lib/33": "charity",
+    "#/lib/30": "tools", "#/quiz": "quiz", "#/search?in=quran": "search"
+  };
+  const originalArt = {
+    "#/mushaf": "img/royal-quran.webp",
+    "#/radio": "img/royal-radio.webp", "#/lib/8": "img/royal-beads.webp"
+  };
+  const categoryInfo = {
+    "#/tv": ["39 حلقة", "الموسمان كاملين بالصوت والصورة"],
+    "#/lib/1": ["3182 مادة", "خواطر التفسير صوتاً وصورة"],
+    "#/mushaf": ["604 صفحة", "بروايتي حفص وورش"],
+    "#/lib/26": ["8 أقسام", "ختمتي والإمساكية والتراويح والفتاوى"],
+    "#/hifz": ["13 قارئًا", "استماع وترديد آية بآية"],
+    "#/lib/29": ["2728 تسجيلاً", "24 برنامجاً من التراث"],
+    "#/r/950": ["1678 مادة", "خطب ودروس"],
+    "#/quran/m": ["19 مبتهلًا", "الابتهالات والتواشيح"],
+    "#/lib/15": ["1973 مادة", "العلم والإيمان"],
+    "#/watch": ["78026 فيديو", "تلاوات وخواطر وابتهالات نادرة"],
+    "#/lib/17": ["3451 حلقة", "101 مسلسل"],
+    "#/lib/9": ["8100+ فيديو", "25 داعية وعالِم"],
+    "#/lib/18": ["948 فيديو", "المديح النبوي والإنشاد"],
+    "#/lib/2": ["1520 مادة", "الطبري وابن كثير"],
+    "#/lib/3": ["924 مادة", "شروح وكتب"],
+    "#/lib/4": ["323 مادة", "الشمائل والسنن"],
+    "#/lib/5": ["307 مادة", "من المولد إلى الوفاة"],
+    "#/lib/6": ["252 مادة", "كما وردت في القرآن"],
+    "#/lib/7": ["611 مادة", "التوحيد والفقه"],
+    "#/lib/8": ["722 مادة", "حصن المسلم والمسبحة"],
+    "#/lib/25": ["177 مادة", "مسموعة ومرئية"],
+    "#/lib/7/7": ["99 اسمًا", "شرح المعاني والاستماع"],
+    "#/lib/23": ["518 مادة", "د. أيمن سويد والمتون"],
+    "#/lib/24": ["583 مادة", "خطب ودروس وتفسير"],
+    "#/radio": ["177 إذاعة", "بث مباشر"],
+    "#/lib/11": ["8 أقسام", "زاد المعاد والمتون"],
+    "#/lib/11/7": ["5 أقسام", "دروس وصوتيات وفتاوى"],
+    "#/lib/12": ["873 حلقة", "25 مسلسل كارتون"],
+    "#/lib/13": ["52 مادة", "التاريخ الهجري والمواسم"],
+    "#/lib/27": ["20 خطوة", "نتعلّم بالصور"],
+    "#/lib/28": ["14 خطوة", "دليل المناسك المصوّر"],
+    "#/lib/34": ["14982 نصاً", "البخاري ومسلم والأربعون"],
+    "#/zakat": ["3 أنواع", "زكاة المال والذهب والأسهم"],
+    "#/lib/33": ["9 أقسام", "شرح مبسّط وفتاوى من مصادرها"],
+    "#/lib/30": ["5 أدوات", "المواقيت والبحث والتحفيظ والحديث"],
+    "#/quiz": ["120 سؤالًا", "اختبر معلوماتك واعرف النتيجة"],
+    "#/search?in=quran": [`${META.verses.reduce((sum,n)=>sum+Number(n),0)} آية`, "ابحث بكلمة من أي آية"]
+  };
   const tile = (x) => {
-    const fallbackArt = {
-      "#/mushaf": "img/royal-quran.webp", "#/radio": "img/royal-radio.webp",
-      "#/lib/29": "img/royal-radio.webp", "#/lib/8": "img/royal-beads.webp"
-    };
-    const bg = (x.p && portrait(x.p)) || lpImg(x.lp) || fallbackArt[x.go];
-    const isRamadan = x.go === "#/lib/26";
-    const spotlight = isRamadan && ramadanSpotlight;
-    const parts = String(x.m || "").split(" · ");
-    let subText = x.m || "", badgeText = "";
-    if (parts.length > 1) {
-      const last = parts[parts.length - 1].trim();
-      if (/\d/.test(last) && last.length <= 18) {
-        badgeText = last;
-        subText = parts.slice(0, -1).join(" · ").trim();
-      }
-    }
-    // Retain all original counts while promoting useful information into readable capsules.
-    const badgeInfo = {
-      "#/mushaf": ["604 صفحة", "بروايتي حفص وورش"],
-      "#/radio": ["177 إذاعة", "بث مباشر"],
-      "#/quiz": ["120 سؤالًا", "اختبر معلوماتك واعرف النتيجة"],
-      "#/quran/m": ["19 مبتهلًا", "الابتهالات والتواشيح"],
-      "#/lib/7/7": ["99 اسمًا", "شرح المعاني والاستماع"],
-      "#/lib/27": ["بالصور", "تعلّم خطوة بخطوة"],
-      "#/lib/28": ["مصوّر", "دليل المناسك"]
-    };
-    if (!badgeText && badgeInfo[x.go]) [badgeText, subText] = badgeInfo[x.go];
-    if (spotlight) {
-      badgeText = homeRamadan.mode === "in" ? (homeRamadan.sub || "رمضان كريم")
-        : homeRamadan.days < 1 ? "قريبًا" : `باقي ${Math.ceil(homeRamadan.ms / 864e5)} يومًا`;
-    }
-    const toneClass =
-      x.go === "#/lib/25" ? "rt-emerald" :
-      x.go === "#/lib/13" ? "rt-indigo" :
-      x.go === "#/lib/7/7" ? "rt-rose" :
-      x.go === "#/lib/27" ? "rt-teal" : "rt-amber";
-    // Isolate home category tiles from the legacy .tile cascade (other screens keep their old class).
-    return `<a class="uq-royal-tile ${toneClass}${spotlight ? " uq-tile-hero" : ""}${bg ? " uq-tile-photo" : ""}${x.p && bg ? " uq-tile-portrait" : ""}${x.cls === "dawla" ? " uq-tile-dawla" : ""}" href="${x.go}">${x.cls === "dawla" ? DAWLA_ART : ""}${bg ? `<span class="uq-tile-art" aria-hidden="true" style="background-image:url('${esc(bg)}')"></span>` : ""}<span class="uq-tile-top"><span class="uq-tile-icon">${ic(x.ic)}</span>${badgeText ? `<span class="uq-tile-badge">${esc(badgeText)}</span>` : ""}</span><span class="uq-tile-copy"><b>${esc(x.t)}</b><small>${esc(subText)}</small></span></a>`;
+    const custom = coverArt[x.go];
+    const bg = custom ? `img/uq126-${custom}.webp` :
+      (x.p ? portrait(x.p) || `img/p/${x.p}.webp` : null) || lpImg(x.lp) || originalArt[x.go];
+    const [badgeText, subText] = categoryInfo[x.go];
+    const spotlight = x.go === "#/lib/26" && ramadanSpotlight;
+    const realPortrait = !custom && (x.p || x.lp);
+    return `<a class="uq-royal-tile uq-tile-photo${spotlight ? " uq-tile-hero" : ""}${realPortrait ? " uq-tile-portrait" : ""}" href="${x.go}"><img class="uq-tile-art" src="${esc(bg)}" alt="" loading="lazy" decoding="async"><span class="uq-tile-top"><span class="uq-tile-badge">${esc(badgeText)}</span></span><span class="uq-tile-copy"><b>${esc(x.t)}</b><small>${esc(subText)}</small></span></a>`;
   };
   const faces = RECITERS.filter((r) => r[5] && (r[2] === "q" || r[2] === "k")).slice(0, 24).map((r) => r[0]);
   const zm = zinaMode();
@@ -1545,7 +1571,7 @@ async function home() {
     const lTiles = TILES.filter((x) => !Q_SET.has(x.go) && !W_SET.has(x.go));
     return `
     <div class="sec-h uq-cat-h"><h2>القرآن والتلاوة</h2><span class="count">${n2a(qTiles.length + 1)}</span></div>
-    <div class="tiles uq-tiles-v125">
+    <div class="tiles uq-tiles-v126">
       <a class="tile feature" href="#/quran">
         <span class="feature-wall" aria-hidden="true">${faces.map((id) => `<img src="${portrait(id)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`).join("")}</span>
         <span class="ic">${ic("book")}</span><b>القرآن الكريم</b><small>المصاحف المرتلة لـ ${n2a(RECITERS.filter((r) => r[2] === "q").length)} قارئاً بكل الروايات، وتسجيلات نادرة لأعلام التلاوة</small>
@@ -1553,9 +1579,9 @@ async function home() {
       ${qTiles.map(tile).join("")}
     </div>
     <div class="sec-h uq-cat-h"><h2>يوم المسلم والعبادات</h2><span class="count">${n2a(wTiles.length)}</span></div>
-    <div class="tiles uq-tiles-v125">${wTiles.map(tile).join("")}</div>
+    <div class="tiles uq-tiles-v126">${wTiles.map(tile).join("")}</div>
     <div class="sec-h uq-cat-h"><h2>المكتبة والتراث الإسلامي</h2><span class="count">${n2a(lTiles.length)}</span></div>
-    <div class="tiles uq-tiles-v125">${lTiles.map(tile).join("")}</div>`;
+    <div class="tiles uq-tiles-v126">${lTiles.map(tile).join("")}</div>`;
   })()}<div class="home-foot">${visitsHTML()}</div></div>`;
 }
 
@@ -7049,7 +7075,7 @@ function health105(){
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V125</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V126</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},

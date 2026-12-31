@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-build="125">
+<html lang="ar" dir="rtl" data-build="126">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7637,239 +7637,160 @@ html[data-theme="light"] .royal-hero .zina-t {
   html[data-theme] .home .uq-memorial-v120 .uq-dedication-blessing {font-size:15px;}
 }
 
-/* === V125 — Royal Polish | homepage category tiles only ===
-   Isolated from the shared .tile rules, leaving all gallery, player and reader cards intact. */
-html[data-theme] .home .uq-tiles-v125 {
-  --uq125-surface: #141310;
-  --uq125-top: #211d15;
-  --uq125-ink: #fff3dc;
-  --uq125-muted: #c7bfb0;
-  --uq125-metal: #e8cb8e;
-  --uq125-edge: #79633e;
-  --uq125-rim: #f5dca326;
-  --uq125-lens: #292319;
-  --uq125-lens-line: #7c643e;
-  --uq125-badge: #292219;
-  --uq125-badge-ink: #f2dca9;
-  --uq125-badge-edge: #75603c;
-  --uq125-photo-veil: linear-gradient(180deg,#14131010 0%,#14131042 32%,#141310dc 52%,#141310 81%);
-  --uq125-shadow: 0 6px 18px #0005;
-  --uq125-strong-shadow: 0 9px 23px #0007;
-  --uq125-glint: #d9ab5c1a;
-  --uq125-emerald: #b4ddc4;
-  --uq125-indigo: #c3cfed;
-  --uq125-rose: #e6beb1;
-  --uq125-teal: #b4dddf;
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 11px;
-  grid-auto-rows: auto;
-}
-html[data-theme="emerald"] .home .uq-tiles-v125 {
-  --uq125-surface: #0e211a;
-  --uq125-top: #1a3428;
-  --uq125-ink: #fff2da;
-  --uq125-muted: #c0d2c5;
-  --uq125-metal: #e9cc8e;
-  --uq125-edge: #6e7451;
-  --uq125-rim: #efcf822a;
-  --uq125-lens: #25372a;
-  --uq125-lens-line: #7d815b;
-  --uq125-badge: #22352a;
-  --uq125-badge-ink: #f1dbad;
-  --uq125-badge-edge: #727c56;
-  --uq125-photo-veil: linear-gradient(180deg,#0e211a10 0%,#0e211a38 32%,#0e211add 52%,#0e211a 81%);
-  --uq125-glint: #e4bc7820;
-}
-html[data-theme="light"] .home .uq-tiles-v125 {
-  --uq125-surface: #fffaf1;
-  --uq125-top: #f7edd8;
-  --uq125-ink: #292219;
-  --uq125-muted: #665640;
-  --uq125-metal: #79531b;
-  --uq125-edge: #c8ad7a;
-  --uq125-rim: #ffffffd9;
-  --uq125-lens: #f3e6ca;
-  --uq125-lens-line: #b99a63;
-  --uq125-badge: #f5e9d3;
-  --uq125-badge-ink: #704b16;
-  --uq125-badge-edge: #c4a874;
-  --uq125-photo-veil: linear-gradient(180deg,#fffaf100 0%,#fffaf13b 32%,#fffaf1e3 52%,#fffaf1 81%);
-  --uq125-shadow: 0 6px 17px #5c411515;
-  --uq125-strong-shadow: 0 9px 22px #5c411526;
-  --uq125-glint: #d1ab6330;
-  --uq125-emerald: #27634a;
-  --uq125-indigo: #405c8f;
-  --uq125-rose: #944b3f;
-  --uq125-teal: #285f68;
-}
-html[data-theme] .home .uq-tiles-v125 > a.uq-royal-tile {
-  --uq125-icon-ink: var(--uq125-metal);
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  min-width: 0;
-  min-height: 144px;
-  padding: 12px 12px 13px;
-  border-radius: 21px;
-  border: 1px solid var(--uq125-edge);
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 12px;
-  text-align: start;
-  text-decoration: none;
-  color: var(--uq125-ink);
-  background: radial-gradient(150px 100px at 92% 2%,var(--uq125-glint),transparent 84%), linear-gradient(150deg,var(--uq125-top),var(--uq125-surface) 75%);
-  box-shadow: inset 0 1px 0 var(--uq125-rim),var(--uq125-shadow);
-  transition: transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s ease,border-color .18s ease;
-  -webkit-tap-highlight-color: transparent;
-}
-html[data-theme] .home .uq-tiles-v125 > a.rt-emerald {--uq125-icon-ink:var(--uq125-emerald);}
-html[data-theme] .home .uq-tiles-v125 > a.rt-indigo {--uq125-icon-ink:var(--uq125-indigo);}
-html[data-theme] .home .uq-tiles-v125 > a.rt-rose {--uq125-icon-ink:var(--uq125-rose);}
-html[data-theme] .home .uq-tiles-v125 > a.rt-teal {--uq125-icon-ink:var(--uq125-teal);}
-html[data-theme] .home .uq-tiles-v125 > a.uq-tile-photo {
-  min-height: 160px;
-  background: var(--uq125-surface);
-}
-html[data-theme] .home .uq-tiles-v125 .uq-tile-art {
-  position:absolute;
-  inset:0;
-  z-index:-2;
-  background-size:cover;
-  background-repeat:no-repeat;
-  background-position:center 32%;
-  pointer-events:none;
-}
-html[data-theme] .home .uq-tiles-v125 .uq-tile-portrait .uq-tile-art {background-position:center 19%;}
-html[data-theme] .home .uq-tiles-v125 > a.uq-tile-photo::after {
-  content:"";
-  position:absolute;
-  inset:0;
-  z-index:-1;
-  background:var(--uq125-photo-veil);
-  pointer-events:none;
-}
-html[data-theme] .home .uq-tiles-v125 .uq-tile-dawla .dawla-art {
-  z-index:-1;
-  color:var(--uq125-metal);
-  opacity:.14;
-  width:66%;
-  pointer-events:none;
-}
-html[data-theme] .home .uq-tiles-v125 .uq-tile-top {
-  display:flex;
-  align-items:flex-start;
-  justify-content:space-between;
-  gap:7px;
-  min-width:0;
-}
-html[data-theme] .home .uq-tiles-v125 .uq-tile-icon {
-  width:42px;
-  height:42px;
-  flex:0 0 42px;
+/* === V126 — Royal Cinematic | homepage category covers only ===
+   Full-bleed photographic cards: no changes to reciter posters, navigation, player or reader. */
+html[data-theme] .home .uq-tiles-v126 {
+  --uq126-surface:#10100f;
+  --uq126-ink:#fff5df;
+  --uq126-muted:#e0d3ba;
+  --uq126-metal:#e4c98b;
+  --uq126-edge:#947b4d;
+  --uq126-rim:#ffebad50;
+  --uq126-badge:#211d16f5;
+  --uq126-badge-ink:#f8e0aa;
+  --uq126-badge-edge:#aa8d59;
+  --uq126-veil:linear-gradient(180deg,#10100f00 38%,#10100f35 64%,#10100f90 100%);
+  --uq126-copy:linear-gradient(180deg,#10100f00 0%,#10100fd8 23%,#10100ffb 54%,#10100f 100%);
+  --uq126-shadow:0 5px 14px #0006;
   display:grid;
-  place-items:center;
-  border-radius:13px;
-  color:var(--uq125-icon-ink);
-  background:var(--uq125-lens);
-  border:1px solid var(--uq125-lens-line);
-  box-shadow:inset 0 1px 0 var(--uq125-rim);
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-auto-rows:auto;
+  gap:12px;
 }
-html[data-theme] .home .uq-tiles-v125 .uq-tile-icon .icon {
-  width:23px;
-  height:23px;
-  color:inherit;
-  stroke:currentColor;
+html[data-theme="emerald"] .home .uq-tiles-v126 {
+  --uq126-surface:#0d251b;
+  --uq126-ink:#fff5dd;
+  --uq126-muted:#d2e2d7;
+  --uq126-metal:#e7ce95;
+  --uq126-edge:#848464;
+  --uq126-rim:#f5dda242;
+  --uq126-badge:#142b20f5;
+  --uq126-badge-ink:#f6e2aa;
+  --uq126-badge-edge:#a1a176;
+  --uq126-veil:linear-gradient(180deg,#0d251b00 38%,#0d251b35 64%,#0d251b90 100%);
+  --uq126-copy:linear-gradient(180deg,#0d251b00 0%,#0d251bd8 23%,#0d251bfb 54%,#0d251b 100%);
 }
-html[data-theme] .home .uq-tiles-v125 .uq-tile-badge {
-  display:block;
-  max-width:100%;
-  min-width:0;
-  flex:0 1 auto;
-  text-align:center;
-  white-space:normal;
-  overflow-wrap:normal;
-  font-size:11.5px;
-  font-weight:700;
-  line-height:1.38;
-  font-variant-numeric:tabular-nums;
-  color:var(--uq125-badge-ink);
-  background:var(--uq125-badge);
-  border:1px solid var(--uq125-badge-edge);
-  border-radius:10px;
-  padding:4px 7px;
+html[data-theme="light"] .home .uq-tiles-v126 {
+  --uq126-surface:#fff9eb;
+  --uq126-ink:#2c2115;
+  --uq126-muted:#51412b;
+  --uq126-metal:#906a2a;
+  --uq126-edge:#b99b63;
+  --uq126-rim:#fffdf1cc;
+  --uq126-badge:#fff6e5f5;
+  --uq126-badge-ink:#674813;
+  --uq126-badge-edge:#b49861;
+  --uq126-veil:linear-gradient(180deg,#fff9eb00 38%,#fff9eb20 72%,#fff9eb90 100%);
+  --uq126-copy:linear-gradient(180deg,#fff9eb00 0%,#fff9ebe8 23%,#fff9ebfd 54%,#fff9eb 100%);
+  --uq126-shadow:0 5px 16px #61451c20;
 }
-html[data-theme] .home .uq-tiles-v125 .uq-tile-copy {
+html[data-theme] .home .uq-tiles-v126>a.uq-royal-tile {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
   display:flex;
   flex-direction:column;
-  gap:5px;
+  justify-content:space-between;
+  align-items:stretch;
   min-width:0;
+  min-height:183px;
+  aspect-ratio:0.91;
+  gap:20px;
+  padding:11px 12px 13px;
+  border:1px solid var(--uq126-edge);
+  border-radius:20px;
+  background:var(--uq126-surface);
+  box-shadow:var(--uq126-shadow);
+  color:var(--uq126-ink);
+  text-decoration:none;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform .2s cubic-bezier(.2,.8,.2,1),border-color .2s ease,box-shadow .2s ease;
 }
-html[data-theme] .home .uq-tiles-v125 .uq-tile-copy b {
+html[data-theme] .home .uq-tiles-v126>a.uq-royal-tile::before {
+  content:"";position:absolute;inset:0;
+  z-index:3;pointer-events:none;border-radius:inherit;
+  box-shadow:inset 0 1px 0 var(--uq126-rim);
+}
+html[data-theme] .home .uq-tiles-v126>a.uq-royal-tile::after {
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:var(--uq126-veil);
+}
+html[data-theme] .home .uq-tiles-v126 .uq-tile-art {
   display:block;
-  margin:0;
-  color:var(--uq125-ink);
-  font-size:16px;
-  font-weight:800;
-  line-height:1.45;
+  position:absolute;
+  width:100%;height:100%;
+  inset:0;
+  object-fit:cover;
+  object-position:center 23%;
+  border-radius:inherit;
+  z-index:-2;
+  pointer-events:none;
+  color:transparent;
+  filter:none;
+}
+html[data-theme] .home .uq-tiles-v126 .uq-tile-portrait .uq-tile-art {object-position:center 15%;}
+html[data-theme] .home .uq-tiles-v126 .uq-tile-top {
+  display:flex;justify-content:flex-end;align-items:flex-start;
+  min-width:0;position:relative;z-index:2;
+}
+html[data-theme] .home .uq-tiles-v126 .uq-tile-badge {
+  display:inline-flex;align-items:center;justify-content:center;
+  max-width:100%;padding:4px 9px;
+  background:var(--uq126-badge);color:var(--uq126-badge-ink);
+  border:1px solid var(--uq126-badge-edge);border-radius:999px;
+  box-shadow:0 2px 8px #0003;
+  font-size:12px;font-weight:750;line-height:1.35;white-space:nowrap;
+  font-variant-numeric:tabular-nums;
+}
+html[data-theme] .home .uq-tiles-v126 .uq-tile-copy {
+  position:relative;isolation:isolate;z-index:1;
+  display:flex;flex-direction:column;gap:3px;
+  min-width:0;text-align:start;
+}
+html[data-theme] .home .uq-tiles-v126 .uq-tile-copy::before {
+  content:"";position:absolute;inset:-30px -13px -14px;
+  z-index:-1;pointer-events:none;
+  background:var(--uq126-copy);
+}
+html[data-theme] .home .uq-tiles-v126 .uq-tile-copy b {
+  color:var(--uq126-ink);font-size:16px;line-height:1.4;font-weight:750;
   overflow-wrap:break-word;
 }
-html[data-theme] .home .uq-tiles-v125 .uq-tile-copy small {
-  display:block;
-  margin:0;
-  color:var(--uq125-muted);
-  font-size:13px;
-  line-height:1.55;
-  opacity:1;
+html[data-theme] .home .uq-tiles-v126 .uq-tile-copy small {
+  color:var(--uq126-muted);font-size:12.5px;line-height:1.48;font-weight:500;
   overflow-wrap:break-word;
 }
-html[data-theme] .home .uq-tiles-v125 > a.uq-tile-hero {
-  grid-column:1/-1;
-  min-height:116px;
-  padding:15px 16px;
-  flex-direction:row-reverse;
-  align-items:center;
-  gap:14px;
-  border-color:var(--uq125-metal);
-  background:radial-gradient(250px 140px at 9% 15%,var(--uq125-glint),transparent 88%),linear-gradient(140deg,var(--uq125-top),var(--uq125-surface));
+html[data-theme] .home .uq-tiles-v126>a.uq-tile-hero {grid-column:1/-1;aspect-ratio:auto;min-height:190px;}
+html[data-theme] .home .uq-tiles-v126 .uq-tile-hero .uq-tile-art {object-position:center 45%;}
+html[data-theme] .home .uq-tiles-v126 .uq-tile-hero .uq-tile-copy b {font-size:21px;}
+@media(hover:hover) and (pointer:fine) {
+  html[data-theme] .home .uq-tiles-v126>a.uq-royal-tile:hover {transform:translateY(-2px);border-color:var(--uq126-metal);box-shadow:0 8px 24px #0004;}
 }
-html[data-theme] .home .uq-tiles-v125 .uq-tile-hero .uq-tile-top {flex:0 0 auto;max-width:42%;align-items:center;flex-direction:column;gap:6px;}
-html[data-theme] .home .uq-tiles-v125 .uq-tile-hero .uq-tile-icon {width:52px;height:52px;flex:0 0 52px;border-radius:16px;}
-html[data-theme] .home .uq-tiles-v125 .uq-tile-hero .uq-tile-icon .icon {width:29px;height:29px;}
-html[data-theme] .home .uq-tiles-v125 .uq-tile-hero .uq-tile-copy {flex:1;}
-html[data-theme] .home .uq-tiles-v125 .uq-tile-hero .uq-tile-copy b {font-size:21px;}
-@media (hover:hover) and (pointer:fine) {
-  html[data-theme] .home .uq-tiles-v125 > a.uq-royal-tile:hover {transform:translateY(-2px);border-color:var(--uq125-metal);box-shadow:inset 0 1px 0 var(--uq125-rim),var(--uq125-strong-shadow);}
-}
-html[data-theme] .home .uq-tiles-v125 > a.uq-royal-tile:active {transform:scale(.98);border-color:var(--uq125-metal);}
-html[data-theme] .home .uq-tiles-v125 > a.uq-royal-tile:focus-visible {outline:2px solid var(--uq125-metal);outline-offset:3px;}
+html[data-theme] .home .uq-tiles-v126>a.uq-royal-tile:active {transform:scale(.98);border-color:var(--uq126-metal);}
+html[data-theme] .home .uq-tiles-v126>a.uq-royal-tile:focus-visible {outline:2px solid var(--uq126-metal);outline-offset:3px;}
 @media(max-width:360px) {
-  html[data-theme] .home .uq-tiles-v125 {gap:8px;}
-  html[data-theme] .home .uq-tiles-v125 > a.uq-royal-tile {padding:10px;gap:12px;border-radius:18px;}
-  html[data-theme] .home .uq-tiles-v125 .uq-tile-icon {width:36px;height:36px;flex-basis:36px;border-radius:11px;}
-  html[data-theme] .home .uq-tiles-v125 .uq-tile-icon .icon {width:21px;height:21px;}
-  html[data-theme] .home .uq-tiles-v125 .uq-tile-badge {padding:3px 5px;font-size:11px;}
-  html[data-theme] .home .uq-tiles-v125 .uq-tile-copy b {font-size:15px;}
-  html[data-theme] .home .uq-tiles-v125 .uq-tile-copy small {font-size:12.5px;}
-  html[data-theme] .home .uq-tiles-v125 .uq-tile-hero .uq-tile-copy b {font-size:20px;}
+  html[data-theme] .home .uq-tiles-v126 {gap:9px;}
+  html[data-theme] .home .uq-tiles-v126>a.uq-royal-tile {padding:9px 10px 11px;border-radius:17px;min-height:174px;gap:16px;}
+  html[data-theme] .home .uq-tiles-v126 .uq-tile-copy::before {inset:-28px -11px -12px;}
+  html[data-theme] .home .uq-tiles-v126 .uq-tile-badge {padding:4px 7px;font-size:11.5px;}
+  html[data-theme] .home .uq-tiles-v126 .uq-tile-copy b {font-size:15px;}
+  html[data-theme] .home .uq-tiles-v126 .uq-tile-copy small {font-size:12px;}
 }
 @media(min-width:640px) {
-  html[data-theme] .home .uq-tiles-v125 {grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+  html[data-theme] .home .uq-tiles-v126 {grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;}
+  html[data-theme] .home .uq-tiles-v126 .uq-tile-copy b {font-size:18px;}
+  html[data-theme] .home .uq-tiles-v126 .uq-tile-copy small {font-size:14px;}
 }
-@media(min-width:1280px) {
-  html[data-theme] .home .uq-tiles-v125 {grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;}
-}
-body.uq-senior .home .uq-tiles-v125 .uq-tile-copy b {font-size:19px;}
-body.uq-senior .home .uq-tiles-v125 .uq-tile-copy small {font-size:15px;}
-body.uq-senior .home .uq-tiles-v125 .uq-tile-badge {font-size:13px;}
+@media(min-width:1280px) {html[data-theme] .home .uq-tiles-v126 {grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;}}
+body.uq-senior .home .uq-tiles-v126>a.uq-royal-tile {min-height:210px;transition:none;}
+body.uq-senior .home .uq-tiles-v126 .uq-tile-copy b {font-size:19px;}
+body.uq-senior .home .uq-tiles-v126 .uq-tile-copy small {font-size:15px;}
+body.uq-senior .home .uq-tiles-v126 .uq-tile-badge {font-size:13px;}
 @media(prefers-reduced-motion:reduce) {
-  html[data-theme] .home .uq-tiles-v125 > a.uq-royal-tile {transition:none;transform:none;}
-  html[data-theme] .home .uq-tiles-v125 > a.uq-royal-tile:is(:hover,:active) {transform:none;}
+  html[data-theme] .home .uq-tiles-v126>a.uq-royal-tile {transition:none;transform:none;}
+  html[data-theme] .home .uq-tiles-v126>a.uq-royal-tile:is(:hover,:active) {transform:none;}
 }
-body.uq-senior .home .uq-tiles-v125 > a.uq-royal-tile {transition:none;}
-body.uq-senior .home .uq-tiles-v125 > a.uq-royal-tile:is(:hover,:active) {transform:none;}
+body.uq-senior .home .uq-tiles-v126>a.uq-royal-tile:is(:hover,:active) {transform:none;}
 
 </style>
 <!-- UQ-INLINE-STYLE:END -->
@@ -10132,45 +10053,71 @@ async function home() {
   const homeRamadan = ramadanState();
   const ramadanSpotlight = !!homeRamadan && (homeRamadan.mode === "in" ||
     (homeRamadan.mode === "wait" && homeRamadan.days >= 0 && homeRamadan.days < 30));
+  // V126: every home category receives a photographic cover and a data-backed count.
+  // Snapshot counts reflect the bundled library and the YouTube index at release.
+  // No extra requests at startup: all covers are local, and lazy-loaded by the browser.
+  const coverArt = {
+    "#/tv": "dawla", "#/lib/26": "ramadan", "#/hifz": "hifz",
+    "#/watch": "watch", "#/lib/17": "drama", "#/lib/9": "visual",
+    "#/lib/2": "tafsir", "#/lib/3": "hadith", "#/lib/4": "sunnah",
+    "#/lib/5": "seerah", "#/lib/6": "prophets", "#/lib/7": "aqeedah",
+    "#/lib/25": "ruqya", "#/lib/7/7": "asma", "#/lib/23": "tajweed",
+    "#/lib/11": "library", "#/lib/11/7": "mirath", "#/lib/12": "kids",
+    "#/lib/13": "calendar", "#/lib/27": "prayer", "#/lib/28": "hajj",
+    "#/lib/34": "hadith-library", "#/zakat": "zakat", "#/lib/33": "charity",
+    "#/lib/30": "tools", "#/quiz": "quiz", "#/search?in=quran": "search"
+  };
+  const originalArt = {
+    "#/mushaf": "img/royal-quran.webp",
+    "#/radio": "img/royal-radio.webp", "#/lib/8": "img/royal-beads.webp"
+  };
+  const categoryInfo = {
+    "#/tv": ["39 حلقة", "الموسمان كاملين بالصوت والصورة"],
+    "#/lib/1": ["3182 مادة", "خواطر التفسير صوتاً وصورة"],
+    "#/mushaf": ["604 صفحة", "بروايتي حفص وورش"],
+    "#/lib/26": ["8 أقسام", "ختمتي والإمساكية والتراويح والفتاوى"],
+    "#/hifz": ["13 قارئًا", "استماع وترديد آية بآية"],
+    "#/lib/29": ["2728 تسجيلاً", "24 برنامجاً من التراث"],
+    "#/r/950": ["1678 مادة", "خطب ودروس"],
+    "#/quran/m": ["19 مبتهلًا", "الابتهالات والتواشيح"],
+    "#/lib/15": ["1973 مادة", "العلم والإيمان"],
+    "#/watch": ["78026 فيديو", "تلاوات وخواطر وابتهالات نادرة"],
+    "#/lib/17": ["3451 حلقة", "101 مسلسل"],
+    "#/lib/9": ["8100+ فيديو", "25 داعية وعالِم"],
+    "#/lib/18": ["948 فيديو", "المديح النبوي والإنشاد"],
+    "#/lib/2": ["1520 مادة", "الطبري وابن كثير"],
+    "#/lib/3": ["924 مادة", "شروح وكتب"],
+    "#/lib/4": ["323 مادة", "الشمائل والسنن"],
+    "#/lib/5": ["307 مادة", "من المولد إلى الوفاة"],
+    "#/lib/6": ["252 مادة", "كما وردت في القرآن"],
+    "#/lib/7": ["611 مادة", "التوحيد والفقه"],
+    "#/lib/8": ["722 مادة", "حصن المسلم والمسبحة"],
+    "#/lib/25": ["177 مادة", "مسموعة ومرئية"],
+    "#/lib/7/7": ["99 اسمًا", "شرح المعاني والاستماع"],
+    "#/lib/23": ["518 مادة", "د. أيمن سويد والمتون"],
+    "#/lib/24": ["583 مادة", "خطب ودروس وتفسير"],
+    "#/radio": ["177 إذاعة", "بث مباشر"],
+    "#/lib/11": ["8 أقسام", "زاد المعاد والمتون"],
+    "#/lib/11/7": ["5 أقسام", "دروس وصوتيات وفتاوى"],
+    "#/lib/12": ["873 حلقة", "25 مسلسل كارتون"],
+    "#/lib/13": ["52 مادة", "التاريخ الهجري والمواسم"],
+    "#/lib/27": ["20 خطوة", "نتعلّم بالصور"],
+    "#/lib/28": ["14 خطوة", "دليل المناسك المصوّر"],
+    "#/lib/34": ["14982 نصاً", "البخاري ومسلم والأربعون"],
+    "#/zakat": ["3 أنواع", "زكاة المال والذهب والأسهم"],
+    "#/lib/33": ["9 أقسام", "شرح مبسّط وفتاوى من مصادرها"],
+    "#/lib/30": ["5 أدوات", "المواقيت والبحث والتحفيظ والحديث"],
+    "#/quiz": ["120 سؤالًا", "اختبر معلوماتك واعرف النتيجة"],
+    "#/search?in=quran": [`${META.verses.reduce((sum,n)=>sum+Number(n),0)} آية`, "ابحث بكلمة من أي آية"]
+  };
   const tile = (x) => {
-    const fallbackArt = {
-      "#/mushaf": "img/royal-quran.webp", "#/radio": "img/royal-radio.webp",
-      "#/lib/29": "img/royal-radio.webp", "#/lib/8": "img/royal-beads.webp"
-    };
-    const bg = (x.p && portrait(x.p)) || lpImg(x.lp) || fallbackArt[x.go];
-    const isRamadan = x.go === "#/lib/26";
-    const spotlight = isRamadan && ramadanSpotlight;
-    const parts = String(x.m || "").split(" · ");
-    let subText = x.m || "", badgeText = "";
-    if (parts.length > 1) {
-      const last = parts[parts.length - 1].trim();
-      if (/\d/.test(last) && last.length <= 18) {
-        badgeText = last;
-        subText = parts.slice(0, -1).join(" · ").trim();
-      }
-    }
-    // Retain all original counts while promoting useful information into readable capsules.
-    const badgeInfo = {
-      "#/mushaf": ["604 صفحة", "بروايتي حفص وورش"],
-      "#/radio": ["177 إذاعة", "بث مباشر"],
-      "#/quiz": ["120 سؤالًا", "اختبر معلوماتك واعرف النتيجة"],
-      "#/quran/m": ["19 مبتهلًا", "الابتهالات والتواشيح"],
-      "#/lib/7/7": ["99 اسمًا", "شرح المعاني والاستماع"],
-      "#/lib/27": ["بالصور", "تعلّم خطوة بخطوة"],
-      "#/lib/28": ["مصوّر", "دليل المناسك"]
-    };
-    if (!badgeText && badgeInfo[x.go]) [badgeText, subText] = badgeInfo[x.go];
-    if (spotlight) {
-      badgeText = homeRamadan.mode === "in" ? (homeRamadan.sub || "رمضان كريم")
-        : homeRamadan.days < 1 ? "قريبًا" : `باقي ${Math.ceil(homeRamadan.ms / 864e5)} يومًا`;
-    }
-    const toneClass =
-      x.go === "#/lib/25" ? "rt-emerald" :
-      x.go === "#/lib/13" ? "rt-indigo" :
-      x.go === "#/lib/7/7" ? "rt-rose" :
-      x.go === "#/lib/27" ? "rt-teal" : "rt-amber";
-    // Isolate home category tiles from the legacy .tile cascade (other screens keep their old class).
-    return `<a class="uq-royal-tile ${toneClass}${spotlight ? " uq-tile-hero" : ""}${bg ? " uq-tile-photo" : ""}${x.p && bg ? " uq-tile-portrait" : ""}${x.cls === "dawla" ? " uq-tile-dawla" : ""}" href="${x.go}">${x.cls === "dawla" ? DAWLA_ART : ""}${bg ? `<span class="uq-tile-art" aria-hidden="true" style="background-image:url('${esc(bg)}')"></span>` : ""}<span class="uq-tile-top"><span class="uq-tile-icon">${ic(x.ic)}</span>${badgeText ? `<span class="uq-tile-badge">${esc(badgeText)}</span>` : ""}</span><span class="uq-tile-copy"><b>${esc(x.t)}</b><small>${esc(subText)}</small></span></a>`;
+    const custom = coverArt[x.go];
+    const bg = custom ? `img/uq126-${custom}.webp` :
+      (x.p ? portrait(x.p) || `img/p/${x.p}.webp` : null) || lpImg(x.lp) || originalArt[x.go];
+    const [badgeText, subText] = categoryInfo[x.go];
+    const spotlight = x.go === "#/lib/26" && ramadanSpotlight;
+    const realPortrait = !custom && (x.p || x.lp);
+    return `<a class="uq-royal-tile uq-tile-photo${spotlight ? " uq-tile-hero" : ""}${realPortrait ? " uq-tile-portrait" : ""}" href="${x.go}"><img class="uq-tile-art" src="${esc(bg)}" alt="" loading="lazy" decoding="async"><span class="uq-tile-top"><span class="uq-tile-badge">${esc(badgeText)}</span></span><span class="uq-tile-copy"><b>${esc(x.t)}</b><small>${esc(subText)}</small></span></a>`;
   };
   const faces = RECITERS.filter((r) => r[5] && (r[2] === "q" || r[2] === "k")).slice(0, 24).map((r) => r[0]);
   const zm = zinaMode();
@@ -10227,7 +10174,7 @@ async function home() {
     const lTiles = TILES.filter((x) => !Q_SET.has(x.go) && !W_SET.has(x.go));
     return `
     <div class="sec-h uq-cat-h"><h2>القرآن والتلاوة</h2><span class="count">${n2a(qTiles.length + 1)}</span></div>
-    <div class="tiles uq-tiles-v125">
+    <div class="tiles uq-tiles-v126">
       <a class="tile feature" href="#/quran">
         <span class="feature-wall" aria-hidden="true">${faces.map((id) => `<img src="${portrait(id)}" alt="" loading="lazy" decoding="async" onerror="this.style.visibility='hidden'">`).join("")}</span>
         <span class="ic">${ic("book")}</span><b>القرآن الكريم</b><small>المصاحف المرتلة لـ ${n2a(RECITERS.filter((r) => r[2] === "q").length)} قارئاً بكل الروايات، وتسجيلات نادرة لأعلام التلاوة</small>
@@ -10235,9 +10182,9 @@ async function home() {
       ${qTiles.map(tile).join("")}
     </div>
     <div class="sec-h uq-cat-h"><h2>يوم المسلم والعبادات</h2><span class="count">${n2a(wTiles.length)}</span></div>
-    <div class="tiles uq-tiles-v125">${wTiles.map(tile).join("")}</div>
+    <div class="tiles uq-tiles-v126">${wTiles.map(tile).join("")}</div>
     <div class="sec-h uq-cat-h"><h2>المكتبة والتراث الإسلامي</h2><span class="count">${n2a(lTiles.length)}</span></div>
-    <div class="tiles uq-tiles-v125">${lTiles.map(tile).join("")}</div>`;
+    <div class="tiles uq-tiles-v126">${lTiles.map(tile).join("")}</div>`;
   })()}<div class="home-foot">${visitsHTML()}</div></div>`;
 }
 
@@ -15731,7 +15678,7 @@ function health105(){
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V125</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V126</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},
