@@ -7005,7 +7005,7 @@ function health105(){
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V119</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V123</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},
@@ -7176,4 +7176,153 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   // Updates take effect on the next launch, not during browsing/listening/downloading.
   navigator.serviceWorker.addEventListener("controllerchange",prepareOfflineWorker);
 }
+})();
+
+/* V123 — optional Premium Motion controller; only observes existing visual state.
+   No interception of events, no network, no storage, no timers, no frame loop. */
+(() => {
+  "use strict";
+  const nav = document.getElementById("tabs"), view = document.getElementById("view");
+  if (!nav || !view || nav.dataset.uqMotion === "yes" || !window.MutationObserver || !window.requestAnimationFrame) return;
+  nav.dataset.uqMotion = "yes";
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const mobile = window.matchMedia("(max-width: 1023px)");
+  const noMotion = () => motion.matches || document.body.classList.contains("uq-senior") || document.visibilityState === "hidden";
+  const supportsTranslate = !!window.CSS?.supports?.("translate", "0 1px");
+  const spring = "cubic-bezier(.19,1,.32,1)";
+  const indicator = document.createElement("span");
+  indicator.className = "uq-motion-indicator";
+  indicator.setAttribute("aria-hidden", "true");
+  indicator.hidden = true;
+  nav.appendChild(indicator);
+  const animations = new WeakMap();
+  function animate(element, frames, options) {
+    if (noMotion() || !element?.animate) return;
+    try {
+      animations.get(element)?.cancel();
+      const effect = element.animate(frames, options);
+      animations.set(element, effect);
+    } catch { /* Native static surface is the fallback. */ }
+  }
+  function visible(element) {
+    if (!element?.isConnected) return false;
+    const r = element.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+  }
+  let navFrame = 0, ready = false, current = null;
+  function hideIndicator() {
+    indicator.hidden = true;
+    delete nav.dataset.uqIndicator;
+    delete indicator.dataset.ready;
+    ready = false;
+    current = null;
+  }
+  function syncIndicator() {
+    navFrame = 0;
+    if (!mobile.matches || !visible(nav)) return hideIndicator();
+    const active = nav.querySelector('a[aria-current="page"]');
+    if (!active || !visible(active)) return hideIndicator();
+    const a = active.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    const x = a.left - n.left - nav.clientLeft + nav.scrollLeft, y = a.top - n.top - nav.clientTop + nav.scrollTop;
+    if (![x,y,a.width,a.height].every(Number.isFinite) || a.width < 1 || a.height < 1) return hideIndicator();
+    const next = [x,y,a.width,a.height].map(v=>Math.round(v * 100)/100);
+    if (current && next.every((v,i)=>Math.abs(v-current[i])<.15)) return;
+    current = next;
+    indicator.style.width = next[2]+"px";
+    indicator.style.height = next[3]+"px";
+    indicator.style.transform = 'translate3d('+next[0]+'px,'+next[1]+'px,0)';
+    indicator.hidden = false;
+    nav.dataset.uqIndicator = "on";
+    if (!ready) {
+      ready = true;
+      // The first layout is immediate; subsequent active states glide.
+      requestAnimationFrame(()=>{if(ready && !indicator.hidden) indicator.dataset.ready = "yes";});
+    }
+  }
+  function queueNav() {if (!navFrame) navFrame = requestAnimationFrame(syncIndicator);}
+  const navObserver = new MutationObserver(queueNav);
+  navObserver.observe(nav, {subtree:true,attributes:true,attributeFilter:["aria-current"]});
+  if (window.ResizeObserver) new ResizeObserver(queueNav).observe(nav);
+  window.addEventListener("resize", queueNav, {passive:true});
+  window.addEventListener("orientationchange", queueNav, {passive:true});
+  document.fonts?.ready?.then(queueNav,()=>{});
+
+  // Only bounded, initial viewport cards get an entrance. Mushaf, search, video,
+  // long queues and all scrolling/re-rendered list rows stay untouched.
+  const routeTargets = {
+    home: [".uq-dedication-card",".royal-hero",".home .ppanel",".royal-listen",".royal-quick"],
+    quran:[".sec-h",".gallery > a",".gallery > .person"],
+    r:[".royal-v117-hero",".uq-lg-bio-teaser",".royal-v114-tabs"],
+    prayer:[".pnext",".ppanel",".shero"],
+    saved:[".personal-tabs",".shero",".personal-section"],
+    radio:[".shero",".radio-grid > li"],
+    dedication:[".uq-dedication-page"],
+    tools:[".shero",".tile"]
+  };
+  const trackedNumbers = ".bead .cnt,#hcount,#pcount,#rmdC,#uq-dua-global-count";
+  const numbers = new Map();
+  const observeNumbers = new MutationObserver(records=>{
+    const changed = new Set();
+    for (const record of records) {
+      let node = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+      while (node && !numbers.has(node)) node = node.parentElement;
+      if (node) changed.add(node);
+    }
+    for (const el of changed) {
+      const before = numbers.get(el), after = el.textContent;
+      numbers.set(el, after);
+      if (before === after || !visible(el) || noMotion() || el.classList.contains("is-pop") || !/[\d٠-٩]/.test(after)) continue;
+      const timer = el.id === "hcount" || el.id === "pcount" || el.id === "rmdC";
+      const distance = timer ? 2 : 6;
+      animate(el, supportsTranslate ? [{opacity:.65,translate:"0 "+distance+"px"},{opacity:1,translate:"0 0"}] :
+        [{opacity:.7},{opacity:1}], {duration:timer?150:215,easing:spring});
+    }
+  });
+  function bindNumbers() {
+    observeNumbers.disconnect();
+    numbers.clear();
+    for (const el of Array.from(view.querySelectorAll(trackedNumbers)).slice(0,18)) {
+      numbers.set(el, el.textContent);
+      observeNumbers.observe(el,{childList:true,characterData:true,subtree:true});
+    }
+  }
+  let screenHash = null, viewFrame = 0;
+  function syncView() {
+    viewFrame = 0;
+    bindNumbers();
+    if (view.querySelector("#uq-startup") || !view.firstElementChild) return;
+    const hash = location.hash || "#/";
+    if (screenHash === hash) return;
+    screenHash = hash;
+    if (noMotion()) return;
+    const candidates = routeTargets[document.body.dataset.screen || "home"];
+    if (!candidates) return;
+    const elements = Array.from(view.querySelectorAll(candidates.join(","))).slice(0,12).filter(visible).slice(0,6);
+    let rank = 0;
+    for (const el of elements) {
+      // Skip nested cards/controls where their parent already gets an entrance.
+      if (elements.some(parent=>parent!==el && parent.contains(el))) continue;
+      animate(el,supportsTranslate?[{opacity:.82,translate:"0 7px"},{opacity:1,translate:"0 0"}]:[{opacity:.86},{opacity:1}],
+        {duration:260,delay:Math.min(rank++*27,81),easing:spring,fill:"backwards"});
+    }
+  }
+  function queueView() {if(!viewFrame)viewFrame=requestAnimationFrame(syncView);}
+  new MutationObserver(queueView).observe(view,{childList:true});
+  // Route rendering and the existing prayer timers perform all actual DOM updates.
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="hidden"){queueNav();queueView();}});
+  // Small chrome-only polish when the user switches theme; no storage/theme writes.
+  let theme = document.documentElement.dataset.theme;
+  new MutationObserver(()=>{
+    const next = document.documentElement.dataset.theme;
+    if (next === theme) return;
+    theme = next;
+    if (noMotion()) return;
+    for (const id of ["top","tabs","mini"]) {
+      const el = document.getElementById(id);
+      if (visible(el)) animate(el,[{opacity:.92},{opacity:1}],{duration:180,easing:spring});
+    }
+  }).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  view.dataset.uqMotion = "yes";
+  queueNav();
+  queueView();
 })();

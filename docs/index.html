@@ -7176,6 +7176,177 @@ html[data-theme] .uq-dedication-card.uq-memorial-v120::after,
   background:none!important;
 }
 
+/* V123 — Premium Motion & Glass. Presentation only; no playback, data or navigation changes.
+   Opaque fallbacks keep installed iOS/WebView apps stable. Every color is theme-specific. */
+html[data-theme] {
+  --uq-motion-fast: 150ms;
+  --uq-motion-standard: 260ms;
+  --uq-motion-out: cubic-bezier(.19,1,.32,1);
+  --uq-motion-spring: cubic-bezier(.22,.82,.27,1);
+  --uq-motion-dock: linear-gradient(154deg,rgba(30,26,22,.93),rgba(13,12,11,.96) 49%,rgba(9,9,9,.97));
+  --uq-motion-solid: linear-gradient(155deg,#1c1915 0%,#100f0d 56%,#090909 100%);
+  --uq-motion-rim: #c3a16a65;
+  --uq-motion-hair: #f1d5a525;
+  --uq-motion-reflect: #fff0c841;
+  --uq-motion-shadow: 0 9px 28px #0007;
+  --uq-motion-pill: radial-gradient(ellipse at 50% 0%,#b9975d45,transparent 78%),linear-gradient(145deg,#393027,#211d17 70%);
+  --uq-motion-pill-line: #d3b47b96;
+  --uq-motion-active: #f4daab;
+  --uq-motion-card-light: #d8b77c62;
+  --uq-motion-player: radial-gradient(ellipse at 50% 3%,#af8b5638,transparent 46%),linear-gradient(160deg,#1d1915,#100e0c 65%,#0b0a09);
+}
+html[data-theme="emerald"] {
+  --uq-motion-dock: linear-gradient(154deg,rgba(35,71,58,.94),rgba(16,43,35,.96) 49%,rgba(7,28,23,.97));
+  --uq-motion-solid: linear-gradient(155deg,#254638 0%,#153128 56%,#0d231c 100%);
+  --uq-motion-rim: #b7a47765;
+  --uq-motion-hair: #dbcda637;
+  --uq-motion-reflect: #e9e4c343;
+  --uq-motion-shadow: 0 9px 28px #04171070;
+  --uq-motion-pill: radial-gradient(ellipse at 50% 0%,#dfc17e35,transparent 78%),linear-gradient(145deg,#385744,#203c2f 70%);
+  --uq-motion-pill-line: #c8b18399;
+  --uq-motion-active: #ffe1a9;
+  --uq-motion-card-light: #d8c58c64;
+  --uq-motion-player: radial-gradient(ellipse at 50% 3%,#c6ae6b2f,transparent 46%),linear-gradient(160deg,#25473a,#122e25 65%,#0b2019);
+}
+html[data-theme="light"] {
+  --uq-motion-dock: linear-gradient(154deg,#fffdf7,#f9f0df 59%,#f3e5cb);
+  --uq-motion-solid: linear-gradient(154deg,#fffdf7,#f9f0df 59%,#f3e5cb);
+  --uq-motion-rim: #ab8a4d65;
+  --uq-motion-hair: #956e301c;
+  --uq-motion-reflect: #ffffffeb;
+  --uq-motion-shadow: 0 8px 25px #72522122;
+  --uq-motion-pill: radial-gradient(ellipse at 50% 0%,#fffdf2e6,transparent 75%),linear-gradient(145deg,#faedce,#e8cc94 85%);
+  --uq-motion-pill-line: #a67a3991;
+  --uq-motion-active: #694717;
+  --uq-motion-card-light: #a78046a1;
+  --uq-motion-player: radial-gradient(ellipse at 50% 3%,#e8c88d65,transparent 50%),linear-gradient(160deg,#fffaf0,#f7ecd7 62%,#eedec0);
+}
+/* Restrict live glass to the three already-fixed surfaces, never a full scrolling list. */
+html[data-theme] :is(#top,#tabs,#mini) {
+  background: var(--uq-motion-solid) !important;
+  border-color: var(--uq-motion-rim) !important;
+  box-shadow: inset 0 1px 0 var(--uq-motion-reflect),
+              inset 0 -1px 0 var(--uq-motion-hair),
+              var(--uq-motion-shadow) !important;
+}
+@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  html[data-theme]:not([data-theme="light"]):not([data-standalone="yes"]) :is(#top,#tabs,#mini) {
+    background: var(--uq-motion-dock) !important;
+    backdrop-filter: blur(16px) saturate(125%) !important;
+    -webkit-backdrop-filter: blur(16px) saturate(125%) !important;
+  }
+}
+html[data-theme="light"] :is(#top,#tabs,#mini),
+html[data-theme][data-standalone="yes"] :is(#top,#tabs,#mini) {
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+html[data-theme] #sheet {
+  background:var(--uq-motion-player)!important;
+  /* The expanded player is already opaque. Avoid an unnecessary full-screen blur. */
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+html[data-theme] #sheet .cover {
+  box-shadow: 0 0 0 1px var(--uq-motion-pill-line),0 0 0 6px var(--uq-motion-hair),var(--uq-motion-shadow)!important;
+}
+html[data-theme] :is(#top .btn-icon,#mini .art,#sheet .cover,.royal-cta,.uq-dedication-play,.scard-play) {
+  border-color:var(--uq-motion-rim);
+}
+html[data-theme] :is(.royal-quick>a,.uq104-home-tool,.royal-ayah,.uq-lg-hero.royal-v117-hero,.uq-lg-bio-teaser,.scard.royal-v111,.gallery.royal-v118-gallery .person.royal-v118-card) {
+  border-color:var(--uq-motion-rim);
+}
+html[data-theme] :is(.royal-quick>a,.uq104-home-tool,.uq-lg-bio-teaser,.uq-lg-hero.royal-v117-hero) {
+  box-shadow:inset 0 1px 0 var(--uq-motion-reflect),0 4px 16px #0002;
+}
+html[data-theme] .royal-quick>a {
+  background:linear-gradient(155deg,var(--uq-motion-hair),transparent 72%),var(--uq-motion-solid)!important;
+}
+html[data-theme] .royal-quick>a .icon,
+html[data-theme] #tabs a[aria-current="page"] .icon {color:var(--uq-motion-active);}
+html[data-theme] :is(.royal-cta,#miniPP,#bigPP,.uq-dedication-play) {
+  box-shadow:inset 0 1px 0 #fff6daba,0 5px 15px #0003!important;
+}
+html[data-theme] #tabs a[aria-current="page"] {
+  background:var(--uq-motion-pill)!important;
+  border-color:var(--uq-motion-pill-line)!important;
+  color:var(--uq-motion-active)!important;
+  box-shadow:inset 0 1px 0 var(--uq-motion-reflect),inset 0 0 0 1px var(--uq-motion-pill-line),0 3px 12px #0002!important;
+}
+/* A single moving capsule tracks the existing aria-current state; mobile only.
+   Its non-interactive absolute layer never adds a flex item or changes hit targets. */
+.uq-motion-indicator {display:none;pointer-events:none;position:absolute;left:0;top:0;z-index:0;
+  border-radius:18px;background:var(--uq-motion-pill);
+  border:1px solid var(--uq-motion-pill-line);
+  box-shadow:inset 0 1px 0 var(--uq-motion-reflect),0 3px 12px #0002;
+  transform:translate3d(0,0,0);box-sizing:border-box;
+}
+@media(max-width:1023px) {
+  #tabs[data-uq-indicator="on"] .uq-motion-indicator:not([hidden]) {display:block;}
+  #tabs[data-uq-indicator="on"]>a {position:relative;z-index:1;}
+  html[data-theme] #tabs[data-uq-indicator="on"] a[aria-current="page"] {
+    background:transparent!important;border-color:transparent!important;box-shadow:none!important;
+  }
+  #tabs[data-uq-indicator="on"] .uq-motion-indicator[data-ready="yes"] {
+    transition:transform 290ms var(--uq-motion-spring),width 290ms var(--uq-motion-out),height 220ms var(--uq-motion-out);
+  }
+}
+/* One motion vocabulary. Never transition all properties, filters, or full-sized backgrounds. */
+html[data-theme] :is(#top .btn-icon,#tabs a,#miniPP,#miniX,#bigPP,#sheet .controls button,
+  .royal-cta,.royal-quick>a,.uq-dedication-link,.uq-dedication-play,.scard-play,.uq-v117-orb,
+  .uq-seg-tab,.uq-fchip,.chip,.bead,.uq-mood-pill) {
+  transition-property:scale,color,border-color,box-shadow;
+  transition-duration:var(--uq-motion-fast);
+  transition-timing-function:var(--uq-motion-out);
+}
+@supports(scale: .98) {
+  html[data-theme] body:not(.uq-senior) :is(#top .btn-icon,#tabs a,#miniPP,#miniX,#bigPP,#sheet .controls button,
+  .royal-cta,.royal-quick>a,.uq-dedication-link,.uq-dedication-play,.scard-play,.uq-v117-orb,
+  .uq-seg-tab,.uq-fchip,.chip,.bead,.uq-mood-pill):not([disabled]):active {scale:.965;}
+}
+@media(hover:hover) and (pointer:fine) {
+  html[data-theme] :is(.royal-quick>a,.uq104-home-tool,.gallery.royal-v118-gallery .person.royal-v118-card,.scard.royal-v111):hover {
+    border-color:var(--uq-motion-card-light)!important;
+  }
+}
+/* Legacy view transition is disabled in this version. Bounded, visible-only entrances
+   below are driven by the optional presentation controller, even in installed apps. */
+html[data-theme] #view[data-uq-motion="yes"].view-enter {animation:none!important;}
+@keyframes uqMotionMiniIn {
+  from {opacity:.78;translate:0 8px;}
+  to {opacity:1;translate:0 0;}
+}
+html[data-theme] #mini.show {animation:uqMotionMiniIn 240ms var(--uq-motion-out) both;}
+/* Keep the sheet's existing transform, positioning, aria states and history behavior. */
+html[data-theme] #sheet {
+  transition-timing-function:var(--uq-motion-out),var(--uq-motion-out),linear!important;
+}
+html[data-theme] #sheet.open {
+  transition-timing-function:var(--uq-motion-out),var(--uq-motion-out)!important;
+}
+html[data-theme] :is(.bead .cnt,#hcount,#pcount,#rmdC,#uq-dua-global-count,#tCur,#tDur,.uq-dedication-time,.uq-v117-st-num) {
+  font-variant-numeric:tabular-nums;
+}
+html[data-theme] .bead .cnt {display:inline-block;}
+/* Focus rings sit outside the actual interactive elements, with no invisible overlays. */
+html[data-theme] :is(#top .btn-icon,#tabs a,#mini button,#sheet button,.royal-cta,.bead,.uq-dedication-main,.uq-dedication-play):focus-visible {
+  outline:2px solid var(--uq-motion-active);
+  outline-offset:2px;
+}
+@media(prefers-reduced-motion:reduce) {
+  html[data-theme] #tabs .uq-motion-indicator,
+  html[data-theme] :is(#top .btn-icon,#tabs a,#miniPP,#miniX,#bigPP,#sheet .controls button,
+    .royal-cta,.royal-quick>a,.uq-dedication-link,.uq-dedication-play,.scard-play,.uq-v117-orb,
+    .uq-seg-tab,.uq-fchip,.chip,.bead,.uq-mood-pill,#sheet) {
+    transition-duration:0s!important;transition-delay:0s!important;scale:1!important;
+  }
+  html[data-theme] #mini.show {animation:none!important;}
+}
+body.uq-senior #tabs .uq-motion-indicator,
+body.uq-senior :is(#top .btn-icon,#tabs a,#miniPP,#miniX,#bigPP,#sheet .controls button,.bead) {transition-duration:0s!important;}
+body.uq-senior #mini.show {animation:none!important;}
+/* V122 memorial portrait, static frame and prayer link remain untouched. */
+
 </style>
 <!-- UQ-INLINE-STYLE:END -->
 </head>
@@ -14990,7 +15161,7 @@ function health105(){
       const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener";a.click();
     };
   });
-  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V119</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
+  return '<section class="uq105-panel"><h2>حماية البيانات</h2><p id="uq106-storage-details" class="note">مساحة التخزين تختلف حسب الجهاز.</p><p id="uq106-update-state" class="note">إصدار الويب V123</p><p class="note">فحص غير تدميري. لا حذف للملفات ولا إعادة ضبط ولا مسح للكاش.</p><div class="btn-row"><button class="btn" id="uq105-check">فحص المحفوظات</button><button class="chip" id="uq105-refresh">تجديد الفهرس والتحديث</button><button class="chip" id="uq105-storage">طلب حماية التخزين</button><a class="chip" href="#/saved/backup">النسخ الاحتياطي</a></div><p id="uq105-health-result" role="status" aria-live="polite" class="note"></p></section><section class="uq105-panel"><h2>الأداء والتشغيل</h2><label><input type="checkbox" id="uq105-lite"> توفير البيانات (إيقاف استكشاف المدد الخلفي)</label><label><input type="checkbox" id="uq105-alts"> جرّب مصدر تلاوة بديل مطابق للقارئ والرواية والنوع تلقائياً</label><p class="note">التسجيل البديل يبدأ من أول السورة لأن التوقيت قد يختلف. لا يتم استبدال التسجيلات النادرة أو كارت المرحوم.</p><button class="chip" id="uq105-report">الإبلاغ عن مشكلة عبر GitHub</button><p class="note">لا يرسل تقريراً تلقائياً ولا يشارك محفوظاتك أو موقعك.</p></section>';
 }
 const PACKS105={
   quran:{title:"نص القرآن (حفص)",files:["data/quran.json"]},
@@ -15161,6 +15332,155 @@ if ("serviceWorker" in navigator && window.isSecureContext) {
   // Updates take effect on the next launch, not during browsing/listening/downloading.
   navigator.serviceWorker.addEventListener("controllerchange",prepareOfflineWorker);
 }
+})();
+
+/* V123 — optional Premium Motion controller; only observes existing visual state.
+   No interception of events, no network, no storage, no timers, no frame loop. */
+(() => {
+  "use strict";
+  const nav = document.getElementById("tabs"), view = document.getElementById("view");
+  if (!nav || !view || nav.dataset.uqMotion === "yes" || !window.MutationObserver || !window.requestAnimationFrame) return;
+  nav.dataset.uqMotion = "yes";
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const mobile = window.matchMedia("(max-width: 1023px)");
+  const noMotion = () => motion.matches || document.body.classList.contains("uq-senior") || document.visibilityState === "hidden";
+  const supportsTranslate = !!window.CSS?.supports?.("translate", "0 1px");
+  const spring = "cubic-bezier(.19,1,.32,1)";
+  const indicator = document.createElement("span");
+  indicator.className = "uq-motion-indicator";
+  indicator.setAttribute("aria-hidden", "true");
+  indicator.hidden = true;
+  nav.appendChild(indicator);
+  const animations = new WeakMap();
+  function animate(element, frames, options) {
+    if (noMotion() || !element?.animate) return;
+    try {
+      animations.get(element)?.cancel();
+      const effect = element.animate(frames, options);
+      animations.set(element, effect);
+    } catch { /* Native static surface is the fallback. */ }
+  }
+  function visible(element) {
+    if (!element?.isConnected) return false;
+    const r = element.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && r.bottom > 0 && r.top < window.innerHeight;
+  }
+  let navFrame = 0, ready = false, current = null;
+  function hideIndicator() {
+    indicator.hidden = true;
+    delete nav.dataset.uqIndicator;
+    delete indicator.dataset.ready;
+    ready = false;
+    current = null;
+  }
+  function syncIndicator() {
+    navFrame = 0;
+    if (!mobile.matches || !visible(nav)) return hideIndicator();
+    const active = nav.querySelector('a[aria-current="page"]');
+    if (!active || !visible(active)) return hideIndicator();
+    const a = active.getBoundingClientRect(), n = nav.getBoundingClientRect();
+    const x = a.left - n.left - nav.clientLeft + nav.scrollLeft, y = a.top - n.top - nav.clientTop + nav.scrollTop;
+    if (![x,y,a.width,a.height].every(Number.isFinite) || a.width < 1 || a.height < 1) return hideIndicator();
+    const next = [x,y,a.width,a.height].map(v=>Math.round(v * 100)/100);
+    if (current && next.every((v,i)=>Math.abs(v-current[i])<.15)) return;
+    current = next;
+    indicator.style.width = next[2]+"px";
+    indicator.style.height = next[3]+"px";
+    indicator.style.transform = 'translate3d('+next[0]+'px,'+next[1]+'px,0)';
+    indicator.hidden = false;
+    nav.dataset.uqIndicator = "on";
+    if (!ready) {
+      ready = true;
+      // The first layout is immediate; subsequent active states glide.
+      requestAnimationFrame(()=>{if(ready && !indicator.hidden) indicator.dataset.ready = "yes";});
+    }
+  }
+  function queueNav() {if (!navFrame) navFrame = requestAnimationFrame(syncIndicator);}
+  const navObserver = new MutationObserver(queueNav);
+  navObserver.observe(nav, {subtree:true,attributes:true,attributeFilter:["aria-current"]});
+  if (window.ResizeObserver) new ResizeObserver(queueNav).observe(nav);
+  window.addEventListener("resize", queueNav, {passive:true});
+  window.addEventListener("orientationchange", queueNav, {passive:true});
+  document.fonts?.ready?.then(queueNav,()=>{});
+
+  // Only bounded, initial viewport cards get an entrance. Mushaf, search, video,
+  // long queues and all scrolling/re-rendered list rows stay untouched.
+  const routeTargets = {
+    home: [".uq-dedication-card",".royal-hero",".home .ppanel",".royal-listen",".royal-quick"],
+    quran:[".sec-h",".gallery > a",".gallery > .person"],
+    r:[".royal-v117-hero",".uq-lg-bio-teaser",".royal-v114-tabs"],
+    prayer:[".pnext",".ppanel",".shero"],
+    saved:[".personal-tabs",".shero",".personal-section"],
+    radio:[".shero",".radio-grid > li"],
+    dedication:[".uq-dedication-page"],
+    tools:[".shero",".tile"]
+  };
+  const trackedNumbers = ".bead .cnt,#hcount,#pcount,#rmdC,#uq-dua-global-count";
+  const numbers = new Map();
+  const observeNumbers = new MutationObserver(records=>{
+    const changed = new Set();
+    for (const record of records) {
+      let node = record.target.nodeType === 1 ? record.target : record.target.parentElement;
+      while (node && !numbers.has(node)) node = node.parentElement;
+      if (node) changed.add(node);
+    }
+    for (const el of changed) {
+      const before = numbers.get(el), after = el.textContent;
+      numbers.set(el, after);
+      if (before === after || !visible(el) || noMotion() || el.classList.contains("is-pop") || !/[\d٠-٩]/.test(after)) continue;
+      const timer = el.id === "hcount" || el.id === "pcount" || el.id === "rmdC";
+      const distance = timer ? 2 : 6;
+      animate(el, supportsTranslate ? [{opacity:.65,translate:"0 "+distance+"px"},{opacity:1,translate:"0 0"}] :
+        [{opacity:.7},{opacity:1}], {duration:timer?150:215,easing:spring});
+    }
+  });
+  function bindNumbers() {
+    observeNumbers.disconnect();
+    numbers.clear();
+    for (const el of Array.from(view.querySelectorAll(trackedNumbers)).slice(0,18)) {
+      numbers.set(el, el.textContent);
+      observeNumbers.observe(el,{childList:true,characterData:true,subtree:true});
+    }
+  }
+  let screenHash = null, viewFrame = 0;
+  function syncView() {
+    viewFrame = 0;
+    bindNumbers();
+    if (view.querySelector("#uq-startup") || !view.firstElementChild) return;
+    const hash = location.hash || "#/";
+    if (screenHash === hash) return;
+    screenHash = hash;
+    if (noMotion()) return;
+    const candidates = routeTargets[document.body.dataset.screen || "home"];
+    if (!candidates) return;
+    const elements = Array.from(view.querySelectorAll(candidates.join(","))).slice(0,12).filter(visible).slice(0,6);
+    let rank = 0;
+    for (const el of elements) {
+      // Skip nested cards/controls where their parent already gets an entrance.
+      if (elements.some(parent=>parent!==el && parent.contains(el))) continue;
+      animate(el,supportsTranslate?[{opacity:.82,translate:"0 7px"},{opacity:1,translate:"0 0"}]:[{opacity:.86},{opacity:1}],
+        {duration:260,delay:Math.min(rank++*27,81),easing:spring,fill:"backwards"});
+    }
+  }
+  function queueView() {if(!viewFrame)viewFrame=requestAnimationFrame(syncView);}
+  new MutationObserver(queueView).observe(view,{childList:true});
+  // Route rendering and the existing prayer timers perform all actual DOM updates.
+  document.addEventListener("visibilitychange",()=>{if(document.visibilityState!=="hidden"){queueNav();queueView();}});
+  // Small chrome-only polish when the user switches theme; no storage/theme writes.
+  let theme = document.documentElement.dataset.theme;
+  new MutationObserver(()=>{
+    const next = document.documentElement.dataset.theme;
+    if (next === theme) return;
+    theme = next;
+    if (noMotion()) return;
+    for (const id of ["top","tabs","mini"]) {
+      const el = document.getElementById(id);
+      if (visible(el)) animate(el,[{opacity:.92},{opacity:1}],{duration:180,easing:spring});
+    }
+  }).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+  view.dataset.uqMotion = "yes";
+  queueNav();
+  queueView();
 })();
 
 </script>
