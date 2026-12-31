@@ -7501,7 +7501,7 @@ html[data-theme] .home .tile:not(.feature) .ic {
   box-shadow:var(--v124-lens-shadow)!important;border-color:var(--v124-lens-line)!important;
 }
 
-/* Reciters: portrait as the primary material with an inset, readable signed nameplate. */
+/* Reciter detail: preserve its V124 presentation; gallery posters use the original V123 style. */
 html[data-theme] .uq-lg-hero.royal-v117-hero {
   background:var(--v124-panel)!important;border:1px solid var(--v124-soft-edge)!important;
   box-shadow:inset 0 1px 0 var(--v124-highlight),var(--v124-shadow)!important;
@@ -7517,34 +7517,6 @@ html[data-theme] .royal-v117-hero :is(.uq-v117-orb,.uq-v117-role-cap) {
 html[data-theme] .royal-v117-hero .uq-v117-poster-frame {
   border-color:var(--v124-edge)!important;box-shadow:0 0 0 1px var(--v124-soft-edge),0 8px 18px #0003!important;
 }
-html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card {
-  border:1px solid var(--v124-edge)!important;border-radius:23px!important;
-  background:var(--v124-panel)!important;
-  box-shadow:inset 0 1px 0 var(--v124-highlight),var(--v124-shadow)!important;
-}
-html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card::before {
-  left:0!important;right:0!important;background:linear-gradient(90deg,transparent,var(--v124-highlight),transparent)!important;
-}
-html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card .avatar img {
-  filter:grayscale(65%) sepia(10%) contrast(1.04)!important;
-}
-html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card .uq-v118-info {
-  left:6px!important;right:6px!important;bottom:6px!important;padding:9px 6px!important;
-  border:1px solid var(--v124-soft-edge);border-radius:15px;
-  background:var(--v124-opaque)!important;
-  box-shadow:inset 0 1px 0 var(--v124-highlight),0 3px 10px #0004;
-}
-html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card .uq-v118-info>b {
-  color:var(--v124-ink)!important;text-shadow:none!important;
-}
-html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card .uq-v118-info>small {color:var(--v124-muted)!important;}
-html[data-theme] .gallery.royal-v118-gallery .person.royal-v118-card::after {
-  background:linear-gradient(180deg,transparent 32%,#0001 54%,#080808a8 88%,#080808d9)!important;
-}
-html[data-theme="light"] .gallery.royal-v118-gallery .person.royal-v118-card::after {
-  background:linear-gradient(180deg,transparent 40%,#f4e4bf18 62%,#f4e4bfba)!important;
-}
-
 /* Listening stage. All existing player ids, seek range, queue and action handlers preserved. */
 html[data-theme] #mini .art {border-radius:14px!important;border:1px solid var(--v124-edge)!important;}
 html[data-theme] #mini .t {color:var(--v124-ink)!important;}
@@ -7590,7 +7562,7 @@ html[data-theme] :is(.royal-cta,.royal-quick>a,.uq-dedication-play,#miniPP,#bigP
   html[data-theme] body:not(.uq-senior) :is(.royal-cta,.royal-quick>a,.uq-dedication-play,#miniPP,#bigPP,.scard-play,.uq-fchip,.bead):not([disabled]):active {scale:.94;}
 }
 @media(hover:hover) and (pointer:fine) {
-  html[data-theme] :is(.royal-quick>a,.royal-listen .cont,.uq104-home-tool,.gallery.royal-v118-gallery .person.royal-v118-card):hover {
+  html[data-theme] :is(.royal-quick>a,.royal-listen .cont,.uq104-home-tool):hover {
     border-color:var(--v124-edge)!important;
     box-shadow:inset 0 1px 0 var(--v124-highlight),0 12px 25px #0003!important;
   }
